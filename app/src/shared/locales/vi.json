@@ -1115,5 +1115,8 @@
   "Not transcribed": "Chưa chép lời",
   "Waiting": "Đang chờ",
   "Couldn't transcribe": "Lỗi chép lời",
-  "Couldn't summarize": "Lỗi tóm tắt"
+  "Couldn't summarize": "Lỗi tóm tắt",
+  "Deletes today": "Sẽ xóa hôm nay",
+  "Deletes tomorrow": "Sẽ xóa ngày mai",
+  "Deletes in {count} days": "Sẽ xóa sau {count} ngày"
 }

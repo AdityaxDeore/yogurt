@@ -207,7 +207,7 @@ export function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, show
   </section>
 }
 
-/** when: in place of the time (the Trash shows the day); fixed: not dragged onto folders */
+/** when: a trailing label in place of time and duration; fixed: not dragged onto folders */
 export function PastCard({ c, onOpen, openFolder, openFolders, more, when, fixed, me, selected, dragIds, showFolders = true, loading = false }: { more?: ReactNode; selected?: boolean; dragIds?: string[]; loading?: boolean; c: MeetingCard; onOpen: (id: string) => void; openFolder?: (id: string) => void; openFolders?: (suggestedId: string) => void; when?: string; fixed?: boolean; me: string; showFolders?: boolean }) {
   const recording = c.state === 'recording'
   const status = loading ? undefined : meetingStatus(c)
@@ -237,9 +237,9 @@ export function PastCard({ c, onOpen, openFolder, openFolders, more, when, fixed
     <span className="meeting-description"><strong>{loading ? <span className="loading-bar" style={{ width: c.title.length * 6, maxWidth: '85%' }} /> : c.title}</strong><span data-testid={loading ? undefined : "past-note-attendees"} title={c.attendees.map((p) => p.name).join(', ') || undefined}>{loading ? <span className="loading-bar" style={{ width: 110 }} /> : c.attendees.length ? peopleSummary(c.attendees, me) : t('Personal notes')}</span>
     </span>
     </span>
-    <span className="meeting-meta row-swap-meta">{recording ? <span className="meeting-live"><Circle size={6} fill="currentColor" aria-hidden="true" /><span className="meeting-live-label"><span aria-hidden={!!c.paused}>{t('Recording')}</span><span aria-hidden={!c.paused}>{t('Paused')}</span></span></span> : status ? <span className="meeting-live" data-kind={status.kind}>
+    <span className="meeting-meta row-swap-meta">{when && !loading ? <span className="whitespace-nowrap">{when}</span> : recording ? <span className="meeting-live"><Circle size={6} fill="currentColor" aria-hidden="true" /><span className="meeting-live-label"><span aria-hidden={!!c.paused}>{t('Recording')}</span><span aria-hidden={!c.paused}>{t('Paused')}</span></span></span> : status ? <span className="meeting-live" data-kind={status.kind}>
       {status.kind === 'working' && !status.active && <Circle size={6} fill="currentColor" aria-hidden="true" />}<span className={status.active ? 'chat-step' : undefined}>{status.label}</span>
-    </span> : <><time>{loading ? <span className="loading-bar" style={{ width: 45 }} /> : when ?? timeOf(c.startedAt)}</time>{minutes != null && <small data-testid="past-note-duration">{loading ? <span className="loading-bar" style={{ width: 26 }} /> : t('{count} min', { count: minutes })}</small>}</>}</span>
+    </span> : <><time>{loading ? <span className="loading-bar" style={{ width: 45 }} /> : timeOf(c.startedAt)}</time>{minutes != null && <small data-testid="past-note-duration">{loading ? <span className="loading-bar" style={{ width: 26 }} /> : t('{count} min', { count: minutes })}</small>}</>}</span>
     </button>
     {more}
     {showFolders && <div className="meeting-folders" data-testid={loading ? undefined : "past-note-folders"}>

@@ -1231,5 +1231,13 @@
   "Not transcribed": "Без расшифровки",
   "Waiting": "Ожидание",
   "Couldn't transcribe": "Ошибка расшифровки",
-  "Couldn't summarize": "Ошибка резюме"
+  "Couldn't summarize": "Ошибка резюме",
+  "Deletes today": "Удалится сегодня",
+  "Deletes tomorrow": "Удалится завтра",
+  "Deletes in {count} days": {
+    "one": "Удалится через {count} день",
+    "few": "Удалится через {count} дня",
+    "many": "Удалится через {count} дней",
+    "other": "Удалится через {count} дня"
+  }
 }

@@ -1145,5 +1145,8 @@
   "Not transcribed": "Nincs átírva",
   "Waiting": "Várakozás",
   "Couldn't transcribe": "Sikertelen átírás",
-  "Couldn't summarize": "Sikertelen összefoglalás"
+  "Couldn't summarize": "Sikertelen összefoglalás",
+  "Deletes today": "Ma törlődik",
+  "Deletes tomorrow": "Holnap törlődik",
+  "Deletes in {count} days": "{count} nap múlva törlődik"
 }

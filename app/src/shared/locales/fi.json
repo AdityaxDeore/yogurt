@@ -1193,5 +1193,8 @@
   "Not transcribed": "Ei litteroitu",
   "Waiting": "Odottaa",
   "Couldn't transcribe": "Litterointi epäonnistui",
-  "Couldn't summarize": "Yhteenveto epäonnistui"
+  "Couldn't summarize": "Yhteenveto epäonnistui",
+  "Deletes today": "Poistetaan tänään",
+  "Deletes tomorrow": "Poistetaan huomenna",
+  "Deletes in {count} days": "Poistetaan {count} päivän kuluttua"
 }

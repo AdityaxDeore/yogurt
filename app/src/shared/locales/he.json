@@ -1198,5 +1198,12 @@
   "Not transcribed": "לא תומלל",
   "Waiting": "בהמתנה",
   "Couldn't transcribe": "התמלול נכשל",
-  "Couldn't summarize": "הסיכום נכשל"
+  "Couldn't summarize": "הסיכום נכשל",
+  "Deletes today": "יימחק היום",
+  "Deletes tomorrow": "יימחק מחר",
+  "Deletes in {count} days": {
+    "one": "יימחק בעוד יום",
+    "two": "יימחק בעוד יומיים",
+    "other": "יימחק בעוד {count} ימים"
+  }
 }

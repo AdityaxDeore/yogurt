@@ -1211,5 +1211,12 @@
   "Not transcribed": "Netranscris",
   "Waiting": "Așteptare",
   "Couldn't transcribe": "Transcriere eșuată",
-  "Couldn't summarize": "Rezumat eșuat"
+  "Couldn't summarize": "Rezumat eșuat",
+  "Deletes today": "Se șterge azi",
+  "Deletes tomorrow": "Se șterge mâine",
+  "Deletes in {count} days": {
+    "one": "Se șterge peste {count} zi",
+    "few": "Se șterge peste {count} zile",
+    "other": "Se șterge peste {count} de zile"
+  }
 }

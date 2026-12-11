@@ -1115,5 +1115,8 @@
   "Not transcribed": "Belum ditranskripsikan",
   "Waiting": "Menunggu",
   "Couldn't transcribe": "Transkripsi gagal",
-  "Couldn't summarize": "Ringkasan gagal"
+  "Couldn't summarize": "Ringkasan gagal",
+  "Deletes today": "Dihapus hari ini",
+  "Deletes tomorrow": "Dihapus besok",
+  "Deletes in {count} days": "Dihapus dalam {count} hari"
 }

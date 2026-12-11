@@ -1243,5 +1243,13 @@
   "Not transcribed": "Bez transkrypcji",
   "Waiting": "Oczekiwanie",
   "Couldn't transcribe": "Błąd transkrypcji",
-  "Couldn't summarize": "Błąd podsumowania"
+  "Couldn't summarize": "Błąd podsumowania",
+  "Deletes today": "Zostanie usunięte dzisiaj",
+  "Deletes tomorrow": "Zostanie usunięte jutro",
+  "Deletes in {count} days": {
+    "one": "Zostanie usunięte za {count} dzień",
+    "few": "Zostanie usunięte za {count} dni",
+    "many": "Zostanie usunięte za {count} dni",
+    "other": "Zostanie usunięte za {count} dnia"
+  }
 }

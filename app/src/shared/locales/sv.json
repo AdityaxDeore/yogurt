@@ -1187,5 +1187,11 @@
   "Not transcribed": "Ej transkriberat",
   "Waiting": "Väntar",
   "Couldn't transcribe": "Transkribering misslyckades",
-  "Couldn't summarize": "Sammanfattning misslyckades"
+  "Couldn't summarize": "Sammanfattning misslyckades",
+  "Deletes today": "Raderas i dag",
+  "Deletes tomorrow": "Raderas i morgon",
+  "Deletes in {count} days": {
+    "one": "Raderas om {count} dag",
+    "other": "Raderas om {count} dagar"
+  }
 }

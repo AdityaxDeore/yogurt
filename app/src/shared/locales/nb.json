@@ -1187,5 +1187,11 @@
   "Not transcribed": "Ikke transkribert",
   "Waiting": "Venter",
   "Couldn't transcribe": "Transkripsjon mislyktes",
-  "Couldn't summarize": "Oppsummering mislyktes"
+  "Couldn't summarize": "Oppsummering mislyktes",
+  "Deletes today": "Slettes i dag",
+  "Deletes tomorrow": "Slettes i morgen",
+  "Deletes in {count} days": {
+    "one": "Slettes om {count} dag",
+    "other": "Slettes om {count} dager"
+  }
 }

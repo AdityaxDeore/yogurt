@@ -1255,5 +1255,15 @@
   "Not transcribed": "غير مفرّغ",
   "Waiting": "بالانتظار",
   "Couldn't transcribe": "تعذّر التفريغ",
-  "Couldn't summarize": "تعذّر التلخيص"
+  "Couldn't summarize": "تعذّر التلخيص",
+  "Deletes today": "يُحذف اليوم",
+  "Deletes tomorrow": "يُحذف غدًا",
+  "Deletes in {count} days": {
+    "zero": "يُحذف بعد {count} يوم",
+    "one": "يُحذف بعد يوم واحد",
+    "two": "يُحذف بعد يومين",
+    "few": "يُحذف بعد {count} أيام",
+    "many": "يُحذف بعد {count} يومًا",
+    "other": "يُحذف بعد {count} يوم"
+  }
 }

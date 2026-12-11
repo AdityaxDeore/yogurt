@@ -1190,5 +1190,11 @@
   "Not transcribed": "Χωρίς απομαγνητοφώνηση",
   "Waiting": "Αναμονή",
   "Couldn't transcribe": "Αποτυχία απομαγνητοφώνησης",
-  "Couldn't summarize": "Αποτυχία σύνοψης"
+  "Couldn't summarize": "Αποτυχία σύνοψης",
+  "Deletes today": "Διαγράφεται σήμερα",
+  "Deletes tomorrow": "Διαγράφεται αύριο",
+  "Deletes in {count} days": {
+    "one": "Διαγράφεται σε {count} ημέρα",
+    "other": "Διαγράφεται σε {count} ημέρες"
+  }
 }

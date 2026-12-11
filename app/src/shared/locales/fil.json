@@ -1169,5 +1169,8 @@
   "Not transcribed": "Hindi natranscribe",
   "Waiting": "Naghihintay",
   "Couldn't transcribe": "Nabigong magtranscribe",
-  "Couldn't summarize": "Nabigong magbuod"
+  "Couldn't summarize": "Nabigong magbuod",
+  "Deletes today": "Mabubura ngayong araw",
+  "Deletes tomorrow": "Mabubura bukas",
+  "Deletes in {count} days": "Mabubura pagkalipas ng {count} araw"
 }

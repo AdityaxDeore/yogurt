@@ -1115,5 +1115,8 @@
   "Not transcribed": "전사 안됨",
   "Waiting": "대기 중",
   "Couldn't transcribe": "전사 실패",
-  "Couldn't summarize": "요약 실패"
+  "Couldn't summarize": "요약 실패",
+  "Deletes today": "오늘 삭제됨",
+  "Deletes tomorrow": "내일 삭제됨",
+  "Deletes in {count} days": "{count}일 후 삭제됨"
 }

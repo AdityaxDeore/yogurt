@@ -1187,5 +1187,11 @@
   "Not transcribed": "Niet getranscribeerd",
   "Waiting": "Wachten",
   "Couldn't transcribe": "Transcriptie mislukt",
-  "Couldn't summarize": "Samenvatten mislukt"
+  "Couldn't summarize": "Samenvatten mislukt",
+  "Deletes today": "Wordt vandaag verwijderd",
+  "Deletes tomorrow": "Wordt morgen verwijderd",
+  "Deletes in {count} days": {
+    "one": "Wordt over {count} dag verwijderd",
+    "other": "Wordt over {count} dagen verwijderd"
+  }
 }

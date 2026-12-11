@@ -1238,5 +1238,13 @@
   "Not transcribed": "Nepřepsáno",
   "Waiting": "Čekání",
   "Couldn't transcribe": "Přepis selhal",
-  "Couldn't summarize": "Shrnutí selhalo"
+  "Couldn't summarize": "Shrnutí selhalo",
+  "Deletes today": "Smaže se dnes",
+  "Deletes tomorrow": "Smaže se zítra",
+  "Deletes in {count} days": {
+    "one": "Smaže se za {count} den",
+    "few": "Smaže se za {count} dny",
+    "many": "Smaže se za {count} dne",
+    "other": "Smaže se za {count} dní"
+  }
 }

@@ -1115,5 +1115,8 @@
   "Not transcribed": "ยังไม่ถอดเสียง",
   "Waiting": "กำลังรอ",
   "Couldn't transcribe": "ถอดเสียงไม่สำเร็จ",
-  "Couldn't summarize": "สรุปไม่สำเร็จ"
+  "Couldn't summarize": "สรุปไม่สำเร็จ",
+  "Deletes today": "จะลบวันนี้",
+  "Deletes tomorrow": "จะลบพรุ่งนี้",
+  "Deletes in {count} days": "จะลบในอีก {count} วัน"
 }

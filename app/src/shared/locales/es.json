@@ -1201,5 +1201,12 @@
   "Not transcribed": "Sin transcribir",
   "Waiting": "Esperando",
   "Couldn't transcribe": "Transcripción fallida",
-  "Couldn't summarize": "Resumen fallido"
+  "Couldn't summarize": "Resumen fallido",
+  "Deletes today": "Se elimina hoy",
+  "Deletes tomorrow": "Se elimina mañana",
+  "Deletes in {count} days": {
+    "one": "Se elimina en {count} día",
+    "many": "Se elimina en {count} días",
+    "other": "Se elimina en {count} días"
+  }
 }

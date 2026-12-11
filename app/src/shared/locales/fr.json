@@ -1204,5 +1204,12 @@
   "Not transcribed": "Non transcrit",
   "Waiting": "En attente",
   "Couldn't transcribe": "Transcription impossible",
-  "Couldn't summarize": "Résumé impossible"
+  "Couldn't summarize": "Résumé impossible",
+  "Deletes today": "Suppression aujourd’hui",
+  "Deletes tomorrow": "Suppression demain",
+  "Deletes in {count} days": {
+    "one": "Suppression dans {count} jour",
+    "many": "Suppression dans {count} jours",
+    "other": "Suppression dans {count} jours"
+  }
 }

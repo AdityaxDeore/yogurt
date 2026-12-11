@@ -1115,5 +1115,8 @@
   "Not transcribed": "文字起こし未実行",
   "Waiting": "待機中",
   "Couldn't transcribe": "文字起こし失敗",
-  "Couldn't summarize": "要約失敗"
+  "Couldn't summarize": "要約失敗",
+  "Deletes today": "今日削除",
+  "Deletes tomorrow": "明日削除",
+  "Deletes in {count} days": "{count}日後に削除"
 }

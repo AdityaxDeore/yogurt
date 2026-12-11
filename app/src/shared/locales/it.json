@@ -1204,5 +1204,12 @@
   "Not transcribed": "Non trascritto",
   "Waiting": "In attesa",
   "Couldn't transcribe": "Trascrizione fallita",
-  "Couldn't summarize": "Riepilogo fallito"
+  "Couldn't summarize": "Riepilogo fallito",
+  "Deletes today": "Si elimina oggi",
+  "Deletes tomorrow": "Si elimina domani",
+  "Deletes in {count} days": {
+    "one": "Si elimina tra {count} giorno",
+    "many": "Si elimina tra {count} giorni",
+    "other": "Si elimina tra {count} giorni"
+  }
 }

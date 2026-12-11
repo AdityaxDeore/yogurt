@@ -1187,5 +1187,11 @@
   "Not transcribed": "Nicht transkribiert",
   "Waiting": "Warten",
   "Couldn't transcribe": "Transkription fehlgeschlagen",
-  "Couldn't summarize": "Zusammenfassung fehlgeschlagen"
+  "Couldn't summarize": "Zusammenfassung fehlgeschlagen",
+  "Deletes today": "Wird heute gelöscht",
+  "Deletes tomorrow": "Wird morgen gelöscht",
+  "Deletes in {count} days": {
+    "one": "Wird in {count} Tag gelöscht",
+    "other": "Wird in {count} Tagen gelöscht"
+  }
 }

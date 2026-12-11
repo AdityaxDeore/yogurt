@@ -1115,5 +1115,8 @@
   "Not transcribed": "未轉寫",
   "Waiting": "等待中",
   "Couldn't transcribe": "轉寫失敗",
-  "Couldn't summarize": "摘要失敗"
+  "Couldn't summarize": "摘要失敗",
+  "Deletes today": "今天刪除",
+  "Deletes tomorrow": "明天刪除",
+  "Deletes in {count} days": "{count}天後刪除"
 }

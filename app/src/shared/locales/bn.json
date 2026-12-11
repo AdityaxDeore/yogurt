@@ -1151,5 +1151,8 @@
   "Not transcribed": "প্রতিলিখিত নয়",
   "Waiting": "অপেক্ষমাণ",
   "Couldn't transcribe": "প্রতিলিপি ব্যর্থ",
-  "Couldn't summarize": "সারসংক্ষেপ ব্যর্থ"
+  "Couldn't summarize": "সারসংক্ষেপ ব্যর্থ",
+  "Deletes today": "আজ মুছে যাবে",
+  "Deletes tomorrow": "আগামীকাল মুছে যাবে",
+  "Deletes in {count} days": "{count} দিন পরে মুছে যাবে"
 }

@@ -1145,5 +1145,8 @@
   "Not transcribed": "Yazıya dökülmedi",
   "Waiting": "Bekliyor",
   "Couldn't transcribe": "Yazıya dökülemedi",
-  "Couldn't summarize": "Özetleme başarısız"
+  "Couldn't summarize": "Özetleme başarısız",
+  "Deletes today": "Bugün silinir",
+  "Deletes tomorrow": "Yarın silinir",
+  "Deletes in {count} days": "{count} gün sonra silinir"
 }

@@ -1233,5 +1233,13 @@
   "Not transcribed": "Не розшифровано",
   "Waiting": "Очікування",
   "Couldn't transcribe": "Помилка розшифрування",
-  "Couldn't summarize": "Помилка підсумовування"
+  "Couldn't summarize": "Помилка підсумовування",
+  "Deletes today": "Видалиться сьогодні",
+  "Deletes tomorrow": "Видалиться завтра",
+  "Deletes in {count} days": {
+    "one": "Видалиться через {count} день",
+    "few": "Видалиться через {count} дні",
+    "many": "Видалиться через {count} днів",
+    "other": "Видалиться через {count} дня"
+  }
 }
