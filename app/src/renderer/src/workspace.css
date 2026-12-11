@@ -479,7 +479,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .app-toast-description { margin-block-start:4px;font-size:13px;line-height:19px;font-weight:400;color:var(--muted);overflow-wrap:anywhere; }
 .app-toast-status { position:absolute;inset-inline-start:16px;inset-block-start:19px;color:var(--ink); }
 .app-toast-content:has(.app-toast-description)>.app-toast-status { inset-block-start:14px; }
-.app-toast-content>.workspace-button { flex:none;margin-inline-start:auto;border-color:transparent;background:transparent; }
+.app-toast-content>.workspace-button { flex:none;margin-inline-start:auto; }
 .app-toast-content>.workspace-icon { position:absolute;inset-block-start:12px;inset-inline-end:10px; }
 .app-toast button:focus-visible { outline:2px solid var(--focus);outline-offset:2px; }
 
