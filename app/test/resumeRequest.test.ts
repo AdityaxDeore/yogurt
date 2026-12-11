@@ -343,11 +343,11 @@ it.each(['mine', 'enhanced'])('resumes the selected %s tab after navigation', as
   expect(find(tree, 'note-notes-tab')?.props['aria-selected']).toBe(side === 'mine')
 })
 
-it('drops a queued transcription resume when navigation unmounts the note', async () => {
+it('does not send Resume if navigation unmounts the note before its queued effect', async () => {
   meeting.transcriptionState = 'transcribing'
   await render(); await render()
-  ;(find(tree, 'note-resume')!.props.onPrimary as () => void)(); await render(); await render()
-  expect(resume).not.toHaveBeenCalled()
+  ;(find(tree, 'note-resume')!.props.onPrimary as () => void)()
+  await Promise.resolve(); await Promise.resolve()
   unmount(); meeting.transcriptionState = 'done'
   await render(); await render()
   expect(resume).not.toHaveBeenCalled()
@@ -547,16 +547,14 @@ it.each(['saved-transcript', 'finishing-transcript', 'summary'])('the %s status 
   expect(resume).not.toHaveBeenCalled()
 })
 
-it('queues Resume during saved transcription and resumes exactly once when it settles', async () => {
-  meeting.transcriptionState = 'transcribing'
+it.each(['transcribing', 'queued', 'waiting-model', 'waiting-recording'] as const)('sends Resume immediately during %s so main can cancel the old work', async transcriptionState => {
+  meeting.transcriptionState = transcriptionState
   await render(); await render()
-  ;(find(tree, 'note-resume')!.props.onPrimary as () => void)(); await render(); await render()
-  expect(find(tree, 'note-resume')!.props.primaryBusy).toBe(true)
-  expect(find(tree, 'note-resume')!.props.onPrimary).toBeTypeOf('function')
-  expect(resume).not.toHaveBeenCalled()
-  meeting = { ...meeting, transcriptionState: 'done' }; meetingChanged()
-  await render(); await render(); await render()
+  ;(find(tree, 'note-resume')!.props.onPrimary as () => void)(); await render(); await render(); await render()
   expect(resume).toHaveBeenCalledExactlyOnceWith(meeting.id)
+  expect(stopTranscription).not.toHaveBeenCalled()
+  expect(find(tree, 'note-resume-failed')).toBeUndefined()
+  expect(find(find(tree, 'note-transcript-toggle')!, 'note-tab-working-mark')).toBeUndefined()
 })
 
 it.each([

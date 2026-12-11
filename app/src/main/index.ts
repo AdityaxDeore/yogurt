@@ -78,7 +78,7 @@ import { isId, text, rewriteNote } from './ipcArgs'
 import { hookMics } from './mics'
 import { activeCapture, audioHelperPath, hookCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
 import { createWidget } from './widget'
-import { liveSilentMs, hookTranscription, transcribing, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, transcriptOpen, transcriptPartials, readDictation, warmDictation } from './asr'
+import { liveSilentMs, hookTranscription, transcribing, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, cancelTranscript, transcriptOpen, transcriptPartials, readDictation, warmDictation } from './asr'
 import { hookCallNames, type Watch } from './callNames'
 import { helperWatch, killAllWatches } from './callNames/watch'
 import { macFullName } from './user'
@@ -1186,13 +1186,14 @@ app.whenReady().then(() => {
     const existing = store.meeting(id)
     // shortcut: imports keep one WAV; add a safe native-recording merge before offering Resume.
     if (!existing || existing.source === 'audio-file' || uploads.owns(id) || existing.trashedAt != null || (existing.state !== 'stopped' && existing.state !== 'done')) return { error: 'gone' }
-    if (transcriptionBusy(existing.transcriptionState) || resumingId || stopSavePending(id) || finishing || !notes.retryDrafts(id)) return { error: 'failed' }
+    if (resumingId || stopSavePending(id) || finishing || !notes.retryDrafts(id)) return { error: 'failed' }
     resumingId = id
     const analysis = notes.suspendForResume(id)
-    let started = false, timer: NodeJS.Timeout | undefined
+    const transcription = savedTranscriptions.suspendForResume(id)
+    let started = false, preparing = true, timer: NodeJS.Timeout | undefined
     try {
       await Promise.race([
-        Promise.all([recordingFinished(id), transcriptFinished(id), callNames.finished(id), analysis.settled]),
+        Promise.all([recordingFinished(id).then(() => transcription.settled).then(() => { if (preparing) return cancelTranscript(id) }), callNames.finished(id), analysis.settled]),
         new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error('Previous recording is still finishing')), 30_000) }),
       ])
       clearTimeout(timer)
@@ -1211,7 +1212,7 @@ app.whenReady().then(() => {
       console.error('resume recording failed; previous note and recording retained', id, e)
       return { error: 'failed' }
     } finally {
-      clearTimeout(timer); resumingId = null; analysis.release(!started)
+      preparing = false; clearTimeout(timer); resumingId = null; analysis.release(!started); transcription.release()
     }
   })
   const waitsForMeeting = () => smallMac && !!activeMeeting()

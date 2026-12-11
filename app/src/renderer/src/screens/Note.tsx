@@ -290,7 +290,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     if (m.trashedAt == null && !m.stopSavePending && (m.state === 'stopped' || m.state === 'done')) void resumeRecording()
   }, [onResumeRequested, m, notes, starting])
   useEffect(() => {
-    if (!resumeQueued || resuming.current || !m || m.state === 'recording' || transcriptionBusy(m.transcriptionState)) return
+    if (!resumeQueued || resuming.current || !m || m.state === 'recording') return
     if (m.stopSavePending || m.trashedAt != null || !resumesNote(m)) {
       setResumeQueued(false); setStarting(false); setResumeFailed(true); return
     }

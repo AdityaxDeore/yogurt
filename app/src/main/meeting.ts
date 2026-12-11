@@ -44,7 +44,7 @@ export function initMeetings(s: Store, settings: () => Settings | boolean = () =
 }
 function recordingMode(previous?: Meeting) {
   const settings = timing(), transcribe = transcriptionTimingSetting(settings)
-  const pending = previous?.transcriptionDeferred && previous.transcriptionPending
+  const pending = previous?.transcriptionPending
   // Appending live lines beyond an unfinished batch would skip the earlier audio on its next pass.
   return {
     summaryManual: summaryTimingSetting(settings) === 'manual',
