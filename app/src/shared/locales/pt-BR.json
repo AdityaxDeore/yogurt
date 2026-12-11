@@ -1200,5 +1200,9 @@
   "Download interrupted. Check your connection.": "Download interrompido. Verifique sua conexão.",
   "Setup didn't finish.": "A configuração não terminou.",
   "Share a meeting with a link": "Compartilhe uma reunião por link",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Clique em Compartilhar na reunião. As notas são criptografadas antes de sair do seu computador."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Clique em Compartilhar na reunião. As notas são criptografadas antes de sair do seu computador.",
+  "Not transcribed": "Não transcrito",
+  "Waiting": "Aguardando",
+  "Couldn't transcribe": "Transcrição falhou",
+  "Couldn't summarize": "Resumo falhou"
 }

@@ -1111,5 +1111,9 @@
   "Download interrupted. Check your connection.": "การดาวน์โหลดหยุดชะงัก ตรวจการเชื่อมต่อ",
   "Setup didn't finish.": "ตั้งค่าไม่เสร็จ",
   "Share a meeting with a link": "แชร์การประชุมผ่านลิงก์",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "คลิกแชร์ในการประชุม บันทึกจะถูกเข้ารหัสก่อนส่งออกจากคอมพิวเตอร์ของคุณ"
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "คลิกแชร์ในการประชุม บันทึกจะถูกเข้ารหัสก่อนส่งออกจากคอมพิวเตอร์ของคุณ",
+  "Not transcribed": "ยังไม่ถอดเสียง",
+  "Waiting": "กำลังรอ",
+  "Couldn't transcribe": "ถอดเสียงไม่สำเร็จ",
+  "Couldn't summarize": "สรุปไม่สำเร็จ"
 }

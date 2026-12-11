@@ -1183,5 +1183,9 @@
   "Download interrupted. Check your connection.": "Download onderbroken. Controleer je verbinding.",
   "Setup didn't finish.": "Installatie is niet afgerond.",
   "Share a meeting with a link": "Deel een vergadering met een link",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Klik op Delen in een vergadering. Notities worden versleuteld voordat ze je computer verlaten."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Klik op Delen in een vergadering. Notities worden versleuteld voordat ze je computer verlaten.",
+  "Not transcribed": "Niet getranscribeerd",
+  "Waiting": "Wachten",
+  "Couldn't transcribe": "Transcriptie mislukt",
+  "Couldn't summarize": "Samenvatten mislukt"
 }

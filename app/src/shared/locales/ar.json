@@ -1251,5 +1251,9 @@
   "Download interrupted. Check your connection.": "انقطع التنزيل. تحقّق من اتصالك.",
   "Setup didn't finish.": "لم يكتمل الإعداد.",
   "Share a meeting with a link": "شارك اجتماعًا عبر رابط",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "انقر على مشاركة في الاجتماع. تُشفّر الملاحظات قبل مغادرة جهاز الكمبيوتر الخاص بك."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "انقر على مشاركة في الاجتماع. تُشفّر الملاحظات قبل مغادرة جهاز الكمبيوتر الخاص بك.",
+  "Not transcribed": "غير مفرّغ",
+  "Waiting": "بالانتظار",
+  "Couldn't transcribe": "تعذّر التفريغ",
+  "Couldn't summarize": "تعذّر التلخيص"
 }

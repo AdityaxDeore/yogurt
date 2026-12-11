@@ -1162,5 +1162,9 @@
   "Download interrupted. Check your connection.": "डाउनलोड रुक गया। अपना कनेक्शन जांचें।",
   "Setup didn't finish.": "सेटअप पूरा नहीं हुआ।",
   "Share a meeting with a link": "लिंक से मीटिंग शेयर करें",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "मीटिंग में शेयर करें पर क्लिक करें। नोट्स आपके कंप्यूटर से निकलने से पहले एन्क्रिप्ट होते हैं।"
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "मीटिंग में शेयर करें पर क्लिक करें। नोट्स आपके कंप्यूटर से निकलने से पहले एन्क्रिप्ट होते हैं।",
+  "Not transcribed": "लिप्यंतरित नहीं",
+  "Waiting": "प्रतीक्षारत",
+  "Couldn't transcribe": "लिप्यंतरण विफल",
+  "Couldn't summarize": "सारांश विफल"
 }

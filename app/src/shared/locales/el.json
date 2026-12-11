@@ -1186,5 +1186,9 @@
   "Download interrupted. Check your connection.": "Η λήψη διακόπηκε. Ελέγξτε τη σύνδεσή σας.",
   "Setup didn't finish.": "Η ρύθμιση δεν ολοκληρώθηκε.",
   "Share a meeting with a link": "Μοιραστείτε μια συνάντηση με σύνδεσμο",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Πατήστε Κοινή χρήση σε μια συνάντηση. Οι σημειώσεις κρυπτογραφούνται πριν φύγουν από τον υπολογιστή σας."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Πατήστε Κοινή χρήση σε μια συνάντηση. Οι σημειώσεις κρυπτογραφούνται πριν φύγουν από τον υπολογιστή σας.",
+  "Not transcribed": "Χωρίς απομαγνητοφώνηση",
+  "Waiting": "Αναμονή",
+  "Couldn't transcribe": "Αποτυχία απομαγνητοφώνησης",
+  "Couldn't summarize": "Αποτυχία σύνοψης"
 }

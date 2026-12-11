@@ -1234,5 +1234,9 @@
   "Download interrupted. Check your connection.": "Stahování se přerušilo. Zkontrolujte připojení.",
   "Setup didn't finish.": "Nastavení se nedokončilo.",
   "Share a meeting with a link": "Sdílejte schůzku pomocí odkazu",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Ve schůzce klikněte na Sdílet. Poznámky se zašifrují, než opustí váš počítač."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Ve schůzce klikněte na Sdílet. Poznámky se zašifrují, než opustí váš počítač.",
+  "Not transcribed": "Nepřepsáno",
+  "Waiting": "Čekání",
+  "Couldn't transcribe": "Přepis selhal",
+  "Couldn't summarize": "Shrnutí selhalo"
 }

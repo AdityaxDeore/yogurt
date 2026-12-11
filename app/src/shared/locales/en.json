@@ -650,5 +650,10 @@
   "Download interrupted. Check your connection.": "Download interrupted. Check your connection.",
   "Setup didn't finish.": "Setup didn't finish.",
   "Share a meeting with a link": "Share a meeting with a link",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Click Share on a meeting. Notes are encrypted before they leave your computer."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Click Share on a meeting. Notes are encrypted before they leave your computer.",
+  "Not transcribed": "Not transcribed",
+  "Waiting": "Waiting",
+  "Couldn't transcribe": "Couldn't transcribe",
+  "Couldn't summarize": "Couldn't summarize",
+  "Stopped": "Stopped"
 }

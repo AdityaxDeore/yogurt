@@ -1111,5 +1111,9 @@
   "Download interrupted. Check your connection.": "ダウンロードが中断されました。接続を確認してください。",
   "Setup didn't finish.": "セットアップが完了しませんでした。",
   "Share a meeting with a link": "リンクでミーティングを共有",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "ミーティングの「共有」をクリックしてください。ノートはお使いのコンピューター上で暗号化されてから送信されます。"
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "ミーティングの「共有」をクリックしてください。ノートはお使いのコンピューター上で暗号化されてから送信されます。",
+  "Not transcribed": "文字起こし未実行",
+  "Waiting": "待機中",
+  "Couldn't transcribe": "文字起こし失敗",
+  "Couldn't summarize": "要約失敗"
 }

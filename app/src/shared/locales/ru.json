@@ -1227,5 +1227,9 @@
   "Download interrupted. Check your connection.": "Загрузка прервана. Проверьте подключение.",
   "Setup didn't finish.": "Настройка не завершилась.",
   "Share a meeting with a link": "Поделитесь встречей по ссылке",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Нажмите «Поделиться» во встрече. Заметки шифруются перед отправкой с вашего компьютера."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Нажмите «Поделиться» во встрече. Заметки шифруются перед отправкой с вашего компьютера.",
+  "Not transcribed": "Без расшифровки",
+  "Waiting": "Ожидание",
+  "Couldn't transcribe": "Ошибка расшифровки",
+  "Couldn't summarize": "Ошибка резюме"
 }

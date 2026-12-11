@@ -1183,5 +1183,9 @@
   "Download interrupted. Check your connection.": "Nedladdningen avbröts. Kontrollera anslutningen.",
   "Setup didn't finish.": "Konfigurationen blev inte klar.",
   "Share a meeting with a link": "Dela ett möte med en länk",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Klicka på Dela i ett möte. Anteckningar krypteras innan de lämnar din dator."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Klicka på Dela i ett möte. Anteckningar krypteras innan de lämnar din dator.",
+  "Not transcribed": "Ej transkriberat",
+  "Waiting": "Väntar",
+  "Couldn't transcribe": "Transkribering misslyckades",
+  "Couldn't summarize": "Sammanfattning misslyckades"
 }

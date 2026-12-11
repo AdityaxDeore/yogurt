@@ -1147,5 +1147,9 @@
   "Download interrupted. Check your connection.": "ডাউনলোড থেমে গেছে। আপনার কানেকশন দেখুন।",
   "Setup didn't finish.": "সেটআপ শেষ হয়নি।",
   "Share a meeting with a link": "লিঙ্ক দিয়ে মিটিং শেয়ার করুন",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "মিটিংয়ে শেয়ার করুন-এ ক্লিক করুন। আপনার কম্পিউটার ছাড়ার আগে নোট এনক্রিপ্ট করা হয়।"
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "মিটিংয়ে শেয়ার করুন-এ ক্লিক করুন। আপনার কম্পিউটার ছাড়ার আগে নোট এনক্রিপ্ট করা হয়।",
+  "Not transcribed": "প্রতিলিখিত নয়",
+  "Waiting": "অপেক্ষমাণ",
+  "Couldn't transcribe": "প্রতিলিপি ব্যর্থ",
+  "Couldn't summarize": "সারসংক্ষেপ ব্যর্থ"
 }

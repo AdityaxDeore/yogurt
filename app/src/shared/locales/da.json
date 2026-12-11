@@ -1180,5 +1180,9 @@
   "Download interrupted. Check your connection.": "Overførslen blev afbrudt. Tjek din forbindelse.",
   "Setup didn't finish.": "Opsætningen blev ikke færdig.",
   "Share a meeting with a link": "Del et møde med et link",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Klik på Del i et møde. Noter krypteres, før de forlader din computer."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Klik på Del i et møde. Noter krypteres, før de forlader din computer.",
+  "Not transcribed": "Ikke transskriberet",
+  "Waiting": "Venter",
+  "Couldn't transcribe": "Transskription mislykkedes",
+  "Couldn't summarize": "Opsummering mislykkedes"
 }

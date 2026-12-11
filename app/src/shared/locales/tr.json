@@ -1141,5 +1141,9 @@
   "Download interrupted. Check your connection.": "İndirme kesildi. Bağlantınızı kontrol edin.",
   "Setup didn't finish.": "Kurulum tamamlanmadı.",
   "Share a meeting with a link": "Toplantıyı bağlantıyla paylaşın",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Toplantıda Paylaş’a tıklayın. Notlar bilgisayarınızdan çıkmadan önce şifrelenir."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Toplantıda Paylaş’a tıklayın. Notlar bilgisayarınızdan çıkmadan önce şifrelenir.",
+  "Not transcribed": "Yazıya dökülmedi",
+  "Waiting": "Bekliyor",
+  "Couldn't transcribe": "Yazıya dökülemedi",
+  "Couldn't summarize": "Özetleme başarısız"
 }

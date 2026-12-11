@@ -1189,5 +1189,9 @@
   "Download interrupted. Check your connection.": "Lataus keskeytyi. Tarkista yhteys.",
   "Setup didn't finish.": "Käyttöönotto ei valmistunut.",
   "Share a meeting with a link": "Jaa kokous linkillä",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Napsauta kokouksessa Jaa. Muistiinpanot salataan ennen kuin ne lähetetään tietokoneeltasi."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Napsauta kokouksessa Jaa. Muistiinpanot salataan ennen kuin ne lähetetään tietokoneeltasi.",
+  "Not transcribed": "Ei litteroitu",
+  "Waiting": "Odottaa",
+  "Couldn't transcribe": "Litterointi epäonnistui",
+  "Couldn't summarize": "Yhteenveto epäonnistui"
 }

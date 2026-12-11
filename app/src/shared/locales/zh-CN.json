@@ -1111,5 +1111,9 @@
   "Download interrupted. Check your connection.": "下载中断。请检查网络连接。",
   "Setup didn't finish.": "设置没有完成。",
   "Share a meeting with a link": "通过链接分享会议",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "点击会议中的“分享”。笔记会在离开你的电脑之前加密。"
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "点击会议中的“分享”。笔记会在离开你的电脑之前加密。",
+  "Not transcribed": "未转写",
+  "Waiting": "等待中",
+  "Couldn't transcribe": "转写失败",
+  "Couldn't summarize": "总结失败"
 }

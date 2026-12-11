@@ -24,6 +24,15 @@ it('translates the My notes prompt in every locale', () => {
   }
 })
 
+it('translates the compact meeting-list statuses in all 32 locales', () => {
+  for (const { id } of LOCALES) for (const key of ['Not transcribed', 'Waiting', 'Stopped', "Couldn't transcribe", "Couldn't summarize"]) {
+    expect(keys).toContain(key)
+    expect(load(id)[key]).toBeTypeOf('string')
+    expect(load(id)[key]).not.toBe('')
+    if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+  }
+})
+
 it('translates summary cancellation and its restart state in every locale', () => {
   for (const { id } of LOCALES) for (const key of ['Stop summarizing', 'Preparing…', 'Summarizing…', 'No summary yet.', 'Generate summary']) {
     expect(keys).toContain(key)

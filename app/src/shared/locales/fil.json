@@ -1165,5 +1165,9 @@
   "Download interrupted. Check your connection.": "Naputol ang download. I-check ang connection mo.",
   "Setup didn't finish.": "Hindi natapos ang setup.",
   "Share a meeting with a link": "Ibahagi ang pulong gamit ang link",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "I-click ang Ibahagi sa pulong. Ini-encrypt ang mga tala bago umalis sa computer mo."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "I-click ang Ibahagi sa pulong. Ini-encrypt ang mga tala bago umalis sa computer mo.",
+  "Not transcribed": "Hindi natranscribe",
+  "Waiting": "Naghihintay",
+  "Couldn't transcribe": "Nabigong magtranscribe",
+  "Couldn't summarize": "Nabigong magbuod"
 }

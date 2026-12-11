@@ -1111,5 +1111,9 @@
   "Download interrupted. Check your connection.": "Tải về bị gián đoạn. Hãy kiểm tra kết nối.",
   "Setup didn't finish.": "Thiết lập chưa xong.",
   "Share a meeting with a link": "Chia sẻ cuộc họp",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Nhấn Chia sẻ trong cuộc họp. Ghi chú được mã hóa trước khi rời máy tính của bạn."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Nhấn Chia sẻ trong cuộc họp. Ghi chú được mã hóa trước khi rời máy tính của bạn.",
+  "Not transcribed": "Chưa chép lời",
+  "Waiting": "Đang chờ",
+  "Couldn't transcribe": "Lỗi chép lời",
+  "Couldn't summarize": "Lỗi tóm tắt"
 }

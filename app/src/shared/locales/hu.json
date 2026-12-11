@@ -1141,5 +1141,9 @@
   "Download interrupted. Check your connection.": "A letöltés megszakadt. Ellenőrizd a kapcsolatot.",
   "Setup didn't finish.": "A beállítás nem fejeződött be.",
   "Share a meeting with a link": "Osszon meg egy megbeszélést hivatkozással",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Kattintson a Megosztásra a megbeszélésben. A jegyzetek titkosítva hagyják el a számítógépét."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Kattintson a Megosztásra a megbeszélésben. A jegyzetek titkosítva hagyják el a számítógépét.",
+  "Not transcribed": "Nincs átírva",
+  "Waiting": "Várakozás",
+  "Couldn't transcribe": "Sikertelen átírás",
+  "Couldn't summarize": "Sikertelen összefoglalás"
 }

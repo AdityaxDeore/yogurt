@@ -6,6 +6,7 @@ import { useRecordingControls } from '../src/renderer/src/useRecordingControls'
 import { changeMeetingPause, readMeetingRows } from '../src/renderer/src/meetingRowMotion'
 import { setLanguage, t, LOCALES } from '../src/shared/i18n'
 import type { MeetingCard } from '../src/shared/types'
+import { meetingStatus } from '../src/shared/meetingStatus'
 import { readFileSync } from 'node:fs'
 
 const hooks = vi.hoisted(() => ({ values: [] as unknown[], refs: [] as { current: unknown }[], callbacks: [] as { value: unknown; deps: unknown[] }[], effects: [] as { run: () => void | (() => void); deps?: unknown[]; cleanup?: () => void; pending: boolean }[], state: 0, ref: 0, callback: 0, effect: 0, statuses: [] as boolean[] }))
@@ -48,6 +49,21 @@ beforeEach(async () => {
   render(); await settle(); render()
 })
 afterEach(() => { hooks.effects.forEach(e => e.cleanup?.()); vi.useRealTimers(); vi.unstubAllGlobals(); setLanguage('en') })
+
+it('refreshes an open list through transcription, summary and completion on meeting changes', async () => {
+  for (const [patch, label] of [
+    [{ state: 'done', summaryStatus: undefined }, undefined],
+    [{ summaryStatus: 'transcribing' }, 'Transcribing…'],
+    [{ summaryStatus: 'waiting' }, 'Summarizing…'],
+    [{ summaryStatus: 'writing' }, 'Summarizing…'],
+    [{ summaryStatus: undefined, transcriptionState: 'transcribing' }, 'Transcribing…'],
+    [{ transcriptionState: 'done' }, undefined],
+  ] as [Partial<MeetingCard>, string | undefined][]) {
+    card = { ...card, ...patch }
+    changed(); await vi.runOnlyPendingTimersAsync(); await settle()
+    expect(meetingStatus(render().past.cards![0])?.label).toBe(label)
+  }
+})
 
 it.each([false, true])('never renders the old status after a local action, through pending IPC and debounced refresh (paused=%s)', async paused => {
   if (paused) { card = { ...card, paused: true }; changed(); vi.advanceTimersByTime(150); await settle() }

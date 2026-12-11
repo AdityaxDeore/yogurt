@@ -1194,5 +1194,9 @@
   "Download interrupted. Check your connection.": "ההורדה נקטעה. כדאי לבדוק את החיבור.",
   "Setup didn't finish.": "ההגדרה לא הסתיימה.",
   "Share a meeting with a link": "שתפו פגישה באמצעות קישור",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "לחצו על שיתוף בפגישה. ההערות מוצפנות לפני שהן יוצאות מהמחשב שלכם."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "לחצו על שיתוף בפגישה. ההערות מוצפנות לפני שהן יוצאות מהמחשב שלכם.",
+  "Not transcribed": "לא תומלל",
+  "Waiting": "בהמתנה",
+  "Couldn't transcribe": "התמלול נכשל",
+  "Couldn't summarize": "הסיכום נכשל"
 }

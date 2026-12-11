@@ -1207,5 +1207,9 @@
   "Download interrupted. Check your connection.": "Descărcarea s-a întrerupt. Verificați conexiunea.",
   "Setup didn't finish.": "Configurarea nu s-a terminat.",
   "Share a meeting with a link": "Distribuie o întâlnire prin link",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Apasă Distribuie într-o întâlnire. Notițele sunt criptate înainte să părăsească computerul tău."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Apasă Distribuie într-o întâlnire. Notițele sunt criptate înainte să părăsească computerul tău.",
+  "Not transcribed": "Netranscris",
+  "Waiting": "Așteptare",
+  "Couldn't transcribe": "Transcriere eșuată",
+  "Couldn't summarize": "Rezumat eșuat"
 }

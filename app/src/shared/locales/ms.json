@@ -1111,5 +1111,9 @@
   "Download interrupted. Check your connection.": "Muat turun terganggu. Semak sambungan anda.",
   "Setup didn't finish.": "Persediaan tidak selesai.",
   "Share a meeting with a link": "Kongsi mesyuarat melalui pautan",
-  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Klik Kongsi pada mesyuarat. Nota disulitkan sebelum meninggalkan komputer anda."
+  "Click Share on a meeting. Notes are encrypted before they leave your computer.": "Klik Kongsi pada mesyuarat. Nota disulitkan sebelum meninggalkan komputer anda.",
+  "Not transcribed": "Belum ditranskripsikan",
+  "Waiting": "Menunggu",
+  "Couldn't transcribe": "Transkripsi gagal",
+  "Couldn't summarize": "Ringkasan gagal"
 }
