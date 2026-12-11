@@ -15,7 +15,7 @@ import { MeetingSearch } from '../src/renderer/src/screens/MeetingSearch'
 import { Ask } from '../src/renderer/src/components/Chat'
 import { AskContext, scopeLabel } from '../src/renderer/src/components/AskContext'
 import { AskConversation } from '../src/renderer/src/components/AskConversation'
-import type { ConversationView, Folder, MeetingSearch as SearchRequest, MeetingSearchPage, SearchResult, WidgetView } from '../src/shared/types'
+import type { ConversationView, Folder, MeetingSearch as SearchRequest, MeetingSearchPage, MissingPermission, SearchResult, WidgetView } from '../src/shared/types'
 import { Workspace } from '../src/renderer/src/components/Workspace'
 import { FoldersNav } from '../src/renderer/src/components/FoldersNav'
 import { SettingsToggle } from '../src/renderer/src/components/SettingsToggle'
@@ -23,6 +23,7 @@ import { toasts, TrashToast, setToastDialog } from '../src/renderer/src/componen
 import { NoteDate } from '../src/renderer/src/components/NoteDate'
 import { InlineError } from '../src/renderer/src/components/InlineError'
 import { Agenda } from '../src/renderer/src/components/Agenda'
+import { FinishSetup } from '../src/renderer/src/components/FinishSetup'
 
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(), useState: vi.fn(), useRef: vi.fn(), useEffect: vi.fn(), useLayoutEffect: vi.fn(),
@@ -88,6 +89,36 @@ it.each(['nav-home', 'nav-chat'])('allows Record immediately after Stop then %s,
     expect(click.stopPropagation).not.toHaveBeenCalled()
     expect(stop).toHaveBeenCalledExactlyOnceWith('first')
   } finally { cleanup?.(); clock.mockRestore() }
+})
+
+it.each(['en', 'ar'] as const)('shows the Rocket and updates the remaining setup count (%s)', async locale => {
+  const { setLanguage } = await import('../src/shared/i18n')
+  let remaining: MissingPermission[] = [
+    { kind: 'mic', status: 'denied', essential: true },
+    { kind: 'accessibility', status: 'denied', essential: false },
+  ]
+  const nudge = vi.fn(async () => remaining)
+  const win = Object.assign(new EventTarget(), { yogurt: { onboarding: { nudge } } })
+  vi.stubGlobal('window', win)
+  setLanguage(locale)
+  const render = renderer(() => FinishSetup())
+  expect(render()).toBeNull()
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]() as () => void
+  try {
+    await Promise.resolve()
+    for (const count of [2, 1]) {
+      const trigger = find(render(), 'finish-setup-open')
+      const svg = renderToStaticMarkup(trigger).match(/<svg\b[^>]*>/)![0]
+      expect(svg).toContain('data-icon="Rocket"')
+      expect(svg).toContain('aria-hidden="true"')
+      expect(renderToStaticMarkup(find(trigger, 'search-group-count'))).toContain(`<bdi dir="ltr">${count.toLocaleString(locale)}</bdi>`)
+      remaining = remaining.slice(1)
+      win.dispatchEvent(new Event('focus'))
+      await Promise.resolve()
+    }
+    expect(render()).toBeNull()
+    expect(nudge).toHaveBeenCalledTimes(3)
+  } finally { cleanup(); setLanguage('en') }
 })
 
 it.each([false, true])('returns through a replaced dialog to the original opener (visible %s)', async keyboard => {
