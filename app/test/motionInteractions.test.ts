@@ -2849,3 +2849,22 @@ it('keeps a failed Trash restore available and retries that meeting', async () =
   expect(close).toHaveBeenCalledWith('trash-restore-restore-me')
   cleanup?.(); close.mockRestore()
 })
+
+
+it('keeps folder controls out of Trash rows and their loading placeholders', async () => {
+  const { Trash } = await import('../src/renderer/src/screens/Trash')
+  const card = { id: 'trashed-note', title: 'Planning', state: 'done', startedAt: 1, attendees: [], trashedAt: Date.now(),
+    folders: [{ id: 'folder', name: 'Research', icon: 'folder', color: 'violet', count: 1 }] }
+  vi.stubGlobal('window', { yogurt: { meetings: { trashed: async () => [card], onChange: () => () => {} } } })
+  const draw = renderer(() => Trash({ open() {} }))
+  const loading = find(draw(), 'LoadingContent')
+  expect(renderToStaticMarkup(loading.props.skeleton)).not.toContain('meeting-folders')
+  const cleanup = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 1 && typeof deps[0] === 'function')![0]()
+  for (let n = 0; n < 8; n++) await Promise.resolve()
+  const html = renderToStaticMarkup(find(draw(), 'PastCard'))
+  expect(html).toContain('Planning')
+  expect(html).toContain('Deletes in')
+  expect(html).not.toContain('meeting-folders')
+  expect(html).not.toContain('Research')
+  cleanup?.()
+})
