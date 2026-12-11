@@ -2149,7 +2149,7 @@ it.each([false, true])('keeps Copy on the current answer without revealing older
   const initial: ConversationView = { id: 'copy-visibility', title: '', draft: '', chips: [], draftChips: [], firstChips: [], waitsForMeeting: false, waitsForModel: false,
     turns: [1, 2, 3].map(id => ({ id, question: 'What changed?', answer: 'The release is ready.', status: 'done', sources: [], createdAt: id })) }
   const render = renderer(() => AskConversation({ id: initial.id, initial, panel, onSelect() {}, onDeleted() {}, onSource() {} }))
-  const turns = () => find(render(), 'ask-thread-content').props.children.props.children[0] as ReactElement<any>[]
+  const turns = () => find(render(), 'ask-thread-content').props.children[0] as ReactElement<any>[]
   expect(turns().map(turn => turn.props.showCopy)).toEqual([false, false, true])
   initial.turns[2].status = 'answering'
   expect(turns().map(turn => turn.props.showCopy)).toEqual([false, false, true])
