@@ -50,7 +50,7 @@ describe('the Trash', () => {
     expect(s.notes(a.id).mine).toBe('kiwi')
   })
 
-  it('lists the Trash soonest to be deleted first, regardless of meeting date, with a preview', () => {
+  it('lists the Trash most recently deleted first, regardless of meeting date, with a preview', () => {
     const s = fresh()
     const a = s.createMeeting({ ...base, title: 'A', startedAt: 1000 })
     const b = s.createMeeting({ ...base, title: 'B', startedAt: 2000 })
@@ -61,7 +61,7 @@ describe('the Trash', () => {
     s.trashMeeting(b.id, 8000)
     s.trashMeeting(c.id, 8000)
     const tied = [b, c].sort((a, b) => a.id < b.id ? -1 : 1)
-    expect(s.trashed().map((m) => [m.title, m.trashedAt])).toEqual([...tied.map(m => [m.title, 8000]), ['A', 9000]])
+    expect(s.trashed().map((m) => [m.title, m.trashedAt])).toEqual([['A', 9000], ...tied.map(m => [m.title, 8000])])
     expect(s.trashed().find(m => m.id === a.id)?.preview).toBe('first words')
   })
 

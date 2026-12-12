@@ -550,10 +550,10 @@ export class Store {
     return Number(this.db.prepare("UPDATE meetings SET trashed_at = ? WHERE id = ? AND state != 'recording' AND trashed_at IS NULL").run(now, id).changes) > 0
   }
   restoreMeeting(id: string) { this.db.prepare('UPDATE meetings SET trashed_at = NULL WHERE id = ?').run(id) }
-  /** what is in the Trash, soonest to be deleted first */
+  /** what is in the Trash, most recently deleted first */
   trashed(): MeetingCard[] {
     const rows = this.db.prepare(`SELECT m.*, substr(n.mine, 1, 600) AS n_mine, substr(n.enhanced, 1, 600) AS n_enhanced FROM meetings m LEFT JOIN notes n ON n.meeting_id = m.id
-      WHERE m.trashed_at IS NOT NULL ORDER BY m.trashed_at ASC, m.id`).all() as Row[]
+      WHERE m.trashed_at IS NOT NULL ORDER BY m.trashed_at DESC, m.id`).all() as Row[]
     return rows.map((r) => ({ ...this.readMeeting(r), preview: previewOf(r.n_enhanced == null ? null : String(r.n_enhanced), r.n_mine == null ? '' : String(r.n_mine)) }))
   }
   /** meetings moved to the Trash before this time (due to be deleted for good) */

@@ -18,7 +18,7 @@ import { useMyName } from '../components/People'
 import { retryToast, toasts, useLiveLinks } from '../components/TrashToast'
 
 /**
- * The Trash: soonest to be deleted first. Each can be restored (back in its folders) or deleted for good;
+ * The Trash: most recently deleted first. Each can be restored (back in its folders) or deleted for good;
  * Empty Trash deletes them all. Main deletes one by itself once it has been here TRASH_DAYS days.
  */
 export function Trash({ open }: { open: (id: string) => void }) {
