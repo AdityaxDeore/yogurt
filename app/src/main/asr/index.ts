@@ -18,6 +18,7 @@ import { MissingDictationModel } from '../../shared/dictation'
 import { createParakeetReader, createTranscriber, type Line, type Target, type Transcribe } from './transcribe'
 import { engineFor, parakeetCovers } from './parakeet'
 import { meetingWords, respell, whisperPrompt } from '../vocab'
+import { applyDictionary, type DictionaryEntry } from '../../shared/dictionary'
 import type { TranscriptPartial } from '../../shared/types'
 import { hasVoice, type Chunk } from './chunker'
 import { MicInput } from './micInput'
@@ -255,6 +256,7 @@ function armServerIdle() {
 const NO_MODEL_NOTE_DELAY_MS = 400
 
 export function hookTranscription(p: {
+  dictionary?(): DictionaryEntry[]
   store: Pick<Store, 'addSegments' | 'updateMeeting'> & Partial<Pick<Store, 'segments' | 'hideSegments' | 'meeting' | 'deleteSegments'>>
   /** the speech model, once setup has it */
   modelPath: (language?: string | null) => string | undefined
@@ -507,7 +509,7 @@ export function hookTranscription(p: {
         if (part.track === 'me' && s.micQuickAfterFinal !== undefined && !part.words?.length) micQuickReads(s, s.micQuickAfterFinal)
       }, holdMs: p.holdMs, extraWaitMs: p.extraWaitMs, onWarn: warnOnce,
         nameOf: (a, b) => p.store.meeting?.(id)?.source === 'audio-file' ? AUDIO_SPEAKER : options?.nameOf?.(a, b) ?? p.nameOf?.(id, a, b) ?? previousSpeaker(priorSegments,'them',a,b),
-        respell: (t) => { const m = p.store.meeting?.(id); return m ? respell(t, meetingWords(m)) : t },
+        respell: (t) => { const m = p.store.meeting?.(id); return applyDictionary(t, p.dictionary?.() ?? [], text => m ? respell(text, meetingWords(m)) : text) },
         cleanMic: cleanMic && ((ms, x) => cleanMic.push(ms, x)) }) : null,
     }
     if (s.speech) s.pipeline?.setQuickReads(false)

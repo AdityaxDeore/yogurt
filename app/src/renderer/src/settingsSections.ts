@@ -1,4 +1,4 @@
-import { settingsSections, type SettingsSection } from '../../shared/routes'
+import { settingsDetail, settingsSections, type SettingsSection } from '../../shared/routes'
 import { t } from '../../shared/i18n'
 import { BETA_FEATURES } from '../../shared/beta'
 import { AudioLines, Bell, Download, FlaskConical, Link, Mic, Share2, SlidersHorizontal, Upload } from './components/Icons'
@@ -23,7 +23,8 @@ export const settingsGroups: { label(): string; sections: SettingsSection[] }[] 
   { label: () => t('Workspace'), sections: ['connections', 'shared-links', 'import', 'storage'] },
 ]
 
-export function sectionFor(focus?: string) {
+export function sectionFor(focus?: string): SettingsSection {
+  if (settingsDetail(focus)) return focus!.split('/')[0] as SettingsSection
   if (focus === 'calendar') return 'connections'
   if (focus === 'recordings') return 'storage'
   if (focus === 'notes-model') return 'recording'

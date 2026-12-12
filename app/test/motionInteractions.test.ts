@@ -2890,3 +2890,81 @@ it('keeps folder controls out of Trash rows and their loading placeholders', asy
   expect(html).not.toContain('Research')
   cleanup?.()
 })
+
+
+it.each(['recording', 'dictation'] as const)('opens the dictionary in %s and returns to its parent', async section => {
+  const { DictionaryLink, SettingsDetailLink } = await import('../src/renderer/src/components/SettingsKit')
+  const { Settings } = await import('../src/renderer/src/screens/Settings')
+  const { isAppRoute, settingsDetail } = await import('../src/shared/routes')
+  const { sectionFor } = await import('../src/renderer/src/settingsSections')
+  let focus: string = section
+  const go = vi.fn((route: string) => { expect(isAppRoute(route)).toBe(true); focus = route.slice('/settings/'.length) })
+  vi.stubGlobal('window', { yogurt: { capabilities: {}, nav: { go } } })
+  const link = renderer(() => DictionaryLink({ section }))() as ReactElement<any>
+  SettingsDetailLink(link.props).props.onClick()
+  expect(focus).toBe(`${section}/dictionary`)
+  expect(sectionFor(focus)).toBe(section)
+  const draw = renderer(() => Settings({ focus }))
+  const detail = find(draw(), `settings-page-${section}-dictionary`)
+  expect(detail.props.hidden).toBe(false)
+  expect(find(draw(), `settings-page-${section}`).props.hidden).toBe(true)
+  find(detail, 'settings-back').props.onClick()
+  expect(focus).toBe(section)
+  expect(find(draw(), `settings-page-${section}`).props.hidden).toBe(false)
+  expect(settingsDetail('general/dictionary')).toBeUndefined()
+  expect(isAppRoute('/settings/recording/dictionary/extra')).toBe(false)
+})
+
+it('keeps a failed dictionary edit for retry and supports add, edit, duplicate and delete', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  let entries = [{ word: 'Quillpad', heardAs: ['cool pad'] }]
+  const setDictionary = vi.fn(async next => { entries = next; return { entries } })
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: entries }), onDictionary: () => () => {}, setDictionary } } })
+  const draw = renderer(Dictionary)
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  find(draw(), 'dictionary-add').props.onClick()
+  find(draw(), 'dictionary-word').props.onChange({ target: { value: 'Zimora' } })
+  find(draw(), 'dictionary-heard').props.onChange({ target: { value: 'simora\nseem aura' } })
+  setDictionary.mockRejectedValueOnce(new Error('disk unavailable'))
+  const submit = () => find(draw(), 'dictionary-form').props.onSubmit({ preventDefault() {} })
+  submit(); await Promise.resolve(); await Promise.resolve()
+  expect(find(draw(), 'dictionary-error').props.children).toBe("Couldn't save your changes")
+  expect(find(draw(), 'dictionary-word').props.value).toBe('Zimora')
+  submit(); await Promise.resolve(); await Promise.resolve()
+  expect(entries).toEqual([{ word: 'Quillpad', heardAs: ['cool pad'] }, { word: 'Zimora', heardAs: ['simora', 'seem aura'] }])
+  find(draw(), 'Edit Zimora').props.onClick()
+  find(draw(), 'dictionary-word').props.onChange({ target: { value: 'Quillpad' } })
+  submit()
+  expect(find(draw(), 'dictionary-error').props.children).toBe('That word or spelling is already in the dictionary.')
+  find(draw(), 'dictionary-word').props.onChange({ target: { value: 'Zimora New' } })
+  submit(); await Promise.resolve(); await Promise.resolve()
+  find(draw(), 'Remove Zimora New').props.onClick(); await Promise.resolve(); await Promise.resolve()
+  expect(entries).toEqual([{ word: 'Quillpad', heardAs: ['cool pad'] }])
+})
+
+it('keeps the dictionary word count current when a push overtakes the first settings read', async () => {
+  const { DictionaryLink } = await import('../src/renderer/src/components/SettingsKit')
+  let resolve!: (value: unknown) => void, pushed!: (entries: unknown[]) => void
+  const off = vi.fn()
+  vi.stubGlobal('window', { yogurt: { settings: {
+    get: () => new Promise(done => { resolve = done }), onDictionary: (callback: typeof pushed) => { pushed = callback; return off },
+  } } })
+  const draw = renderer(() => DictionaryLink({ section: 'recording' }))
+  expect((draw() as ReactElement<any>).props.value).toBeUndefined()
+  const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
+  pushed([{ word: 'Quillpad', heardAs: [] }])
+  expect((draw() as ReactElement<any>).props.value).toBe('1 word')
+  resolve({ dictionary: [] }); await Promise.resolve()
+  expect((draw() as ReactElement<any>).props.value).toBe('1 word')
+  pushed([])
+  expect((draw() as ReactElement<any>).props.value).toBe('0 words')
+  cleanup?.(); expect(off).toHaveBeenCalledOnce()
+})
+
+it('does not describe a failed dictionary read as an empty dictionary', async () => {
+  const { DictionaryLink } = await import('../src/renderer/src/components/SettingsKit')
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => { throw new Error('unavailable') }, onDictionary: () => () => {} } } })
+  const draw = renderer(() => DictionaryLink({ section: 'dictation' }))
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  expect((draw() as ReactElement<any>).props.value).toBe('Unavailable')
+})

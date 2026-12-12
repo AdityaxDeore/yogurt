@@ -1,11 +1,11 @@
-import { SettingsActions, SettingsDisclosure, SettingsStatus, SettingsSelect } from '../components/SettingsKit'
+import { SettingsActions, SettingsDisclosure, SettingsStatus, SettingsSelect, DictionaryLink } from '../components/SettingsKit'
 import { DictationSettings } from '../components/DictationSettings'
 import { MicShortcutSetting } from '../components/MicShortcutSetting'
 import { RecordingShortcutSetting } from '../components/RecordingShortcutSetting'
 import { OpenShortcutSetting } from '../components/OpenShortcutSetting'
 import { MeetingReminderSetting } from '../components/MeetingReminderSetting'
 import { ModelsSettings } from '../components/ModelsSettings'
-import type { SettingsSection } from '../../../shared/routes'
+import { settingsDetail, settingsRoute, type SettingsSection } from '../../../shared/routes'
 import { TRASH_DAYS } from '../../../shared/trash'
 import { sectionFor, sections } from '../settingsSections'
 import { BETA_FEATURES } from '../../../shared/beta'
@@ -15,7 +15,7 @@ import { SharedLinks } from './SharedLinks'
 import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, Copy, Download, FileText, Folder, Lock, Upload } from '../components/Icons'
+import { ChevronLeft, Check, Copy, Download, FileText, Folder, Lock, Upload } from '../components/Icons'
 import type { RecordingIndicator, AppVisibility, CalendarStatus, AutoExportState, McpStatus, PermissionKind, PermissionStatus, SetupState, Theme, UpdateStatus } from '../../../shared/types'
 import { notesDownloadText, notesUpgradeSize } from '../notesSetup'
 import { PermissionRow } from '../components/PermissionRow'
@@ -23,7 +23,7 @@ import { LOCALES, t } from '../../../shared/i18n'
 import { onMac, osWords } from '../keys'
 import { applyLanguage } from '../i18n'
 import { flushOpenNotes } from '../noteAutosave'
-import { Jargon } from '../components/Jargon'
+import { Dictionary } from '../components/Dictionary'
 import { SpokenSetting } from '../components/SpokenSetting'
 import { rememberedScroll, useScrollMemory } from '../useScrollMemory'
 import { MicMenu } from '../components/MicMenu'
@@ -94,6 +94,7 @@ function useSettingSave(actionId: string, refresh: () => void) {
 
 export function Settings({ revision = 0, indexing = false, focus, shortcuts }: { revision?: number; indexing?: boolean; focus?: string; shortcuts?(): void }) {
   const section = sectionFor(focus)
+  const detail = settingsDetail(focus)
   const [perms, setPerms] = useState<PermissionStatus>()
   const [calendar, setCalendar] = useState<CalendarStatus>()
   const [prefs, setPrefs] = useState<Awaited<ReturnType<typeof window.yogurt.settings.get>>>()
@@ -179,14 +180,18 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
   const heading = useRef<HTMLHeadingElement>(null)
   const previousPage = useRef(focus)
   useEffect(() => {
-    if (previousPage.current !== focus && focus !== 'recordings' && focus !== 'calendar') heading.current?.focus({ preventScroll: true })
+    if (previousPage.current !== focus && focus !== 'recordings' && focus !== 'calendar') {
+      const previous = settingsDetail(previousPage.current)
+      const trigger = previous && !detail && sectionFor(previousPage.current) === section ? scroll.current?.querySelector<HTMLElement>(`[data-settings-open="${previous}"]`) : null
+      ;(trigger ?? heading.current)?.focus({ preventScroll: true })
+    }
     previousPage.current = focus
   }, [focus])
 
   // While filtering, index the same localized rows and platform-specific controls the person can open.
   const page = (id: SettingsSection, content: () => ReactNode) => (id === section || indexing) && (
-    <div key={id} hidden={id !== section} className="settings-content" data-settings-section={id} data-testid={`settings-page-${id}`}>
-      <h2 className="settings-heading" ref={id === section ? heading : undefined} tabIndex={-1}>{sections[id].label()}</h2>
+    <div key={id} hidden={id !== section || !!detail} className="settings-content" data-settings-section={id} data-testid={`settings-page-${id}`}>
+      <h2 className="settings-heading" ref={id === section && !detail ? heading : undefined} tabIndex={-1}>{sections[id].label()}</h2>
       {content()}
     </div>
   )
@@ -195,6 +200,11 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
     <main data-testid="settings" className="settings-screen">
       {section === 'shared-links' && <SharedLinks headingRef={heading} />}
       <div className="settings-scroll" ref={scroll} hidden={section === 'shared-links'}>
+        {(detail === 'dictionary' || indexing) && (['recording', 'dictation'] as const).map(owner => (owner === section || indexing) && <div key={owner + '/dictionary'} hidden={owner !== section || detail !== 'dictionary'} className="settings-content" data-settings-section={owner} data-settings-detail="dictionary" data-testid={`settings-page-${owner}-dictionary`}>
+          <button className="ghost-btn settings-back" data-testid="settings-back" onClick={() => window.yogurt.nav.go(settingsRoute(owner))}><ChevronLeft size={14} className="rtl:-scale-x-100" aria-hidden="true" />{t('Back')}</button>
+          <h2 className="settings-heading" ref={owner === section && detail === 'dictionary' ? heading : undefined} tabIndex={-1}>{t('Dictionary')}</h2>
+          <Dictionary />
+        </div>)}
         {page('general', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
             <div className="settings-row">
@@ -359,7 +369,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           <div data-testid="settings-language" className="settings-group">
             <SummaryLanguage />
             <SpokenSetting />
-            <Jargon />
+            <DictionaryLink section="recording" />
           </div>
           <h2 className="settings-section-heading">{t('Summary')}</h2>
           <div className="settings-group">

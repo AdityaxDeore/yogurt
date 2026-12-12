@@ -8,7 +8,7 @@ import { ShortcutSetting } from '../src/renderer/src/components/ShortcutSetting'
 import { RecordingShortcutSetting } from '../src/renderer/src/components/RecordingShortcutSetting'
 import { MicShortcutSetting } from '../src/renderer/src/components/MicShortcutSetting'
 import { DictationSettings } from '../src/renderer/src/components/DictationSettings'
-import { Jargon } from '../src/renderer/src/components/Jargon'
+import { DictionaryLink } from '../src/renderer/src/components/SettingsKit'
 import { TurnOn } from '../src/renderer/src/components/TurnOn'
 import { DEFAULT_SHORTCUT, DICTATION_SHORTCUTS, type Dictation } from '../src/shared/dictation'
 
@@ -388,7 +388,7 @@ it('keeps Dictation history available when its shortcut is disabled', () => {
   const nodes = elements(dictationSettingsHost([{ on: false, available: true, shortcut: DEFAULT_SHORTCUT }, []])())
   expect(nodes.find(e => e.props['data-testid'] === 'dictation-shortcut')?.props.disabled).toBe(true)
   expect(nodes.some(e => e.props['data-testid'] === 'dictation-history')).toBe(true)
-  expect(nodes.some(e => e.type === Jargon)).toBe(true)
+  expect(nodes.some(e => e.type === DictionaryLink)).toBe(true)
 })
 
 it('explains unavailable shortcuts on Linux without a recorder', () => {

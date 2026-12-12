@@ -3,7 +3,7 @@ import { type Dictation, type DictationSettings as Settings } from '../../../sha
 import { t } from '../../../shared/i18n'
 import { ShortcutSetting } from './ShortcutSetting'
 import { Check, Copy, Trash2 } from './Icons'
-import { Jargon } from './Jargon'
+import { DictionaryLink } from './SettingsKit'
 import { SpokenSetting } from './SpokenSetting'
 import { SettingsToggle } from './SettingsToggle'
 import { TurnOn } from './TurnOn'
@@ -113,7 +113,7 @@ export function DictationSettings() {
       </div>
       {/* shared with meetings, so they stay shown, but greyed out like the rest while dictation is off */}
       <SpokenSetting icon={false} disabled={!s.on} description={t('The same language is used for meeting transcripts.')} />
-      <Jargon icon={false} disabled={!s.on} description={t('The same list is used for meeting transcripts.')} />
+      <DictionaryLink section="dictation" />
     </div>
 
     <div className="dictation-history-head">

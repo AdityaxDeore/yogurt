@@ -7,6 +7,7 @@ import { PERMISSION_KINDS, type PermissionKind, type Permissions } from './permi
 import { firstRunPlan, missing, nudge } from '../shared/onboarding'
 import type { OnboardingPlan } from '../shared/types'
 import { cleanJargon } from '../shared/jargon'
+import { dictionaryError, dictionaryOf, dictionaryText, type DictionaryEntry } from '../shared/dictionary'
 import { isLocale, setLanguage } from '../shared/i18n'
 import { isSpoken, type Spoken } from '../shared/spoken'
 
@@ -97,7 +98,7 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     // what the Mac says, so a change in System Settings shows here
     // locale: every window (main, card, widget) shows the interface language
     // language: the one picked ('' is the Mac's); locale: the one in use; systemLocale: the Mac's, for the picker
-    return { meetingReminders: meetingRemindersSetting(s), detectMeetingsAutomatically: detectsMeetings(s), theme: s.theme ?? 'system', openAtLogin: d.loginOn(s.openAtLogin), showInMenuBar: visible.showInMenuBar, showNextMeeting: s.showNextMeeting !== false, tellSpeakersApart: tellsSpeakersApart(s), hideWhenSharing: shareProtectionAvailable && s.hideWhenSharing === true, recordingIndicator: visible.recordingIndicator, notchAvailable: os === 'darwin' && !!d.notchAvailable?.(), appVisibility: visible.showInMenuBar ? (visible.showInDock ? 'both' : 'menu-bar') : visible.showInDock ? 'dock' : 'none', language: isLocale(s.language) ? s.language : '', locale: localeOf(s, systemLocale()), systemLocale: systemLocale(), myName: s.myName?.trim() || d.macName(), macName: d.macName(), stopWhenCallEnds: stopsWhenCallEnds(s), recordingReminder: recordingReminderOn(s), liveTranscript: transcriptionTimingSetting(s) === 'live', transcriptionTiming: transcriptionTimingSetting(s), summaryTiming: summaryTimingSetting(s), includeRecordingCredit: includesRecordingCredit(s), beta: Object.fromEntries(BETA_FEATURES.map((f) => [f.key, betaOn(s, f.key)])) as Record<BetaKey, boolean>, keepRecordings: s.keepRecordings !== false, jargon: cleanJargon(s.jargon), spoken: spokenSetting(s), summaryLanguage: summaryLanguageSetting(s) }
+    return { meetingReminders: meetingRemindersSetting(s), detectMeetingsAutomatically: detectsMeetings(s), theme: s.theme ?? 'system', openAtLogin: d.loginOn(s.openAtLogin), showInMenuBar: visible.showInMenuBar, showNextMeeting: s.showNextMeeting !== false, tellSpeakersApart: tellsSpeakersApart(s), hideWhenSharing: shareProtectionAvailable && s.hideWhenSharing === true, recordingIndicator: visible.recordingIndicator, notchAvailable: os === 'darwin' && !!d.notchAvailable?.(), appVisibility: visible.showInMenuBar ? (visible.showInDock ? 'both' : 'menu-bar') : visible.showInDock ? 'dock' : 'none', language: isLocale(s.language) ? s.language : '', locale: localeOf(s, systemLocale()), systemLocale: systemLocale(), myName: s.myName?.trim() || d.macName(), macName: d.macName(), stopWhenCallEnds: stopsWhenCallEnds(s), recordingReminder: recordingReminderOn(s), liveTranscript: transcriptionTimingSetting(s) === 'live', transcriptionTiming: transcriptionTimingSetting(s), summaryTiming: summaryTimingSetting(s), includeRecordingCredit: includesRecordingCredit(s), beta: Object.fromEntries(BETA_FEATURES.map((f) => [f.key, betaOn(s, f.key)])) as Record<BetaKey, boolean>, keepRecordings: s.keepRecordings !== false, jargon: cleanJargon(s.jargon), dictionary: dictionaryOf(s.jargon, s.heardAs), spoken: spokenSetting(s), summaryLanguage: summaryLanguageSetting(s) }
   }
   ipcMain.handle('settings:get', read)
   let reminderChange = 0
@@ -195,11 +196,25 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
   // the whole list each time, cleaned the same way the page cleans it; what was kept comes back
   const setJargon = (v: unknown): string[] => {
     const jargon = cleanJargon(v)
-    updateSettings(d.file, { jargon: jargon.length ? jargon : undefined })
-    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('settings:jargon-changed', jargon)
+    const entries = dictionaryOf(jargon, loadSettings(d.file).heardAs)
+    updateSettings(d.file, { jargon: jargon.length ? jargon : undefined, heardAs: entries.flatMap(entry => entry.heardAs.map(from => ({ from, to: entry.word }))) })
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) { w.webContents.send('settings:jargon-changed', jargon); w.webContents.send('settings:dictionary-changed', entries) }
     return jargon
   }
   ipcMain.handle('settings:jargon', (_e, v: unknown) => setJargon(v))
+  ipcMain.handle('settings:dictionary', (_e, value: unknown) => {
+    const error = dictionaryError(value)
+    if (error) return { error }
+    const entries = (value as DictionaryEntry[]).map(entry => ({ word: dictionaryText(entry.word), heardAs: entry.heardAs.map(dictionaryText) }))
+    const jargon = entries.map(entry => entry.word)
+    const heardAs = entries.flatMap(entry => entry.heardAs.map(from => ({ from, to: entry.word })))
+    updateSettings(d.file, { jargon: jargon.length ? jargon : undefined, heardAs: heardAs.length ? heardAs : undefined })
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) {
+      w.webContents.send('settings:jargon-changed', jargon)
+      w.webContents.send('settings:dictionary-changed', entries)
+    }
+    return { entries }
+  })
   // English only is the default, so only Multi-language or another language is written down; true: saved
   const setSpoken = (v: unknown): boolean => {
     if (!isSpoken(v)) return false

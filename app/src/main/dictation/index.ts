@@ -21,7 +21,7 @@ const RECOVERY_W = 520, RECOVERY_H = 132
 /**
  * Dictation (Settings → Dictation, off until turned on): a shortcut starts capture and a level meter, and the next press types the final words. Mac and Windows; never Linux.
  */
-export function hookDictation(d: { settingsFile: string; profile: string; english?(): boolean; canPaste(): Promise<boolean>; allowPaste(): Promise<void>; read(samples: Float32Array, signal: AbortSignal, words: string[]): Promise<string>; words(): string[]
+export function hookDictation(d: { settingsFile: string; profile: string; english?(): boolean; canPaste(): Promise<boolean>; allowPaste(): Promise<void>; read(samples: Float32Array, signal: AbortSignal, words: string[]): Promise<string>; words(): string[]; dictionary?(): import('../../shared/dictionary').DictionaryEntry[]
   /** a dictation started or ended */
   active?(on: boolean): void
   /** starts the speech model on a press (settles once it's loaded; undefined: it is) */
@@ -114,7 +114,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   const session = createDictation({
     hasSpeech: (samples, signal) => isFake() ? Promise.resolve(true) : hasDictationSpeech(samples, signal),
     read: (samples, signal) => d.read(samples, signal, d.words()),
-    words: d.words,
+    words: d.words, dictionary: d.dictionary,
     english: d.english,
     active: d.active,
     warm: d.warm,

@@ -399,6 +399,8 @@ const api: YogurtApi = {
     setSummaryTiming: value => ipcRenderer.invoke('settings:summary-timing', value),
     setRecordingReminder: (on) => ipcRenderer.invoke('settings:recording-reminder', on),
     setKeepRecordings: (on) => ipcRenderer.invoke('settings:keep-recordings', on),
+    setDictionary: entries => ipcRenderer.invoke('settings:dictionary', entries),
+    onDictionary: cb => { const f = (_e: unknown, entries: import('../shared/dictionary').DictionaryEntry[]) => cb(entries); ipcRenderer.on('settings:dictionary-changed', f); return () => { ipcRenderer.off('settings:dictionary-changed', f) } },
     setJargon: (terms) => ipcRenderer.invoke('settings:jargon', terms),
     onJargon: (cb) => { const f = (_e: unknown, terms: string[]) => cb(terms); ipcRenderer.on('settings:jargon-changed', f); return () => { ipcRenderer.off('settings:jargon-changed', f) } },
     setLanguage: (id) => ipcRenderer.invoke('settings:language', id),
