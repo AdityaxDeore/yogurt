@@ -1211,5 +1211,12 @@
     "one": "Suppression dans {count} jour",
     "many": "Suppression dans {count} jours",
     "other": "Suppression dans {count} jours"
-  }
+  },
+  "Accepted": "Accepté",
+  "Declined": "Refusé",
+  "Tentative": "Provisoire",
+  "No reply": "Sans réponse",
+  "Delegated": "Délégué",
+  "Join without recording": "Rejoindre sans enregistrer",
+  "Open in Calendar": "Ouvrir dans Calendrier"
 }

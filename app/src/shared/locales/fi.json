@@ -1196,5 +1196,12 @@
   "Couldn't summarize": "Yhteenveto epäonnistui",
   "Deletes today": "Poistetaan tänään",
   "Deletes tomorrow": "Poistetaan huomenna",
-  "Deletes in {count} days": "Poistetaan {count} päivän kuluttua"
+  "Deletes in {count} days": "Poistetaan {count} päivän kuluttua",
+  "Accepted": "Hyväksytty",
+  "Declined": "Hylätty",
+  "Tentative": "Alustava",
+  "No reply": "Ei vastausta",
+  "Delegated": "Delegoitu",
+  "Join without recording": "Liity tallentamatta",
+  "Open in Calendar": "Avaa Kalenterissa"
 }

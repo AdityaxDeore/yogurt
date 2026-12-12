@@ -1208,5 +1208,12 @@
     "one": "Se elimina en {count} día",
     "many": "Se elimina en {count} días",
     "other": "Se elimina en {count} días"
-  }
+  },
+  "Accepted": "Aceptado",
+  "Declined": "Rechazado",
+  "Tentative": "Provisional",
+  "No reply": "Sin respuesta",
+  "Delegated": "Delegado",
+  "Join without recording": "Unirse sin grabar",
+  "Open in Calendar": "Abrir en Calendario"
 }

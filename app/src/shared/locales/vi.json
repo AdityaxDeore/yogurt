@@ -1118,5 +1118,12 @@
   "Couldn't summarize": "Lỗi tóm tắt",
   "Deletes today": "Sẽ xóa hôm nay",
   "Deletes tomorrow": "Sẽ xóa ngày mai",
-  "Deletes in {count} days": "Sẽ xóa sau {count} ngày"
+  "Deletes in {count} days": "Sẽ xóa sau {count} ngày",
+  "Accepted": "Đã chấp nhận",
+  "Declined": "Đã từ chối",
+  "Tentative": "Chưa chắc",
+  "No reply": "Chưa trả lời",
+  "Delegated": "Đã ủy quyền",
+  "Join without recording": "Tham gia không ghi âm",
+  "Open in Calendar": "Mở trong Lịch"
 }

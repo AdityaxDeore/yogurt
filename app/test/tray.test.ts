@@ -31,7 +31,8 @@ import type { MicsView } from '../src/shared/types'
 
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers() })
 beforeEach(() => { vi.useFakeTimers(); state.trays = []; state.meeting = null; state.paused = false })
-const actions = () => ({ open: vi.fn(), newNote: vi.fn(), stop: vi.fn(), pause: vi.fn(), ask: vi.fn(), settings: vi.fn(), openNote: vi.fn(), events: vi.fn(async () => [] as import('../src/main/calendar').CalEvent[]), event: vi.fn(async () => {}), recent: () => [], elapsed: () => 723000,
+const actions = () => ({ open: vi.fn(), newNote: vi.fn(), stop: vi.fn(), pause: vi.fn(), ask: vi.fn(), settings: vi.fn(), openNote: vi.fn(), events: vi.fn(async () => [] as import('../src/main/calendar').CalEvent[]), event: vi.fn(async () => {}), joinOnly: vi.fn(), copyLink: vi.fn(), openCalendar: vi.fn(),
+  calendars: vi.fn(async () => [] as import('../src/main/trayMenu').TrayCalendar[]), setCalendarEnabled: vi.fn(async (_id: string, _enabled: boolean) => true), recent: () => [], elapsed: () => 723000,
   mics: { read: vi.fn(async (): Promise<MicsView> => ({ devices: [], choice: null, using: null, defaultName: null })), setMic: vi.fn((_id: unknown) => true), onChange: vi.fn((_fn: () => void) => vi.fn()) },
 })
 
@@ -202,7 +203,7 @@ it('updates elapsed time in the tooltip each second and dispatches existing acti
   expect(state.trays).toHaveLength(1)
 })
 
-it('shows the recorded calendar event ahead of overlaps, falling back to another live event', async () => {
+it('shows a linked overlap ahead of a recorded block while retaining recording controls', async () => {
   const at = new Date(2026, 11, 11, 12, 52).getTime()
   vi.setSystemTime(at)
   const d = actions()
@@ -214,13 +215,13 @@ it('shows the recorded calendar event ahead of overlaps, falling back to another
   state.meeting = { id: 'note', title: 'Weekly sync', eventId: 'weekly' }; state.change()
   await tray.refreshCalendar()
   const icon = state.trays[0], title = () => icon.setTitle.mock.lastCall[0]
-  expect(title()).toBe('Weekly sync · 8m left')
+  expect(title()).toBe('Review · 8m left')
   expect(icon.setToolTip).toHaveBeenLastCalledWith('Yogurt is recording · 12:03')
   expect(tray.items()[0]).toBe('Recording · Weekly sync · 12:03')
   tray.setShowNextMeeting(false)
   expect(title()).toBe('')
   tray.setShowNextMeeting(true)
-  expect(title()).toBe('Weekly sync · 8m left')
+  expect(title()).toBe('Review · 8m left')
   for (const candidate of [{ ...own, start: at + 60_000 }, { ...own, end: at }, { ...own, declined: true }]) {
     d.events.mockResolvedValue([other, candidate]); await tray.refreshCalendar()
     expect(title()).toBe('Review · 8m left')
@@ -298,13 +299,13 @@ it('dispatches each later meeting submenu to its own event, including solo block
   const tray = createTray({ show: true, ...d })
   await tray.refreshCalendar()
   const menu = state.trays[0].setContextMenu.mock.lastCall[0] as { label: string; submenu?: { label: string; click(): void }[] }[]
-  const laterActions = menu.find(i => i.label?.endsWith(' · Later'))!.submenu!
+  const laterActions = menu.find(i => i.label?.endsWith(' · Later'))!.submenu!.filter(i => i.label === 'Join and record' || i.label === 'Record')
   expect(laterActions.map(i => i.label)).toEqual(['Join and record', 'Record'])
   laterActions[0].click()
   await vi.waitFor(() => expect(d.event).toHaveBeenLastCalledWith(later, true))
   laterActions[1].click()
   await vi.waitFor(() => expect(d.event).toHaveBeenLastCalledWith(later, false))
-  const record = menu.find(i => i.label?.endsWith(' · Workshop'))!.submenu!
+  const record = menu.find(i => i.label?.endsWith(' · Workshop'))!.submenu!.filter(i => i.label === 'Record')
   expect(record.map(i => i.label)).toEqual(['Record'])
   record[0].click()
   await vi.waitFor(() => expect(d.event).toHaveBeenLastCalledWith(unlinked, false))
@@ -569,7 +570,7 @@ it.each(['darwin', 'win32', 'linux'])('%s hides names in the title or tooltip wh
   expect(tray.items().some(label => label.includes('Budget review'))).toBe(true)
 })
 
-it.each(['darwin', 'linux', 'win32'])('%s: while recording, today’s agenda stays read-only and refreshes remaining time without rebuilding each second', async os => {
+it.each(['darwin', 'linux', 'win32'])('%s: while recording, today’s agenda keeps details open and refreshes remaining time without rebuilding each second', async os => {
   const at = (h: number, m: number, s = 0) => new Date(2026, 11, 8, h, m, s).getTime()
   vi.setSystemTime(at(10, 5, 10))
   const d = actions()
@@ -585,7 +586,7 @@ it.each(['darwin', 'linux', 'win32'])('%s: while recording, today’s agenda sta
   const menu = () => (icon.setContextMenu.mock.lastCall[0] as { type?: string; label?: string; enabled?: boolean }[]).map(i => i.type === 'separator' ? '—' : i.label)
   const next = () => (icon.setContextMenu.mock.lastCall[0] as { label?: string; enabled?: boolean; click?: () => void }[]).find(i => i.label?.endsWith(' · Launch planning'))!
   expect(menu()).toEqual(['Recording · Standup · 12:03', 'Pause recording', 'Stop recording', '—', 'Today', '9:00 AM · Offsite · 6h 55m left', '10:00 AM · Standup · 10m left', '10:30 AM · Launch planning', '—', 'Ask Yogurt', 'Recent', 'Microphone', '—', 'Open Yogurt', 'Settings…', '—', 'Quit Yogurt'])
-  expect(next().enabled).toBe(false)
+  expect(next().enabled).toBe(true)
   next().click?.()
   expect(d.event).not.toHaveBeenCalled(); expect(d.newNote).not.toHaveBeenCalled()
   // the running clock rewrites no menu; the minute's calendar check does, as for the rest of the menu
@@ -598,7 +599,7 @@ it.each(['darwin', 'linux', 'win32'])('%s: while recording, today’s agenda sta
   // paused: still there
   state.paused = true; state.recording({ t: 'paused' })
   expect(menu().slice(0, 5)).toEqual(['Paused · Standup · 12:03', 'Resume recording', 'Stop recording', '—', 'Today'])
-  expect(next().enabled).toBe(false)
+  expect(next().enabled).toBe(true)
   // later today, tomorrow, nothing
   d.events.mockResolvedValue([standup, { ...planning, start: at(13, 30), end: at(14, 0) }]); await tray.refreshCalendar()
   expect(next().label).toBe('1:30 PM · Launch planning')
@@ -612,4 +613,53 @@ it.each(['darwin', 'linux', 'win32'])('%s: while recording, today’s agenda sta
   expect(tray.items()).toContain('10:30 AM · Launch planning')
   tray.setShowNextMeeting(false)
   expect(tray.items().join(' ')).not.toContain('Launch planning')
+})
+
+it('joins without recording, copies the fresh link and opens calendar details while recording or paused', async () => {
+  const at = new Date(2026, 11, 11, 12).getTime()
+  vi.setSystemTime(at)
+  const d = actions(), event = { id: 'event', title: 'Review', start: at, end: at + 60000, attendees: [], url: 'https://meet.google.com/old', calendarItemId: 'native' }
+  d.events.mockResolvedValue([event])
+  const tray = createTray({ show: true, ...d })
+  await tray.refreshCalendar()
+  const updated = { ...event, url: 'https://meet.google.com/new' }
+  d.events.mockResolvedValue([updated])
+  for (const paused of [false, true]) {
+    state.meeting = { id: 'active', title: 'Notes' }; state.paused = paused; state.change()
+    tray.click('join-only'); tray.click('copy-link'); tray.click('open-calendar'); tray.click('record'); tray.click('join')
+    await vi.waitFor(() => expect(d.joinOnly).toHaveBeenLastCalledWith(updated))
+    expect(d.copyLink).toHaveBeenLastCalledWith(updated.url)
+    expect(d.openCalendar).toHaveBeenLastCalledWith(updated)
+    expect(d.event).not.toHaveBeenCalled()
+    expect(d.newNote).not.toHaveBeenCalled()
+    expect(d.stop).not.toHaveBeenCalled()
+  }
+  d.events.mockResolvedValue([])
+  tray.click('join-only'); tray.click('copy-link'); tray.click('open-calendar')
+  await Promise.resolve()
+  expect(d.joinOnly).toHaveBeenCalledTimes(2)
+  expect(d.copyLink).toHaveBeenCalledTimes(2)
+  expect(d.openCalendar).toHaveBeenCalledTimes(2)
+})
+
+it('uses independent native calendar checkboxes and refreshes only after a saved change', async () => {
+  const d = actions(), sources = [
+    { id: 'work', name: 'Work', source: 'Account', enabled: true },
+    { id: 'home', name: 'Home', source: 'Account', enabled: true },
+  ]
+  d.calendars.mockImplementation(async () => sources.map(c => ({ ...c })))
+  d.setCalendarEnabled.mockImplementation(async (id: string, enabled: boolean) => { sources.find(c => c.id === id)!.enabled = enabled; return true })
+  const tray = createTray({ show: true, ...d })
+  await tray.refreshCalendar()
+  const choices = () => state.trays[0].setContextMenu.mock.lastCall[0].find((i: { label: string }) => i.label === 'Calendars').submenu
+  expect(choices().map((i: { type: string; checked: boolean }) => [i.type, i.checked])).toEqual([['checkbox', true], ['checkbox', true]])
+  choices()[0].click()
+  await vi.waitFor(() => expect(choices()[0].checked).toBe(false))
+  expect(choices()[1].checked).toBe(true)
+  expect(d.setCalendarEnabled).toHaveBeenLastCalledWith('work', false)
+  d.setCalendarEnabled.mockResolvedValue(false)
+  choices()[1].click()
+  await Promise.resolve()
+  expect(choices()[1].checked).toBe(true)
+  expect(d.event).not.toHaveBeenCalled()
 })

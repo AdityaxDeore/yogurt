@@ -1265,5 +1265,12 @@
     "few": "يُحذف بعد {count} أيام",
     "many": "يُحذف بعد {count} يومًا",
     "other": "يُحذف بعد {count} يوم"
-  }
+  },
+  "Accepted": "مقبول",
+  "Declined": "مرفوض",
+  "Tentative": "مبدئي",
+  "No reply": "لم يرد",
+  "Delegated": "مفوّض",
+  "Join without recording": "انضمام دون تسجيل",
+  "Open in Calendar": "فتح في التقويم"
 }

@@ -1169,5 +1169,12 @@
   "Couldn't summarize": "सारांश विफल",
   "Deletes today": "आज मिट जाएगा",
   "Deletes tomorrow": "कल मिट जाएगा",
-  "Deletes in {count} days": "{count} दिन में मिट जाएगा"
+  "Deletes in {count} days": "{count} दिन में मिट जाएगा",
+  "Accepted": "स्वीकृत",
+  "Declined": "अस्वीकृत",
+  "Tentative": "अनिश्चित",
+  "No reply": "कोई जवाब नहीं",
+  "Delegated": "प्रतिनिधि को सौंपा",
+  "Join without recording": "बिना रिकॉर्डिंग जुड़ें",
+  "Open in Calendar": "कैलेंडर में खोलें"
 }

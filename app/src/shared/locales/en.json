@@ -661,5 +661,13 @@
   "Deletes in {count} days": {
     "one": "Deletes in {count} day",
     "other": "Deletes in {count} days"
-  }
+  },
+  "Accepted": "Accepted",
+  "Declined": "Declined",
+  "Tentative": "Tentative",
+  "No reply": "No reply",
+  "Delegated": "Delegated",
+  "Join without recording": "Join without recording",
+  "Open in Calendar": "Open in Calendar",
+  "Calendars": "Calendars"
 }

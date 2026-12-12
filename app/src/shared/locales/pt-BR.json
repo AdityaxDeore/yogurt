@@ -1211,5 +1211,12 @@
     "one": "Será excluída em {count} dia",
     "many": "Será excluída em {count} dias",
     "other": "Será excluída em {count} dias"
-  }
+  },
+  "Accepted": "Aceito",
+  "Declined": "Recusado",
+  "Tentative": "Provisório",
+  "No reply": "Sem resposta",
+  "Delegated": "Delegado",
+  "Join without recording": "Entrar sem gravar",
+  "Open in Calendar": "Abrir no Calendário"
 }

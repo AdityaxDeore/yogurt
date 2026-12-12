@@ -1239,5 +1239,12 @@
     "few": "Удалится через {count} дня",
     "many": "Удалится через {count} дней",
     "other": "Удалится через {count} дня"
-  }
+  },
+  "Accepted": "Принято",
+  "Declined": "Отклонено",
+  "Tentative": "Под вопросом",
+  "No reply": "Нет ответа",
+  "Delegated": "Делегировано",
+  "Join without recording": "Присоединиться без записи",
+  "Open in Calendar": "Открыть в Календаре"
 }

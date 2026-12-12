@@ -1205,5 +1205,12 @@
     "one": "יימחק בעוד יום",
     "two": "יימחק בעוד יומיים",
     "other": "יימחק בעוד {count} ימים"
-  }
+  },
+  "Accepted": "אושר",
+  "Declined": "נדחה",
+  "Tentative": "זמני",
+  "No reply": "אין תשובה",
+  "Delegated": "הועבר לנציג",
+  "Join without recording": "הצטרפות ללא הקלטה",
+  "Open in Calendar": "פתיחה ביומן"
 }

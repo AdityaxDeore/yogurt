@@ -1211,5 +1211,12 @@
     "one": "Si elimina tra {count} giorno",
     "many": "Si elimina tra {count} giorni",
     "other": "Si elimina tra {count} giorni"
-  }
+  },
+  "Accepted": "Accettato",
+  "Declined": "Rifiutato",
+  "Tentative": "Provvisorio",
+  "No reply": "Nessuna risposta",
+  "Delegated": "Delegato",
+  "Join without recording": "Partecipa senza registrare",
+  "Open in Calendar": "Apri in Calendario"
 }

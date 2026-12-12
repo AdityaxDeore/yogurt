@@ -1118,5 +1118,12 @@
   "Couldn't summarize": "总结失败",
   "Deletes today": "今天删除",
   "Deletes tomorrow": "明天删除",
-  "Deletes in {count} days": "{count}天后删除"
+  "Deletes in {count} days": "{count}天后删除",
+  "Accepted": "已接受",
+  "Declined": "已拒绝",
+  "Tentative": "暂定",
+  "No reply": "未回复",
+  "Delegated": "已委派",
+  "Join without recording": "加入但不录音",
+  "Open in Calendar": "在日历中打开"
 }

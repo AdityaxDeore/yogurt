@@ -1148,5 +1148,12 @@
   "Couldn't summarize": "Özetleme başarısız",
   "Deletes today": "Bugün silinir",
   "Deletes tomorrow": "Yarın silinir",
-  "Deletes in {count} days": "{count} gün sonra silinir"
+  "Deletes in {count} days": "{count} gün sonra silinir",
+  "Accepted": "Kabul edildi",
+  "Declined": "Reddedildi",
+  "Tentative": "Geçici",
+  "No reply": "Yanıt yok",
+  "Delegated": "Devredildi",
+  "Join without recording": "Kaydetmeden katıl",
+  "Open in Calendar": "Takvimde aç"
 }

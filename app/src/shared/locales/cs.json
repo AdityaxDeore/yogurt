@@ -1246,5 +1246,12 @@
     "few": "Smaže se za {count} dny",
     "many": "Smaže se za {count} dne",
     "other": "Smaže se za {count} dní"
-  }
+  },
+  "Accepted": "Přijato",
+  "Declined": "Odmítnuto",
+  "Tentative": "Předběžně",
+  "No reply": "Bez odpovědi",
+  "Delegated": "Delegováno",
+  "Join without recording": "Připojit bez nahrávání",
+  "Open in Calendar": "Otevřít v kalendáři"
 }

@@ -1193,5 +1193,12 @@
   "Deletes in {count} days": {
     "one": "Wordt over {count} dag verwijderd",
     "other": "Wordt over {count} dagen verwijderd"
-  }
+  },
+  "Accepted": "Geaccepteerd",
+  "Declined": "Geweigerd",
+  "Tentative": "Voorlopig",
+  "No reply": "Geen antwoord",
+  "Delegated": "Gedelegeerd",
+  "Join without recording": "Deelnemen zonder opname",
+  "Open in Calendar": "Openen in Agenda"
 }

@@ -1118,5 +1118,12 @@
   "Couldn't summarize": "Ringkasan gagal",
   "Deletes today": "Dipadam hari ini",
   "Deletes tomorrow": "Dipadam esok",
-  "Deletes in {count} days": "Dipadam dalam {count} hari"
+  "Deletes in {count} days": "Dipadam dalam {count} hari",
+  "Accepted": "Diterima",
+  "Declined": "Ditolak",
+  "Tentative": "Tentatif",
+  "No reply": "Belum membalas",
+  "Delegated": "Diwakilkan",
+  "Join without recording": "Sertai tanpa merakam",
+  "Open in Calendar": "Buka dalam Kalendar"
 }

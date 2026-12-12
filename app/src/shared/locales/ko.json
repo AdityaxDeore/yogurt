@@ -1118,5 +1118,12 @@
   "Couldn't summarize": "요약 실패",
   "Deletes today": "오늘 삭제됨",
   "Deletes tomorrow": "내일 삭제됨",
-  "Deletes in {count} days": "{count}일 후 삭제됨"
+  "Deletes in {count} days": "{count}일 후 삭제됨",
+  "Accepted": "수락함",
+  "Declined": "거절함",
+  "Tentative": "미정",
+  "No reply": "응답 없음",
+  "Delegated": "위임됨",
+  "Join without recording": "녹음 없이 참여",
+  "Open in Calendar": "캘린더에서 열기"
 }

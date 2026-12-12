@@ -31,7 +31,7 @@ import { isAppRoute } from '../shared/routes'
 import { resumesNote } from '../shared/agendaNote'
 import { relaunchOptions, stripAppImageEnv } from './relaunch'
 import { capabilities, micListHelper, platformOf, supportedKinds } from '../shared/platform'
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { basename, join } from 'node:path'
@@ -57,14 +57,14 @@ import { BOOT } from '../shared/onboarding'
 import { loginItemOn, openedAtLogin, setLoginItem, syncLoginItem } from './loginItem'
 import { createMedia } from './media'
 import { createTray, linuxTrayHost } from './tray'
-import { trayWindowEnd } from './trayMenu'
+import { calendarEventUrl, trayWindowEnd } from './trayMenu'
 import { asrFor, SetupController } from './setup'
 import { fakeMeasure, fakeParakeetMeasure, fakeParakeetTry, measureParakeet, measureSpeed, speedClipPath, speedStore, stopTiming } from './asr/speedCheck'
 import { killStale, parakeetServerPath, vadModelPath, whisperServerPath } from './asr/server'
 import { asrKillSwitch, needsWhisper } from './asr/parakeet'
 import { createRereads } from './asr/reread'
 import { openStore, type Store } from './store'
-import { calendars, eventIds, linkMissLine, matchesEvent, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createCalendarWatch, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
+import { calendars, eventIds, linkMissLine, matchesEvent, setCalendarEnabled, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createCalendarWatch, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
 import { createCalendarLinks } from './calendarLink'
 import { getCalendar } from './calendarLink/get'
 import { createSignals } from './detectSignals'
@@ -449,7 +449,7 @@ let storeRef: Store | undefined
 let indexerRef: { schedule(): Promise<unknown> } | undefined
 
 /** Notice calls, offer to take notes, stop when the call ends (or ask, with that setting off). Starts nothing without a click. */
-function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeof hookMics>) {
+function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeof hookMics>, settingsFile: string) {
   if (isFake()) setHelper(fakeHelper, { remember: false })
   // Start the native watcher on the first authorized read, including after a quiet launch or re-enabling detection.
   let micWatch: ReturnType<typeof createMicWatch> | undefined
@@ -695,6 +695,22 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
       const at = now()
       const from = new Date(at); from.setHours(0, 0, 0, 0)
       return readCalendar(from.getTime(), trayWindowEnd(at), 'tray', undefined, { fullRange: true })
+    },
+    calendars: async () => {
+      const list = await calendars(), hidden = loadSettings(settingsFile).hiddenCalendarIds ?? []
+      return list.map(calendar => ({ ...calendar, enabled: !hidden.includes(calendar.id) }))
+    },
+    setCalendarEnabled: async (id, enabled) => {
+      if (!await setCalendarEnabled(settingsFile, id, enabled)) return false
+      refreshCalendarConsumers()
+      win?.webContents.send('calendar:changed')
+      return true
+    },
+    joinOnly: event => { if (event.url) openExternally(event.url.trim()) },
+    copyLink: url => clipboard.writeText(url),
+    openCalendar: event => {
+      const url = calendarEventUrl(event, platform)
+      if (url && !isFake()) return shell.openExternal(url)
     },
     now,
     elapsed: widget.elapsed,
@@ -1673,11 +1689,7 @@ app.whenReady().then(() => {
     app.on('will-quit', () => calendarWatch.stop())
   }
   ipcMain.handle('calendar:set-enabled', async (_e, id: unknown, enabled: unknown) => {
-    if (typeof id !== 'string' || id.length > 1024 || typeof enabled !== 'boolean') return false
-    if (!(await calendars()).some((c) => c.id === id)) return false
-    const hidden = new Set(loadSettings(settingsFile).hiddenCalendarIds ?? [])
-    if (enabled) hidden.delete(id); else hidden.add(id)
-    updateSettings(settingsFile, { hiddenCalendarIds: [...hidden] })
+    if (!await setCalendarEnabled(settingsFile, id, enabled)) return false
     refreshCalendarConsumers()
     win?.webContents.send('calendar:changed')
     return true
@@ -1743,7 +1755,7 @@ app.whenReady().then(() => {
   // opened at login: just the menu bar, until a call or a click
   // opened by an AI app's yogurt-mcp: the same, so no window jumps in front of it, and no call watching either (#147)
   if (quietStart!.window()) createWindow()
-  startDetection(() => calendarLinks?.invalidate(), mics)
+  startDetection(() => calendarLinks?.invalidate(), mics, settingsFile)
   void setup.start()
   // new versions from GitHub Releases, downloaded in the background and installed on quit
   const updatesAvailable = updatesOn({ packaged: app.isPackaged, fake: isFake(), profile: !!process.env.YOGURT_USER_DATA, platform: process.platform, appImage: !!process.env.APPIMAGE,

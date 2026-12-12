@@ -1196,5 +1196,12 @@
   "Deletes in {count} days": {
     "one": "Διαγράφεται σε {count} ημέρα",
     "other": "Διαγράφεται σε {count} ημέρες"
-  }
+  },
+  "Accepted": "Αποδεκτή",
+  "Declined": "Απορρίφθηκε",
+  "Tentative": "Προσωρινή",
+  "No reply": "Χωρίς απάντηση",
+  "Delegated": "Ανατέθηκε",
+  "Join without recording": "Συμμετοχή χωρίς εγγραφή",
+  "Open in Calendar": "Άνοιγμα στο Ημερολόγιο"
 }

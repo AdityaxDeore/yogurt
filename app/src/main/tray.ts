@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { activeMeeting, onMeetingChange } from './meeting'
 import { execFile } from 'node:child_process'
-import { formatTrayTime, hasTrayHost, nextTrayEvent, trayItems, trayLook, type TrayItem } from './trayMenu'
+import { formatTrayTime, hasTrayHost, nextTrayEvent, trayItems, trayLook, trayWindowEnd, type TrayCalendar, type TrayItem } from './trayMenu'
 import { localeTag } from '../shared/dates'
 import { onLanguage } from '../shared/i18n'
 import { onRecordingEvent, recordingPaused } from './capture'
@@ -43,6 +43,8 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   open(): void; newNote(): void; stop(id: string): void
   pause(id: string, paused: boolean): void; ask(): void; settings(): void; openNote(id: string): void
   events(): Promise<CalEvent[]>; event(event: CalEvent, join: boolean): void | Promise<void>
+  joinOnly(event: CalEvent): void | Promise<void>; copyLink(url: string): void; openCalendar(event: CalEvent): void | Promise<void>
+  calendars(): Promise<TrayCalendar[]>; setCalendarEnabled(id: string, enabled: boolean): Promise<boolean>
   recent(): { id: string; title: string; startedAt: number }[]; elapsed(): number; now?: () => number
   mics: ReturnType<typeof hookMics>
   /** the computer: a Mac's template icon and calendar title, a colour icon elsewhere */
@@ -61,14 +63,23 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   let tray: Tray | undefined
   let items: TrayItem[] = []
   let events: CalEvent[] = []
+  let calendars: TrayCalendar[] = []
   let mics: MicsView | undefined, micRevision = 0
   let fallingBehindId: string | undefined
   const now = d.now ?? Date.now
-  const recordEvent = async (eventId: string, join: boolean) => {
+  const eventAction = async (eventId: string, action: TrayItem['id']) => {
     const candidates = (await d.events()).filter(e => matchesEvent(e, eventId))
-    const at = now(), event = nextTrayEvent(candidates, at)
-    if (!event || !showNextMeeting || activeMeeting() || (join && !event.url?.trim())) return
-    return d.event(event, join)
+    const event = candidates.find(e => !e.declined)
+    if (!event || !showNextMeeting) return
+    if (action === 'open-calendar') return d.openCalendar(event)
+    if (action === 'copy-link') { if (event.url?.trim()) d.copyLink(event.url.trim()); return }
+    if (action === 'join-only') { if (event.url?.trim()) return d.joinOnly(event); return }
+    if (activeMeeting() || event.allDay || event.end <= now() || event.start >= trayWindowEnd(now()) || (action === 'join' && !event.url?.trim())) return
+    return d.event(event, action === 'join')
+  }
+  const toggleCalendar = async (id: string) => {
+    const calendar = calendars.find(c => c.id === id)
+    if (calendar && await d.setCalendarEnabled(id, !calendar.enabled)) await refreshCalendar()
   }
   const act = (id: TrayItem['id'], eventId?: string) => {
     const m = activeMeeting()
@@ -81,8 +92,11 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
       try { if (!d.mics.setMic(id.slice(4) || null)) void refreshMics() }
       catch (error) { console.error('Menu bar microphone change failed', error); void refreshMics() }
     }
-    else if ((id === 'record' || id === 'join') && eventId && !m && showNextMeeting) {
-      void recordEvent(eventId, id === 'join').catch(error => console.error('Menu bar event action failed', error))
+    else if (id.startsWith('calendar:')) {
+      void toggleCalendar(id.slice(9)).catch(error => console.error('Menu bar calendar change failed', error))
+    }
+    else if (['record', 'join', 'join-only', 'copy-link', 'open-calendar'].includes(id) && eventId && showNextMeeting) {
+      void eventAction(eventId, id).catch(error => console.error('Menu bar event action failed', error))
     }
     else if (id === 'pause' && m) d.pause(m.id, !recordingPaused(m.id))
     else if (id === 'stop' && m) d.stop(m.id)
@@ -107,7 +121,8 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     if (l.tooltip !== lastTooltip) { tray.setToolTip(l.tooltip); lastTooltip = l.tooltip }
   }
   const template = (list: TrayItem[]): MenuItemConstructorOptions[] => list.map(i => i.id === 'sep' ? { type: 'separator' }
-    : { label: i.label, enabled: i.enabled, accelerator: i.accelerator, ...(i.checked === undefined ? {} : { type: 'radio', checked: i.checked }),
+    : { label: i.label, toolTip: i.toolTip, enabled: i.enabled, accelerator: i.accelerator,
+      ...(i.checked === undefined ? {} : { type: i.id.startsWith('calendar:') ? 'checkbox' : 'radio', checked: i.checked }),
       ...(i.submenu ? { submenu: template(i.submenu) } : { click: () => act(i.id, i.eventId) }) })
   const refresh = () => {
     const m = activeMeeting()
@@ -117,7 +132,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     const at = now()
     if (m?.id !== fallingBehindId) fallingBehindId = undefined
     const fallingBehind = !!m && fallingBehindId === m.id && d.recordingIndicatorVisible?.() === false
-    items = trayItems(m ? { id: m.id, eventId: m.eventId, title: m.title, elapsedMs: d.elapsed(), paused, fallingBehind } : null, showNextMeeting ? events : undefined, d.recent(), at, os, systemTrayTime, mics)
+    items = trayItems(m ? { id: m.id, eventId: m.eventId, title: m.title, elapsedMs: d.elapsed(), paused, fallingBehind } : null, showNextMeeting ? events : undefined, d.recent(), at, os, systemTrayTime, mics, calendars)
     if (!tray) return
     tray.setContextMenu(Menu.buildFromTemplate(template(items)))
     updateLook()
@@ -150,10 +165,10 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   const refreshCalendar = async () => {
     const revision = ++calendarRevision
     try {
-      const result = await d.events()
-      if (revision === calendarRevision) { events = result; refresh() }
+      const [result, sources] = await Promise.all([d.events(), d.calendars()])
+      if (revision === calendarRevision) { events = result; calendars = sources; refresh() }
     } catch (error) {
-      if (revision === calendarRevision) { events = []; refresh() }
+      if (revision === calendarRevision) { events = []; calendars = []; refresh() }
       console.warn('Menu bar calendar unavailable', error)
     }
   }

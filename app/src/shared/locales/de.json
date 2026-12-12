@@ -1193,5 +1193,12 @@
   "Deletes in {count} days": {
     "one": "Wird in {count} Tag gelöscht",
     "other": "Wird in {count} Tagen gelöscht"
-  }
+  },
+  "Accepted": "Zugesagt",
+  "Declined": "Abgesagt",
+  "Tentative": "Vorläufig",
+  "No reply": "Keine Antwort",
+  "Delegated": "Delegiert",
+  "Join without recording": "Ohne Aufnahme beitreten",
+  "Open in Calendar": "Im Kalender öffnen"
 }

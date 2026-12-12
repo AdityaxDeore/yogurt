@@ -1118,5 +1118,12 @@
   "Couldn't summarize": "สรุปไม่สำเร็จ",
   "Deletes today": "จะลบวันนี้",
   "Deletes tomorrow": "จะลบพรุ่งนี้",
-  "Deletes in {count} days": "จะลบในอีก {count} วัน"
+  "Deletes in {count} days": "จะลบในอีก {count} วัน",
+  "Accepted": "ยอมรับแล้ว",
+  "Declined": "ปฏิเสธแล้ว",
+  "Tentative": "ยังไม่แน่นอน",
+  "No reply": "ยังไม่ตอบ",
+  "Delegated": "มอบหมายแล้ว",
+  "Join without recording": "เข้าร่วมโดยไม่บันทึก",
+  "Open in Calendar": "เปิดในปฏิทิน"
 }

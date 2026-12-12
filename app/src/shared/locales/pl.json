@@ -1251,5 +1251,12 @@
     "few": "Zostanie usunięte za {count} dni",
     "many": "Zostanie usunięte za {count} dni",
     "other": "Zostanie usunięte za {count} dnia"
-  }
+  },
+  "Accepted": "Zaakceptowano",
+  "Declined": "Odrzucono",
+  "Tentative": "Wstępnie",
+  "No reply": "Brak odpowiedzi",
+  "Delegated": "Delegowano",
+  "Join without recording": "Dołącz bez nagrywania",
+  "Open in Calendar": "Otwórz w Kalendarzu"
 }

@@ -402,3 +402,12 @@ it('keeps numeric Trash toast counts attached to their nouns in every locale', (
     }
   }
 })
+
+it('translates native calendar detail actions and guest replies in all locales', () => {
+  for (const { id } of LOCALES) for (const key of ['Accepted', 'Declined', 'Tentative', 'No reply', 'Delegated', 'Join without recording', 'Open in Calendar']) {
+    expect(keys).toContain(key)
+    expect(load(id)[key]).toBeTypeOf('string')
+    expect(load(id)[key]).not.toBe('')
+    if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+  }
+})

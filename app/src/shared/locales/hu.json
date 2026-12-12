@@ -1148,5 +1148,12 @@
   "Couldn't summarize": "Sikertelen összefoglalás",
   "Deletes today": "Ma törlődik",
   "Deletes tomorrow": "Holnap törlődik",
-  "Deletes in {count} days": "{count} nap múlva törlődik"
+  "Deletes in {count} days": "{count} nap múlva törlődik",
+  "Accepted": "Elfogadva",
+  "Declined": "Elutasítva",
+  "Tentative": "Feltételes",
+  "No reply": "Nincs válasz",
+  "Delegated": "Átruházva",
+  "Join without recording": "Csatlakozás felvétel nélkül",
+  "Open in Calendar": "Megnyitás a Naptárban"
 }

@@ -1154,5 +1154,12 @@
   "Couldn't summarize": "সারসংক্ষেপ ব্যর্থ",
   "Deletes today": "আজ মুছে যাবে",
   "Deletes tomorrow": "আগামীকাল মুছে যাবে",
-  "Deletes in {count} days": "{count} দিন পরে মুছে যাবে"
+  "Deletes in {count} days": "{count} দিন পরে মুছে যাবে",
+  "Accepted": "গৃহীত",
+  "Declined": "প্রত্যাখ্যাত",
+  "Tentative": "অনিশ্চিত",
+  "No reply": "উত্তর নেই",
+  "Delegated": "প্রতিনিধিকে দেওয়া",
+  "Join without recording": "রেকর্ড না করে যোগ দিন",
+  "Open in Calendar": "ক্যালেন্ডারে খুলুন"
 }

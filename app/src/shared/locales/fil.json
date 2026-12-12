@@ -1172,5 +1172,12 @@
   "Couldn't summarize": "Nabigong magbuod",
   "Deletes today": "Mabubura ngayong araw",
   "Deletes tomorrow": "Mabubura bukas",
-  "Deletes in {count} days": "Mabubura pagkalipas ng {count} araw"
+  "Deletes in {count} days": "Mabubura pagkalipas ng {count} araw",
+  "Accepted": "Tinanggap",
+  "Declined": "Tinanggihan",
+  "Tentative": "Hindi pa tiyak",
+  "No reply": "Walang tugon",
+  "Delegated": "Ipinasa",
+  "Join without recording": "Sumali nang walang pag-record",
+  "Open in Calendar": "Buksan sa Kalendaryo"
 }

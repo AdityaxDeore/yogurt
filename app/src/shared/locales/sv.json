@@ -1193,5 +1193,12 @@
   "Deletes in {count} days": {
     "one": "Raderas om {count} dag",
     "other": "Raderas om {count} dagar"
-  }
+  },
+  "Accepted": "Accepterat",
+  "Declined": "Avböjt",
+  "Tentative": "Preliminärt",
+  "No reply": "Inget svar",
+  "Delegated": "Delegerat",
+  "Join without recording": "Anslut utan inspelning",
+  "Open in Calendar": "Öppna i Kalender"
 }

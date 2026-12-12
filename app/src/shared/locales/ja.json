@@ -1118,5 +1118,12 @@
   "Couldn't summarize": "要約失敗",
   "Deletes today": "今日削除",
   "Deletes tomorrow": "明日削除",
-  "Deletes in {count} days": "{count}日後に削除"
+  "Deletes in {count} days": "{count}日後に削除",
+  "Accepted": "承諾済み",
+  "Declined": "辞退済み",
+  "Tentative": "仮承諾",
+  "No reply": "未返信",
+  "Delegated": "委任済み",
+  "Join without recording": "録音せずに参加",
+  "Open in Calendar": "カレンダーで開く"
 }

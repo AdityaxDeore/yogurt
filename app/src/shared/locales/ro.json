@@ -1218,5 +1218,12 @@
     "one": "Se șterge peste {count} zi",
     "few": "Se șterge peste {count} zile",
     "other": "Se șterge peste {count} de zile"
-  }
+  },
+  "Accepted": "Acceptat",
+  "Declined": "Refuzat",
+  "Tentative": "Provizoriu",
+  "No reply": "Fără răspuns",
+  "Delegated": "Delegat",
+  "Join without recording": "Participă fără înregistrare",
+  "Open in Calendar": "Deschide în Calendar"
 }
