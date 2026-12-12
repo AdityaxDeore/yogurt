@@ -617,7 +617,6 @@
   "Add meetings": "加入會議",
   "Add meetings to {folder}": "將會議加入{folder}",
   "New note": "新增筆記",
-  "In this folder": "已在此資料夾中",
   "Notes and recordings started here are saved in this folder.": "在這裡建立的筆記和開始的錄音都會儲存在此資料夾。",
   "You can use calendar events to add meeting titles and attendees to your notes.": "你可以使用行事曆活動為筆記加入會議標題和與會者。",
   "Your calendar": "你的行事曆",
@@ -1127,5 +1126,7 @@
   "Join without recording": "加入但不錄音",
   "Open in Calendar": "在行事曆中打開",
   "Link a calendar event": "連結行事曆活動",
-  "Created {date}": "建立於 {date}"
+  "Created {date}": "建立於 {date}",
+  "Add {count} meetings": "加入 {count} 場會議",
+  "No meetings to add": "沒有可加入的會議"
 }

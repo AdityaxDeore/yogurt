@@ -659,7 +659,6 @@
   "Add meetings": "Tilføj møder",
   "Add meetings to {folder}": "Føj møder til {folder}",
   "New note": "Ny note",
-  "In this folder": "I denne mappe",
   "Notes and recordings started here are saved in this folder.": "Noter og optagelser, du starter her, gemmes i denne mappe.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "Du kan bruge kalenderbegivenheder til at tilføje mødetitler og deltagere til dine noter.",
   "Your calendar": "Din kalender",
@@ -1199,5 +1198,10 @@
   "Join without recording": "Deltag uden optagelse",
   "Open in Calendar": "Åbn i Kalender",
   "Link a calendar event": "Tilknyt en kalenderbegivenhed",
-  "Created {date}": "Oprettet {date}"
+  "Created {date}": "Oprettet {date}",
+  "Add {count} meetings": {
+    "one": "Tilføj {count} møde",
+    "other": "Tilføj {count} møder"
+  },
+  "No meetings to add": "Ingen møder at tilføje"
 }

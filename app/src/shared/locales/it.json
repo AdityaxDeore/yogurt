@@ -677,7 +677,6 @@
   "Add meetings": "Aggiungi riunioni",
   "Add meetings to {folder}": "Aggiungi riunioni a {folder}",
   "New note": "Nuova nota",
-  "In this folder": "In questa cartella",
   "Notes and recordings started here are saved in this folder.": "Le note e le registrazioni che inizi qui vengono salvate in questa cartella.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "Puoi usare gli eventi del calendario per aggiungere titoli e partecipanti alle note.",
   "Your calendar": "Il tuo calendario",
@@ -1220,5 +1219,10 @@
   "Join without recording": "Partecipa senza registrare",
   "Open in Calendar": "Apri in Calendario",
   "Link a calendar event": "Collega un evento del calendario",
-  "Created {date}": "Creata il {date}"
+  "Created {date}": "Creata il {date}",
+  "Add {count} meetings": {
+    "one": "Aggiungi {count} riunione",
+    "other": "Aggiungi {count} riunioni"
+  },
+  "No meetings to add": "Nessuna riunione da aggiungere"
 }

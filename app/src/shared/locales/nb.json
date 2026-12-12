@@ -659,7 +659,6 @@
   "Add meetings": "Legg til møter",
   "Add meetings to {folder}": "Legg til møter i {folder}",
   "New note": "Nytt notat",
-  "In this folder": "I denne mappen",
   "Notes and recordings started here are saved in this folder.": "Notater og opptak du starter her, lagres i denne mappen.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "Du kan bruke kalenderhendelser til å legge til møtetitler og deltakere i notatene.",
   "Your calendar": "Kalenderen din",
@@ -1202,5 +1201,10 @@
   "Join without recording": "Bli med uten opptak",
   "Open in Calendar": "Åpne i Kalender",
   "Link a calendar event": "Koble til en kalenderhendelse",
-  "Created {date}": "Opprettet {date}"
+  "Created {date}": "Opprettet {date}",
+  "Add {count} meetings": {
+    "one": "Legg til {count} møte",
+    "other": "Legg til {count} møter"
+  },
+  "No meetings to add": "Ingen møter å legge til"
 }

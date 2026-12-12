@@ -690,7 +690,6 @@
   "Add meetings": "Přidat schůzky",
   "Add meetings to {folder}": "Přidat schůzky do složky {folder}",
   "New note": "Nová poznámka",
-  "In this folder": "V této složce",
   "Notes and recordings started here are saved in this folder.": "Poznámky a nahrávky, které zde začnete, se uloží do této složky.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "Z událostí kalendáře můžete k poznámkám přidat názvy schůzek a účastníky.",
   "Your calendar": "Váš kalendář",
@@ -1255,5 +1254,12 @@
   "Join without recording": "Připojit bez nahrávání",
   "Open in Calendar": "Otevřít v kalendáři",
   "Link a calendar event": "Propojit událost kalendáře",
-  "Created {date}": "Vytvořeno {date}"
+  "Created {date}": "Vytvořeno {date}",
+  "Add {count} meetings": {
+    "one": "Přidat {count} schůzku",
+    "few": "Přidat {count} schůzky",
+    "many": "Přidat {count} schůzky",
+    "other": "Přidat {count} schůzek"
+  },
+  "No meetings to add": "Žádné schůzky k přidání"
 }

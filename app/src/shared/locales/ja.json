@@ -617,7 +617,6 @@
   "Add meetings": "ミーティングを追加",
   "Add meetings to {folder}": "{folder} に会議を追加",
   "New note": "新規ノート",
-  "In this folder": "このフォルダに追加済み",
   "Notes and recordings started here are saved in this folder.": "ここで作成したノートや開始した録音は、このフォルダに保存されます。",
   "You can use calendar events to add meeting titles and attendees to your notes.": "カレンダーの予定から会議のタイトルと参加者をノートに追加できます。",
   "Your calendar": "カレンダー",
@@ -1127,5 +1126,7 @@
   "Join without recording": "録音せずに参加",
   "Open in Calendar": "カレンダーで開く",
   "Link a calendar event": "カレンダーの予定をリンク",
-  "Created {date}": "作成日時 {date}"
+  "Created {date}": "作成日時 {date}",
+  "Add {count} meetings": "{count}件のミーティングを追加",
+  "No meetings to add": "追加できるミーティングはありません"
 }

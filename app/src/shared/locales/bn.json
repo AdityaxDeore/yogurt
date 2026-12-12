@@ -644,7 +644,6 @@
   "Add meetings": "মিটিং যোগ করুন",
   "Add meetings to {folder}": "{folder}-এ মিটিং যোগ করুন",
   "New note": "নতুন নোট",
-  "In this folder": "এই ফোল্ডারে আছে",
   "Notes and recordings started here are saved in this folder.": "এখানে শুরু করা নোট ও রেকর্ডিং এই ফোল্ডারে সংরক্ষিত হয়।",
   "You can use calendar events to add meeting titles and attendees to your notes.": "ক্যালেন্ডারের ইভেন্ট থেকে নোটে মিটিংয়ের শিরোনাম ও অংশগ্রহণকারী যোগ করতে পারেন।",
   "Your calendar": "আপনার ক্যালেন্ডার",
@@ -1163,5 +1162,7 @@
   "Join without recording": "রেকর্ড না করে যোগ দিন",
   "Open in Calendar": "ক্যালেন্ডারে খুলুন",
   "Link a calendar event": "ক্যালেন্ডারের ইভেন্ট যুক্ত করুন",
-  "Created {date}": "তৈরি হয়েছে {date}"
+  "Created {date}": "তৈরি হয়েছে {date}",
+  "Add {count} meetings": "{count}টি মিটিং যোগ করুন",
+  "No meetings to add": "যোগ করার মতো কোনো মিটিং নেই"
 }

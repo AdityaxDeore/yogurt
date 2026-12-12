@@ -617,7 +617,6 @@
   "Add meetings": "เพิ่มการประชุม",
   "Add meetings to {folder}": "เพิ่มการประชุมไปยัง {folder}",
   "New note": "โน้ตใหม่",
-  "In this folder": "อยู่ในโฟลเดอร์นี้",
   "Notes and recordings started here are saved in this folder.": "โน้ตและการบันทึกที่คุณเริ่มที่นี่จะถูกเก็บไว้ในโฟลเดอร์นี้",
   "You can use calendar events to add meeting titles and attendees to your notes.": "คุณใช้กิจกรรมในปฏิทินเพิ่มชื่อการประชุมและผู้เข้าร่วมลงในโน้ตได้",
   "Your calendar": "ปฏิทินของคุณ",
@@ -1127,5 +1126,7 @@
   "Join without recording": "เข้าร่วมโดยไม่บันทึก",
   "Open in Calendar": "เปิดในปฏิทิน",
   "Link a calendar event": "เชื่อมโยงกิจกรรมในปฏิทิน",
-  "Created {date}": "สร้างเมื่อ {date}"
+  "Created {date}": "สร้างเมื่อ {date}",
+  "Add {count} meetings": "เพิ่มการประชุม {count} รายการ",
+  "No meetings to add": "ไม่มีการประชุมให้เพิ่ม"
 }

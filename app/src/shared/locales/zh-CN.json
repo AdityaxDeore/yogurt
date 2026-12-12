@@ -617,7 +617,6 @@
   "Add meetings": "添加会议",
   "Add meetings to {folder}": "将会议添加到{folder}",
   "New note": "新建笔记",
-  "In this folder": "已在此文件夹中",
   "Notes and recordings started here are saved in this folder.": "在此处创建的笔记和开始的录音都会保存到此文件夹。",
   "You can use calendar events to add meeting titles and attendees to your notes.": "你可以使用日历事件为笔记添加会议标题和参会者。",
   "Your calendar": "你的日历",
@@ -1127,5 +1126,7 @@
   "Join without recording": "加入但不录音",
   "Open in Calendar": "在日历中打开",
   "Link a calendar event": "关联日历活动",
-  "Created {date}": "创建于 {date}"
+  "Created {date}": "创建于 {date}",
+  "Add {count} meetings": "添加 {count} 个会议",
+  "No meetings to add": "没有可添加的会议"
 }

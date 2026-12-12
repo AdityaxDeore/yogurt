@@ -676,7 +676,6 @@
   "Add meetings": "Adaugă întâlniri",
   "Add meetings to {folder}": "Adaugă întâlniri în {folder}",
   "New note": "Notă nouă",
-  "In this folder": "În acest dosar",
   "Notes and recordings started here are saved in this folder.": "Notițele și înregistrările pe care le începi aici se salvează în acest dosar.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "Puteți folosi evenimentele din calendar pentru a adăuga titluri și participanți la note.",
   "Your calendar": "Calendarul dvs.",
@@ -1227,5 +1226,11 @@
   "Join without recording": "Participă fără înregistrare",
   "Open in Calendar": "Deschide în Calendar",
   "Link a calendar event": "Asociază un eveniment din calendar",
-  "Created {date}": "Creată la {date}"
+  "Created {date}": "Creată la {date}",
+  "Add {count} meetings": {
+    "one": "Adăugați {count} întâlnire",
+    "few": "Adăugați {count} întâlniri",
+    "other": "Adăugați {count} de întâlniri"
+  },
+  "No meetings to add": "Nu există întâlniri de adăugat"
 }

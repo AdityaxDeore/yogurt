@@ -659,7 +659,6 @@
   "Add meetings": "Vergaderingen toevoegen",
   "Add meetings to {folder}": "Vergaderingen toevoegen aan {folder}",
   "New note": "Nieuwe notitie",
-  "In this folder": "In deze map",
   "Notes and recordings started here are saved in this folder.": "Notities en opnamen die je hier begint, worden in deze map opgeslagen.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "Je kunt agenda-afspraken gebruiken voor titels en deelnemers in je notities.",
   "Your calendar": "Je agenda",
@@ -1202,5 +1201,10 @@
   "Join without recording": "Deelnemen zonder opname",
   "Open in Calendar": "Openen in Agenda",
   "Link a calendar event": "Agenda-afspraak koppelen",
-  "Created {date}": "Gemaakt op {date}"
+  "Created {date}": "Gemaakt op {date}",
+  "Add {count} meetings": {
+    "one": "{count} meeting toevoegen",
+    "other": "{count} meetings toevoegen"
+  },
+  "No meetings to add": "Geen meetings om toe te voegen"
 }

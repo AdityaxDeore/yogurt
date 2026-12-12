@@ -647,7 +647,6 @@
   "Add meetings": "मीटिंग जोड़ें",
   "Add meetings to {folder}": "{folder} में मीटिंग जोड़ें",
   "New note": "नया नोट",
-  "In this folder": "इस फ़ोल्डर में",
   "Notes and recordings started here are saved in this folder.": "यहाँ शुरू किए गए नोट और रिकॉर्डिंग इसी फ़ोल्डर में सहेजे जाते हैं।",
   "You can use calendar events to add meeting titles and attendees to your notes.": "आप कैलेंडर इवेंट से मीटिंग के शीर्षक और प्रतिभागी नोट्स में जोड़ सकते हैं।",
   "Your calendar": "आपका कैलेंडर",
@@ -1178,5 +1177,7 @@
   "Join without recording": "बिना रिकॉर्डिंग जुड़ें",
   "Open in Calendar": "कैलेंडर में खोलें",
   "Link a calendar event": "कैलेंडर इवेंट लिंक करें",
-  "Created {date}": "{date} को बनाया गया"
+  "Created {date}": "{date} को बनाया गया",
+  "Add {count} meetings": "{count} मीटिंग जोड़ें",
+  "No meetings to add": "जोड़ने के लिए कोई मीटिंग नहीं है"
 }

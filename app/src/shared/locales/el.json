@@ -662,7 +662,6 @@
   "Add meetings": "Προσθήκη συναντήσεων",
   "Add meetings to {folder}": "Προσθήκη συναντήσεων στον φάκελο {folder}",
   "New note": "Νέα σημείωση",
-  "In this folder": "Σε αυτόν τον φάκελο",
   "Notes and recordings started here are saved in this folder.": "Οι σημειώσεις και οι εγγραφές που ξεκινάτε εδώ αποθηκεύονται σε αυτόν τον φάκελο.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "Μπορείτε να προσθέσετε τίτλους και συμμετέχοντες στις σημειώσεις από το ημερολόγιο.",
   "Your calendar": "Το ημερολόγιό σας",
@@ -1205,5 +1204,10 @@
   "Join without recording": "Συμμετοχή χωρίς εγγραφή",
   "Open in Calendar": "Άνοιγμα στο Ημερολόγιο",
   "Link a calendar event": "Σύνδεση συμβάντος ημερολογίου",
-  "Created {date}": "Δημιουργήθηκε {date}"
+  "Created {date}": "Δημιουργήθηκε {date}",
+  "Add {count} meetings": {
+    "one": "Προσθήκη {count} σύσκεψης",
+    "other": "Προσθήκη {count} συσκέψεων"
+  },
+  "No meetings to add": "Δεν υπάρχουν συσκέψεις για προσθήκη"
 }

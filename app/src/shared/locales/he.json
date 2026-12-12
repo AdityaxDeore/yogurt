@@ -668,7 +668,6 @@
   "Add meetings": "הוספת פגישות",
   "Add meetings to {folder}": "הוספת פגישות אל {folder}",
   "New note": "הערה חדשה",
-  "In this folder": "בתיקייה הזו",
   "Notes and recordings started here are saved in this folder.": "הערות והקלטות שמתחילים כאן נשמרות בתיקייה הזו.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "אפשר להשתמש באירועי יומן כדי להוסיף כותרות ומשתתפים להערות.",
   "Your calendar": "היומן שלך",
@@ -1214,5 +1213,10 @@
   "Join without recording": "הצטרפות ללא הקלטה",
   "Open in Calendar": "פתיחה ביומן",
   "Link a calendar event": "קישור אירוע ביומן",
-  "Created {date}": "נוצרה ב־{date}"
+  "Created {date}": "נוצרה ב־{date}",
+  "Add {count} meetings": {
+    "one": "הוספת פגישה אחת",
+    "other": "הוספת {count} פגישות"
+  },
+  "No meetings to add": "אין פגישות להוספה"
 }

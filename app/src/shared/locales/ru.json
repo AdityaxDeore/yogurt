@@ -687,7 +687,6 @@
   "Add meetings": "Добавить встречи",
   "Add meetings to {folder}": "Добавить встречи в папку {folder}",
   "New note": "Новая заметка",
-  "In this folder": "В этой папке",
   "Notes and recordings started here are saved in this folder.": "Заметки и записи, которые вы начнёте здесь, сохранятся в этой папке.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "Можно добавлять названия встреч и участников в заметки из событий календаря.",
   "Your calendar": "Ваш календарь",
@@ -1248,5 +1247,12 @@
   "Join without recording": "Присоединиться без записи",
   "Open in Calendar": "Открыть в Календаре",
   "Link a calendar event": "Связать событие календаря",
-  "Created {date}": "Создана {date}"
+  "Created {date}": "Создана {date}",
+  "Add {count} meetings": {
+    "one": "Добавить {count} встречу",
+    "few": "Добавить {count} встречи",
+    "many": "Добавить {count} встреч",
+    "other": "Добавить {count} встречи"
+  },
+  "No meetings to add": "Нет встреч для добавления"
 }

@@ -644,7 +644,6 @@
   "Add meetings": "Megbeszélések hozzáadása",
   "Add meetings to {folder}": "Megbeszélések hozzáadása a következő mappához: {folder}",
   "New note": "Új jegyzet",
-  "In this folder": "Ebben a mappában",
   "Notes and recordings started here are saved in this folder.": "Az itt elkezdett jegyzetek és felvételek ebbe a mappába kerülnek.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "A naptáreseményekből címeket és résztvevőket adhatsz a jegyzetekhez.",
   "Your calendar": "A naptárad",
@@ -1157,5 +1156,7 @@
   "Join without recording": "Csatlakozás felvétel nélkül",
   "Open in Calendar": "Megnyitás a Naptárban",
   "Link a calendar event": "Naptáresemény csatolása",
-  "Created {date}": "Létrehozva {date}"
+  "Created {date}": "Létrehozva {date}",
+  "Add {count} meetings": "{count} megbeszélés hozzáadása",
+  "No meetings to add": "Nincs hozzáadható megbeszélés"
 }

@@ -644,7 +644,6 @@
   "Add meetings": "Toplantı ekle",
   "Add meetings to {folder}": "{folder} klasörüne toplantı ekle",
   "New note": "Yeni not",
-  "In this folder": "Bu klasörde",
   "Notes and recordings started here are saved in this folder.": "Burada başlattığınız notlar ve kayıtlar bu klasöre kaydedilir.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "Notlara toplantı başlıklarını ve katılımcıları eklemek için takvim etkinliklerini kullanabilirsiniz.",
   "Your calendar": "Takviminiz",
@@ -1157,5 +1156,7 @@
   "Join without recording": "Kaydetmeden katıl",
   "Open in Calendar": "Takvimde aç",
   "Link a calendar event": "Takvim etkinliği bağla",
-  "Created {date}": "Oluşturulma {date}"
+  "Created {date}": "Oluşturulma {date}",
+  "Add {count} meetings": "{count} toplantı ekle",
+  "No meetings to add": "Eklenecek toplantı yok"
 }

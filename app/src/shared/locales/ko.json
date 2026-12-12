@@ -617,7 +617,6 @@
   "Add meetings": "회의 추가",
   "Add meetings to {folder}": "{folder}에 회의 추가",
   "New note": "새 노트",
-  "In this folder": "이 폴더에 있음",
   "Notes and recordings started here are saved in this folder.": "여기에서 시작한 노트와 녹음은 이 폴더에 저장됩니다.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "캘린더 일정으로 노트에 회의 제목과 참석자를 추가할 수 있어요.",
   "Your calendar": "내 캘린더",
@@ -1127,5 +1126,7 @@
   "Join without recording": "녹음 없이 참여",
   "Open in Calendar": "캘린더에서 열기",
   "Link a calendar event": "캘린더 일정 연결",
-  "Created {date}": "{date}에 생성됨"
+  "Created {date}": "{date}에 생성됨",
+  "Add {count} meetings": "회의 {count}개 추가",
+  "No meetings to add": "추가할 회의가 없어요"
 }

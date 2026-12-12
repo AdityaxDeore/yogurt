@@ -2671,6 +2671,28 @@ it.each([1, 0])('toggles the selected agenda event and switches events with acti
   cleanup?.()
 })
 
+it('retains a folder selection when its dialog closes and clears it after adding', async () => {
+  const { Folder: FolderPage } = await import('../src/renderer/src/screens/Folder')
+  const folder = { id: 'f', name: 'Reviews', icon: 'folder', color: 'teal', count: 0, createdAt: 1 } as Folder
+  vi.stubGlobal('window', { yogurt: {} })
+  vi.stubGlobal('requestAnimationFrame', (callback: () => void) => { callback(); return 0 })
+  const draw = renderer(() => FolderPage({ folder, open() {}, onUploaded() {} }))
+  const button = { isConnected: true, focus: vi.fn() }
+  const reopen = () => {
+    const trigger = find(draw(), 'library-page-heading flex-wrap').props.children[1].props.children[1]
+    trigger.props.ref.current = button
+    trigger.props.onClick({ currentTarget: button })
+    return find(draw(), 'AddMeetingsDialog')
+  }
+  expect(reopen().props.initialChosen.size).toBe(0)
+  const draft = new Set(['first', 'second'])
+  find(draw(), 'AddMeetingsDialog').props.onDone(false, draft)
+  expect(() => find(draw(), 'AddMeetingsDialog')).toThrow('Missing')
+  expect(reopen().props.initialChosen).toEqual(draft)
+  find(draw(), 'AddMeetingsDialog').props.onDone(true, draft)
+  expect(reopen().props.initialChosen.size).toBe(0)
+})
+
 it('retains a rejected inline folder name, retries it, and lets Escape discard it', async () => {
   const { Folder: FolderPage } = await import('../src/renderer/src/screens/Folder')
   const folder = { id: 'f', name: 'Original', icon: 'folder', color: 'teal', count: 0, createdAt: 1 } as Folder

@@ -714,7 +714,6 @@
   "Add meetings": "إضافة اجتماعات",
   "Add meetings to {folder}": "إضافة اجتماعات إلى {folder}",
   "New note": "ملاحظة جديدة",
-  "In this folder": "في هذا المجلد",
   "Notes and recordings started here are saved in this folder.": "تُحفظ الملاحظات والتسجيلات التي تبدأها هنا في هذا المجلد.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "يمكنك استخدام أحداث التقويم لإضافة عناوين الاجتماعات والحاضرين إلى ملاحظاتك.",
   "Your calendar": "تقويمك",
@@ -1274,5 +1273,13 @@
   "Join without recording": "انضمام دون تسجيل",
   "Open in Calendar": "فتح في التقويم",
   "Link a calendar event": "ربط حدث في التقويم",
-  "Created {date}": "أُنشئت في {date}"
+  "Created {date}": "أُنشئت في {date}",
+  "Add {count} meetings": {
+    "one": "إضافة اجتماع واحد",
+    "two": "إضافة اجتماعين",
+    "few": "إضافة {count} اجتماعات",
+    "many": "إضافة {count} اجتماعًا",
+    "other": "إضافة {count} اجتماع"
+  },
+  "No meetings to add": "لا توجد اجتماعات لإضافتها"
 }

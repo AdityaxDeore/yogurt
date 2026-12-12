@@ -617,7 +617,6 @@
   "Add meetings": "Tambah mesyuarat",
   "Add meetings to {folder}": "Tambah mesyuarat ke {folder}",
   "New note": "Nota baharu",
-  "In this folder": "Dalam folder ini",
   "Notes and recordings started here are saved in this folder.": "Nota dan rakaman yang anda mulakan di sini disimpan dalam folder ini.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "Anda boleh menggunakan acara kalendar untuk menambah tajuk mesyuarat dan peserta pada nota.",
   "Your calendar": "Kalendar anda",
@@ -1127,5 +1126,7 @@
   "Join without recording": "Sertai tanpa merakam",
   "Open in Calendar": "Buka dalam Kalendar",
   "Link a calendar event": "Pautkan acara kalendar",
-  "Created {date}": "Dicipta pada {date}"
+  "Created {date}": "Dicipta pada {date}",
+  "Add {count} meetings": "Tambah {count} mesyuarat",
+  "No meetings to add": "Tiada mesyuarat untuk ditambah"
 }

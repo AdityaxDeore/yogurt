@@ -617,7 +617,6 @@
   "Add meetings": "Thêm cuộc họp",
   "Add meetings to {folder}": "Thêm cuộc họp vào {folder}",
   "New note": "Ghi chú mới",
-  "In this folder": "Trong thư mục này",
   "Notes and recordings started here are saved in this folder.": "Ghi chú và bản ghi âm bạn bắt đầu ở đây sẽ được lưu vào thư mục này.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "Bạn có thể dùng sự kiện lịch để thêm tiêu đề cuộc họp và người tham dự vào ghi chú.",
   "Your calendar": "Lịch của bạn",
@@ -1127,5 +1126,7 @@
   "Join without recording": "Tham gia không ghi âm",
   "Open in Calendar": "Mở trong Lịch",
   "Link a calendar event": "Liên kết sự kiện lịch",
-  "Created {date}": "Đã tạo vào {date}"
+  "Created {date}": "Đã tạo vào {date}",
+  "Add {count} meetings": "Thêm {count} cuộc họp",
+  "No meetings to add": "Không có cuộc họp để thêm"
 }

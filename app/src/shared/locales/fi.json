@@ -665,7 +665,6 @@
   "Add meetings": "Lisää kokouksia",
   "Add meetings to {folder}": "Lisää kokouksia kansioon {folder}",
   "New note": "Uusi muistiinpano",
-  "In this folder": "Tässä kansiossa",
   "Notes and recordings started here are saved in this folder.": "Täällä aloitetut muistiinpanot ja tallenteet tallennetaan tähän kansioon.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "Voit lisätä kokousten nimet ja osallistujat muistiinpanoihin kalenteritapahtumista.",
   "Your calendar": "Kalenterisi",
@@ -1205,5 +1204,10 @@
   "Join without recording": "Liity tallentamatta",
   "Open in Calendar": "Avaa Kalenterissa",
   "Link a calendar event": "Liitä kalenteritapahtuma",
-  "Created {date}": "Luotu {date}"
+  "Created {date}": "Luotu {date}",
+  "Add {count} meetings": {
+    "one": "Lisää {count} kokous",
+    "other": "Lisää {count} kokousta"
+  },
+  "No meetings to add": "Ei lisättäviä kokouksia"
 }
