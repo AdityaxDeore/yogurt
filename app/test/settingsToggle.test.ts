@@ -26,6 +26,7 @@ vi.mock('react', async original => ({
     if (!(i in hooks.cells)) hooks.cells[i] = { current: value }
     return hooks.cells[i]
   },
+  useId: () => 'settings-info-test',
   useCallback: (fn: unknown) => fn,
   useEffect: (fn: () => void | (() => void)) => { hooks.effects?.push(fn) }, useLayoutEffect: () => {},
 }))
@@ -46,7 +47,7 @@ function elements(node: ReactNode): ReactElement<Record<string, any>>[] {
   return [node, ...elements(node.props.children)]
 }
 
-function dictationSettingsHost(cells: unknown[] = [], page: 'main' | 'options' | 'history' = 'main') {
+function dictationSettingsHost(cells: unknown[] = [], page: 'main' | 'options' = 'main') {
   const render = host(() => DictationSettings({ page }), cells), pickerCells: unknown[] = []
   return () => {
     const tree = render()
@@ -428,8 +429,9 @@ it('keeps Dictation history available when its shortcut is disabled', () => {
   vi.stubGlobal('window', { yogurt: { platform: 'darwin' } })
   const nodes = elements(dictationSettingsHost([{ on: false, available: true, shortcut: DEFAULT_SHORTCUT }, []])())
   expect(nodes.find(e => e.props['data-testid'] === 'dictation-shortcut')?.props.disabled).toBe(true)
-  expect(nodes.some(e => e.props.detail === 'dictation-history')).toBe(true)
-  expect(elements(dictationSettingsHost([{ on: false, available: true }, []], 'history')()).some(e => e.props['data-testid'] === 'dictation-history')).toBe(true)
+  expect(nodes.some(e => e.props.detail === 'dictation-history')).toBe(false)
+  expect(nodes.some(e => e.props['data-testid'] === 'dictation-history')).toBe(true)
+  expect(elements(dictationSettingsHost([{ on: false, available: true, shortcut: DEFAULT_SHORTCUT }, []], 'main')()).some(e => e.props['data-testid'] === 'dictation-history')).toBe(true)
   expect(nodes.some(e => e.props.detail === 'dictionary')).toBe(false)
 })
 
@@ -472,7 +474,7 @@ it('the Recent Copy button requests the complete saved dictation by ID even with
   const item = { id: 'long-fixture', text: 'A fictional paragraph.\n'.repeat(260), ms: 120000, at: 1 }
   const copy = vi.fn().mockResolvedValue(true)
   vi.stubGlobal('window', { yogurt: { platform: 'darwin', dictation: { copy } } })
-  const settings = dictationSettingsHost([{ on: false, available: true, canPaste: false, shortcut: '' }, [item]], 'history')
+  const settings = dictationSettingsHost([{ on: false, available: true, canPaste: false, shortcut: '' }, [item]], 'main')
   expect(item.text.length).toBeGreaterThan(5_000)
   const button = () => elements(settings()).find(e => e.props['aria-label'] === 'Copy')!
   const originalIcon = button().props.children.type
@@ -520,7 +522,7 @@ it.each([
   const nodes = elements(render())
   expect(nodes.find(e => e.props['data-testid'] === 'dictation-restore-clipboard')?.props).toMatchObject({ disabled: true, 'aria-checked': true })
   expect(nodes.find(e => e.props['data-testid'] === 'dictation-auto-paste')?.props.disabled).toBe(!on)
-  expect(elements(dictationSettingsHost([initial, []], 'history')()).find(e => e.props['data-testid'] === 'dictation-history')).toBeDefined()
+  expect(elements(dictationSettingsHost([initial, []], 'main')()).find(e => e.props['data-testid'] === 'dictation-history')).toBeDefined()
 })
 
 it('requests Accessibility only through the existing explicit Allow action, then refreshes the row', async () => {
@@ -664,4 +666,33 @@ it('names select and switch controls without making row labels activate them', a
   expect(disclosure.type).toBe('button')
   disclosure.props.onClick!({} as any)
   expect(navigate).toHaveBeenCalledOnce()
+})
+
+
+it('opens shared info on click without toggling closed, and dismisses on leave or Escape', () => {
+  const draw = host(() => SettingsInfo({ children: 'Details', id: 'info-description' }))
+  const root = () => elements(draw()).find(e => 'onOpenChange' in e.props)!
+  const trigger = () => elements(draw()).find(e => e.props.className === 'settings-info')!
+  expect(trigger().props['aria-describedby']).toBe('info-description')
+  expect(trigger().props.closeOnClick).toBe(false)
+  trigger().props.onClick(); expect(root().props.open).toBe(true)
+  trigger().props.onClick(); expect(root().props.open).toBe(true)
+  const cancel = vi.fn()
+  root().props.onOpenChange(false, { reason: 'trigger-focus', cancel })
+  expect(cancel).toHaveBeenCalledOnce()
+  expect(root().props.open).toBe(true)
+  trigger().props.onMouseLeave(); expect(root().props.open).toBe(false)
+  root().props.onOpenChange(true, { reason: 'trigger-focus' }); expect(root().props.open).toBe(true)
+  root().props.onOpenChange(false, { reason: 'escape-key' }); expect(root().props.open).toBe(false)
+  expect(elements(draw()).find(e => e.props.id === 'info-description')?.props.children).toBe('Details')
+})
+
+it.each(['both', 'menu-bar', 'dock', 'none'])('shows the next meeting setting only when %s includes the menu bar', visibility => {
+  vi.stubGlobal('window', { yogurt: { os: 'darwin', capabilities: {} } })
+  const draw = host(() => Settings({ focus: 'general' }), [{}, 'notDetermined', { appVisibility: visibility, showInMenuBar: true }])
+  const nodes = elements(draw())
+  const nextMeeting = nodes.find(e => typeof e.type === 'function' && e.type.name === 'NextMeetingSetting')!
+  expect(nextMeeting.props.visible).toBe(['both', 'menu-bar'].includes(visibility))
+  const groups = nodes.filter(e => e.type === 'section').map(e => e.props['aria-labelledby'])
+  expect(groups).toEqual(['settings-personalization-heading', 'settings-startup-heading', 'settings-app-visibility-heading', 'settings-recording-visibility-heading'])
 })

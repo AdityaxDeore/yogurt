@@ -106,10 +106,10 @@ export function SettingsSidebar({ focus, go, onFilter }: {
           {shown.map(({ id, items }) => {
             const { icon: Icon, label } = sections[id]
             return <Fragment key={id}>
-              <button className="workspace-nav" data-testid={`settings-nav-${id}`} aria-current={id === section ? 'page' : undefined} onClick={() => go(settingsRoute(id))}>
-                <Icon size={16} aria-hidden="true" />{label()}
+              <button className="workspace-nav" data-testid={`settings-nav-${id}`} title={label()} aria-label={label()} aria-current={id === section ? 'page' : undefined} onClick={() => go(settingsRoute(id))}>
+                <Icon size={16} aria-hidden="true" /><span>{label()}</span>
               </button>
-              {items.map((item, i) => <button className="settings-nav-result" key={item.label + i} onClick={() => pick(item)}>{item.label}</button>)}
+              {items.map((item, i) => <button className="settings-nav-result" key={item.label + i} title={item.label} aria-label={item.label} onClick={() => pick(item)}>{item.label}</button>)}
             </Fragment>
           })}
         </section>

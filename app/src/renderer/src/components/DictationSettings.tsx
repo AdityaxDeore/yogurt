@@ -20,7 +20,7 @@ function when(at: number): string {
 }
 
 /** Settings → Dictation: the switch, the shortcut, Mac's permission to paste, and the dictations so far */
-export function DictationSettings({ page = 'main' }: { page?: 'main' | 'options' | 'history' } = {}) {
+export function DictationSettings({ page = 'main' }: { page?: 'main' | 'options' } = {}) {
   const [s, setS] = useState<Settings>()
   const [items, setItems] = useState<Dictation[] | null>()
   const [copyError, setCopyError] = useState<string>()
@@ -49,7 +49,7 @@ export function DictationSettings({ page = 'main' }: { page?: 'main' | 'options'
 
   const copy = (d: Dictation) => { void window.yogurt.dictation.copy(d.id).then((ok) => { setCopyError(ok ? undefined : d.id); if (!ok) return; setCopied(d.id); setTimeout(() => setCopied((c) => (c === d.id ? undefined : c)), 1500) }) }
   return <>
-    {page !== 'history' && <div className="settings-group" data-testid="dictation-settings">
+    <div className="settings-group" data-testid="dictation-settings">
       {page === 'main' && <>
       <div className="settings-row">
         <div className="settings-row-copy">
@@ -63,7 +63,6 @@ export function DictationSettings({ page = 'main' }: { page?: 'main' | 'options'
         </SettingsToggle>
       </div>
       <ShortcutSetting kind="dictation" s={s} onChange={changeShortcut} onRefresh={refreshSettings} />
-      <SettingsDetailLink section="dictation" detail="dictation-history" label={t('Recent dictations')} description={t('Copy or remove your recent dictations.')} value={items === null ? t('Unavailable') : items && t('{count} dictations', { count: items.length })} />
       <SettingsDetailLink section="dictation" detail="dictation-options" label={t('Dictation options')} description={t('Choose sounds, pasting and spoken language.')} value={s.pasteAutomatically ? t('Paste automatically') : t('Copy')} />
       </>}
       {page === 'options' && <>
@@ -121,18 +120,18 @@ export function DictationSettings({ page = 'main' }: { page?: 'main' | 'options'
         </SettingsToggle>
       </div>}
       </>}
-    </div>}
+    </div>
 
-    {page === 'history' && <>
+    {page === 'main' && <>
     <div className="dictation-history-head">
-      <h2 id="dictation-history-heading" className="sr-only">{t('Recent dictations')}</h2>
+      <h2 id="dictation-history-heading" className="settings-section-heading">{t('Recent dictations')}</h2>
       {history.length > 0 && <button className="ghost-btn dictation-clear" data-testid="dictation-clear" onClick={() => { void window.yogurt.dictation.clear().then(setItems) }}>{t('Clear all')}</button>}
     </div>
     <ul className="settings-group dictation-history" aria-labelledby="dictation-history-heading" data-testid="dictation-history">
       {items === undefined ? <li className="settings-row"><p role="status" className="settings-description">{t('Loading…')}</p></li>
         : items === null ? <li className="settings-row"><p role="alert" className="settings-description settings-row-copy">{t('Unavailable')}</p><button className="text-action" onClick={refresh}>{t('Try again')}</button></li>
         : history.length === 0
-        ? <li className="settings-row"><p className="settings-description">{t('What you dictate shows up here, so you can copy it again.')}</p></li>
+        ? <li className="settings-row"><p className="settings-description">{t('Your dictations appear here.')}</p></li>
         : history.map((d) => <li className="settings-row settings-row-inline" key={d.id} data-testid="dictation-item">
           <div className="settings-row-copy">
             <p className="dictation-text">{d.text}</p>

@@ -42,7 +42,7 @@ it('shows progress, pause, completion and cancellation without losing partial re
   expect(done).not.toContain('progressbar')
   expect(done).toContain('Unavailable')
 })
-it('shares the same method order and checked radio in both entry points', () => {
+it('keeps the onboarding method order and checked radio', () => {
   const html = renderToStaticMarkup(createElement(GranolaMethodPicker, { method: 'csv', onChange() {} }))
   expect(html).toMatch(/Connect.*checked="".*CSV.*API key/)
   expect(html.match(/type="radio"/g)).toHaveLength(3)
@@ -58,10 +58,11 @@ it('renders every supplied row count without empty placeholders', () => {
 it('indexes the import methods and keeps all three available without a disclosure', () => {
   const html = renderToStaticMarkup(createElement(ImportSettings))
   expect(html).toContain('data-settings-keywords="Granola Import CSV API key"')
-  expect(html).toContain('id="import-source-label"')
-  expect(html).toContain('aria-labelledby="import-source-label"')
-  expect(html).toContain('Import from')
-  expect(html.match(/type="radio"/g)).toHaveLength(3)
-  expect(html).toMatch(/checked=""[^>]*\/>Connect/)
-  expect(html).toContain('Connect Granola')
+  expect(html).not.toContain('import-source')
+  expect(html).not.toContain('type="radio"')
+  expect(html).not.toContain('Import from')
+  for (const method of ['connect', 'csv', 'key']) expect(html).toContain(`data-testid="granola-${method}"`)
+  expect(html).toContain('>Connect</button>')
+  expect(html).toContain('Choose file')
+  expect(html).toContain('type="password"')
 })

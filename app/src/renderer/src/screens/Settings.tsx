@@ -1,4 +1,4 @@
-import { SettingsActions, SettingsStatus, SettingsSelect, SettingsLabel, SettingsInfo, SettingsDetailLink } from '../components/SettingsKit'
+import { SettingsActions, SettingsStatus, SettingsChoices, SettingsSelect, SettingsLabel, SettingsInfo, SettingsDetailLink } from '../components/SettingsKit'
 import { DictationSettings } from '../components/DictationSettings'
 import { MicShortcutSetting } from '../components/MicShortcutSetting'
 import { RecordingShortcutSetting } from '../components/RecordingShortcutSetting'
@@ -15,7 +15,7 @@ import { AboutYogurt } from '../components/AboutYogurt'
 import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronLeft, Check, Copy, Download, FileText, Folder, Lock, Upload } from '../components/Icons'
+import { ChevronLeft, Check, Copy, Download, FileText, Folder, Lock, Mic, AskBubble, Upload } from '../components/Icons'
 import type { RecordingIndicator, AppVisibility, CalendarStatus, AutoExportState, McpStatus, PermissionKind, PermissionStatus, SetupState, Theme, UpdateStatus } from '../../../shared/types'
 import { notesDownloadText, notesUpgradeSize } from '../notesSetup'
 import { PermissionRow } from '../components/PermissionRow'
@@ -245,16 +245,17 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
           </div>
         </>)}
         {detailPage('dictation', 'dictation-options', t('Dictation options'), () => <DictationSettings page="options" />)}
-        {detailPage('dictation', 'dictation-history', t('Recent dictations'), () => <DictationSettings page="history" />)}
         {detailPage('connections', 'calendars', t('Calendars'), () => window.yogurt.capabilities.calendar && <CalendarSettings heading={false} connect={focus === 'calendar'} access={perms?.calendar} onAccessChanged={reload} />)}
         {detailPage('connections', 'ai-apps', t('AI apps'), () => <AiApps heading={false} />)}
         {detailPage('storage', 'models', t('Models'), () => <ModelsSettings heading={false} />)}
         {detailPage('storage', 'backup', t('Backup'), () => <Backup heading={false} onImported={() => { void window.yogurt.settings.get().then(setPrefs) }} />)}
         {page('general', () => <>
+          <section aria-labelledby="settings-personalization-heading">
+          <h2 id="settings-personalization-heading" className="settings-section-heading">{t('Personalization')}</h2>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
             <div className="settings-row">
               <SettingsLabel htmlFor="settings-theme" data-settings-keywords={[t('Light theme'), t('Dark theme')].join(' ')} className="settings-label settings-row-copy">{t('Appearance')}</SettingsLabel>
-              <SettingsSelect id="settings-theme" data-testid="settings-theme" value={prefs?.theme ?? 'system'} disabled={!prefs || general.busy('settings-theme-retry')}
+              <SettingsChoices preview="appearance" id="settings-theme" data-testid="settings-theme" value={prefs?.theme ?? 'system'} disabled={!prefs || general.busy('settings-theme-retry')}
                   onValueChange={value => theme(value as Theme)} items={THEMES().map(([value, label]) => ({ value, label }))} />
             </div>
             <AppLanguage language={prefs?.language ?? ''} systemLocale={prefs?.systemLocale} onChange={value => {
@@ -273,6 +274,10 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
                 onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
                 className="settings-name-field" />
             </div>
+          </LoadingContent></div></section>
+          <section aria-labelledby="settings-startup-heading">
+          <h2 id="settings-startup-heading" className="settings-section-heading">{t('Startup')}</h2>
+          <div className="settings-group"><LoadingContent pending={!prefs}>
             <div className="settings-row">
               <div className="settings-row-copy">
                 <span className="settings-label">{loginLabel()}</span>
@@ -282,6 +287,10 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
                 <span className="settings-toggle-knob" />
               </SettingsToggle>
             </div>
+          </LoadingContent></div></section>
+          <section aria-labelledby="settings-app-visibility-heading">
+          <h2 id="settings-app-visibility-heading" className="settings-section-heading">{osWords({ mac: t('Menu bar and Dock'), other: t('App visibility') })}</h2>
+          <div className="settings-group"><LoadingContent pending={!prefs}>
             {onMac() ? <div className="settings-row">
               <div className="settings-row-copy">
                 <SettingsLabel htmlFor="settings-visibility" className="settings-label">{t('Show Yogurt in')}</SettingsLabel>
@@ -295,10 +304,14 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
               <SettingsToggle data-testid="menu-bar-toggle" role="switch" aria-checked={!!prefs?.showInMenuBar} aria-label={trayLabel()} onClick={menuBar}
                 className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
             </div>}
-            <NextMeetingSetting visible={!!prefs?.showInMenuBar} on={prefs?.showNextMeeting ?? true} onChange={on => general.save(async () => {
+            <NextMeetingSetting visible={onMac() ? prefs?.appVisibility === 'both' || prefs?.appVisibility === 'menu-bar' : !!prefs?.showInMenuBar} on={prefs?.showNextMeeting ?? true} onChange={on => general.save(async () => {
               await window.yogurt.settings.setShowNextMeeting(on)
               setPrefs(p => p && { ...p, showNextMeeting: on })
             }, 'settings-next-meeting-retry')} />
+          </LoadingContent></div></section>
+          <section aria-labelledby="settings-recording-visibility-heading">
+          <h2 id="settings-recording-visibility-heading" className="settings-section-heading">{t('Recording visibility')}</h2>
+          <div className="settings-group"><LoadingContent pending={!prefs}>
             <div className="settings-row">
               <div className="settings-row-copy">
                 <SettingsLabel htmlFor="recording-indicator" className="settings-label">{t('Recording indicator')}</SettingsLabel>
@@ -308,7 +321,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
                     linux: t('Appears while you record with Yogurt in the background.'),
                   }) + (onMac() && (prefs?.notchAvailable || prefs?.recordingIndicator === 'notch') ? ` ${t('The Notch option uses your MacBook’s built-in screen.')}` : '')}</SettingsInfo>
               </div>
-              <SettingsSelect id="recording-indicator" data-testid="recording-indicator" aria-describedby="recording-indicator-description"
+              <SettingsChoices preview="indicator" id="recording-indicator" data-testid="recording-indicator" aria-describedby="recording-indicator-description"
                   value={prefs?.recordingIndicator === 'notch' && !prefs.notchAvailable ? 'pill' : prefs?.recordingIndicator ?? 'pill'}
                   disabled={!prefs || general.busy('recording-indicator-retry')} onValueChange={next => {
                     const value = next as RecordingIndicator
@@ -337,7 +350,8 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
                   }, 'hide-when-sharing-retry')
                 }}><span className="settings-toggle-knob" /></SettingsToggle>
             </div>}
-                  </LoadingContent>
+          </LoadingContent></div></section>
+          <div className="settings-group mt-7">
             <SettingsDetailLink section="general" detail="keyboard-shortcuts" label={t('Keyboard shortcuts')} description={t('Change recording shortcuts and see all shortcuts.')} value={keys('⌘/')} />
             {(!detail || indexing) && <Updates summary />}
           </div>
@@ -350,7 +364,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
         {page('recording', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
             <div className="settings-row">
-              <span className="settings-label settings-row-copy">{t('Microphone')}</span>
+              <Mic className="settings-row-icon" size={20} aria-hidden="true" /><span className="settings-label settings-row-copy">{t('Microphone')}</span>
               <MicMenu recording={false} placement="below" />
             </div>
             <div className="settings-row">
@@ -754,12 +768,14 @@ function AiApps({ heading = true, summary = false }: { heading?: boolean; summar
                   <Swap show={copied ? 'done' : 'copy'} options={{ copy: <Copy size={14} className="text-muted" />, done: <Check size={14} className="text-muted" /> }} /><SwapText text={copied ? t('Copied') : t('Copy')} widest={t('Copied')} />
                 </button>
               </div>
-              {status.clients.length > 0 && <p data-testid="ai-apps-clients" data-settings-item aria-live="polite" className="mt-3 text-[12px] leading-[18px] text-muted">
-                {t('Connected apps · {apps}', { apps: [...new Set(status.clients)].join(', ') })}
-              </p>}
             </div>
           </div>
         }
+        {on && status && [...new Set(status.clients)].map(client => <div className="settings-row" data-testid="ai-apps-clients" aria-live="polite" key={client}>
+            <AskBubble className="settings-row-icon" size={20} aria-hidden="true" />
+            <span className="settings-label settings-row-copy" data-settings-item>{client}</span>
+            <span className="settings-row-status settings-description">{t('Connected')}</span>
+        </div>)}
       </div></LoadingContent>
     </>
   )

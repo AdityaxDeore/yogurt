@@ -7,7 +7,7 @@ export const settingsDetails = {
   dictionary: ['recording', 'dictation'],
   'app-behavior': ['general'], updates: ['general'], 'keyboard-shortcuts': ['general'],
   'recording-options': ['recording'], language: ['recording'], 'summary-options': ['recording'],
-  'dictation-options': ['dictation'], 'dictation-history': ['dictation'],
+  'dictation-options': ['dictation'],
   calendars: ['connections'], 'ai-apps': ['connections'], phone: ['connections'],
   models: ['storage'], backup: ['storage'],
 } as const satisfies Record<string, readonly SettingsSection[]>
@@ -24,5 +24,5 @@ export const isSettingsRoute = (route: string) => route === '/settings' || route
 
 /** The renderer can navigate only within this workspace. */
 export const isAppRoute = (route: unknown): route is string => typeof route === 'string' &&
-  (['', '/meetings', '/search', '/chat', '/trash', '/shared-links', '/settings', '/settings/import', '/settings/calendar', '/settings/recordings', '/settings/notes-model'].includes(route) || settingsSections.some(section => settingsRoute(section) === route) || (route.startsWith('/settings/') && !!settingsDetail(route.slice('/settings/'.length))) ||
+  (['', '/meetings', '/search', '/chat', '/trash', '/shared-links', '/settings', '/settings/import', '/settings/calendar', '/settings/recordings', '/settings/notes-model', '/settings/dictation/dictation-history'].includes(route) || settingsSections.some(section => settingsRoute(section) === route) || (route.startsWith('/settings/') && !!settingsDetail(route.slice('/settings/'.length))) ||
     /^\/(?:note|chat|folder)\/[\w-]+$/.test(route))

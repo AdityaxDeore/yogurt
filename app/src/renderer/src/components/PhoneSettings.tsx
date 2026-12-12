@@ -1,3 +1,4 @@
+import { Smartphone } from './Icons'
 import { createElement, useEffect, useState } from 'react'
 import { SettingsActions, SettingsInfo, SettingsStatus } from './SettingsKit'
 import type { CompanionStatus } from '../../../shared/companion'
@@ -95,6 +96,7 @@ function PhoneSection({ heading }: { heading: boolean }) {
         <button type="button" data-testid="phone-cancel" disabled={busy} onClick={() => void cancel()} className="workspace-button settings-action">{t('Cancel')}</button>
       </div>
       : paired && status?.error !== 'keychain' ? <div data-testid="phone-paired" className="settings-row">
+        <Smartphone className="settings-row-icon" size={20} aria-hidden="true" />
         <div className="settings-row-copy" aria-live="polite">
           <p className="settings-label truncate">{paired.name}</p>
           {confirming

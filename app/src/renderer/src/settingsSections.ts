@@ -9,7 +9,7 @@ export const sections = {
   notifications: { label: () => t('Notifications'), icon: Bell, synonyms: () => [t('Meeting reminders')] },
   recording: { label: () => t('Recording & notes'), icon: AudioLines, synonyms: () => [t('Microphone'), t('Language'), t('Tell speakers apart')] },
   dictionary: { label: () => t('Dictionary'), icon: BookA, synonyms: () => [t('Words'), t('Replacements'), t('Custom words'), t('Heard as'), t('Write as')] },
-  dictation: { label: () => t('Dictation'), icon: Mic, synonyms: () => [t('Shortcut'), t('Type with your voice')] },
+  dictation: { label: () => t('Dictation'), icon: Mic, synonyms: () => [t('Shortcut'), t('Type with your voice'), t('Recent dictations')] },
   connections: { label: () => t('Permissions & connections'), icon: Link, synonyms: () => [t('Microphone'), t('Call audio'), t('Names from your calls'), t('Calendars'), t('AI apps'), 'iPhone'] },
   import: { label: () => t('Import'), icon: Upload, synonyms: () => ['Granola', 'CSV', t('API key')] },
   storage: { label: () => t('Storage & backup'), icon: Download, synonyms: () => [t('Backup'), t('Models')] },
@@ -24,6 +24,7 @@ export const settingsGroups: { label(): string; sections: SettingsSection[] }[] 
 ]
 
 export function sectionFor(focus?: string): SettingsSection {
+  if (focus === 'dictation/dictation-history') return 'dictation'
   if (settingsDetail(focus) === 'dictionary') return 'dictionary'
   if (settingsDetail(focus)) return focus!.split('/')[0] as SettingsSection
   if (focus === 'calendar') return 'connections'

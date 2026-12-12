@@ -1,4 +1,4 @@
-import { Fragment, type ComponentProps, type ReactNode, type RefObject } from 'react'
+import { Fragment, useId, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
 import { Select } from '@base-ui/react/select'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { DirectionProvider } from '@base-ui/react/direction-provider'
@@ -14,12 +14,21 @@ export function SettingsLabel({ htmlFor, children, className = 'settings-label',
 }
 
 export function SettingsInfo({ children, id }: { children: string; id?: string }) {
-  return <><Tooltip.Root>
-    <Tooltip.Trigger className="ghost-btn settings-info" aria-label={t('Learn more')}>
+  const [open, setOpen] = useState(false)
+  const clicked = useRef(false)
+  const triggerId = useId()
+  const descriptionId = id ?? `${triggerId}-description`
+  return <><Tooltip.Root open={open} triggerId={triggerId} onOpenChange={(next, event) => {
+    if (!next && clicked.current && event.reason === 'trigger-focus') { event.cancel(); return }
+    if (!next) clicked.current = false
+    setOpen(next)
+  }}>
+    <Tooltip.Trigger id={triggerId} className="settings-info" aria-label={t('Learn more')} aria-describedby={descriptionId}
+      delay={150} closeDelay={0} closeOnClick={false} onClick={() => { clicked.current = true; setOpen(true) }} onMouseLeave={() => { clicked.current = false; setOpen(false) }}>
       <Info size={14} aria-hidden="true" />
     </Tooltip.Trigger>
     <ActionTooltipPopup label={children} multiline />
-  </Tooltip.Root>{id && <span id={id} className="sr-only">{children}</span>}</>
+  </Tooltip.Root><span id={descriptionId} className="sr-only">{children}</span></>
 }
 
 export function SettingsStatus({ className = '', ...props }: ComponentProps<'div'>) {
@@ -71,6 +80,20 @@ export function SettingsSelect({ value, items, onValueChange, display, triggerRe
       </Select.Portal>
     </Select.Root>
   </DirectionProvider>
+}
+
+export function SettingsChoices({ id, value, items, onValueChange, preview, ...props }: {
+  id: string; value: string; items: { value: string; label: string }[]; onValueChange(value: string): void; preview: 'appearance' | 'indicator'
+} & Omit<ComponentProps<'fieldset'>, 'onChange'>) {
+  const name = useId()
+  return <fieldset {...props} id={id} aria-labelledby={`${id}-label`} className="settings-choices" data-preview={preview}
+    onFocus={event => { if (event.target === event.currentTarget) event.currentTarget.querySelector<HTMLInputElement>('input:checked')?.focus() }}>
+    {items.map(item => <label key={item.value}>
+      <input type="radio" className="sr-only" name={name} value={item.value} checked={item.value === value} onChange={() => onValueChange(item.value)} />
+      <span className="settings-choice-preview" data-value={item.value} aria-hidden="true"><span /></span>
+      <span>{item.label}</span>
+    </label>)}
+  </fieldset>
 }
 
 export function SettingsDetailLink({ section, detail, label, description, value }: { section: SettingsSection; detail: SettingsDetail; label: string; description: string; value: string | null | undefined }) {

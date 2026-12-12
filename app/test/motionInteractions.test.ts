@@ -2911,22 +2911,21 @@ it('keeps a failed dictionary edit for retry and supports add, edit, duplicate a
   vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: entries }), onDictionary: () => () => {}, setDictionary } } })
   const draw = renderer(Dictionary)
   draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
-  find(draw(), 'dictionary-add-replacements').props.onClick()
-  find(draw(), 'dictionary-word').props.onChange({ target: { value: 'Zimora' } })
-  find(draw(), 'dictionary-heard').props.onChange({ target: { value: 'simora\nseem aura' } })
+  find(draw(), 'dictionary-replacement').props.onChange({ target: { value: 'Zimora' } })
+  find(draw(), 'dictionary-heard').props.onChange({ target: { value: 'simora, seem aura' } })
   setDictionary.mockRejectedValueOnce(new Error('disk unavailable'))
-  const submit = () => find(draw(), 'dictionary-form').props.onSubmit({ preventDefault() {} })
+  const submit = (edit = false) => find(draw(), edit ? 'dictionary-form-edit' : 'dictionary-form-replacements').props.onSubmit({ preventDefault() {} })
   submit(); await Promise.resolve(); await Promise.resolve()
   expect(find(draw(), 'dictionary-error').props.children).toBe("Couldn't save your changes")
-  expect(find(draw(), 'dictionary-word').props.value).toBe('Zimora')
+  expect(find(draw(), 'dictionary-replacement').props.value).toBe('Zimora')
   submit(); await Promise.resolve(); await Promise.resolve()
   expect(entries).toEqual([{ word: 'Quillpad', heardAs: ['cool pad'] }, { word: 'Zimora', heardAs: ['simora', 'seem aura'] }])
   find(draw(), 'Edit Zimora').props.onClick()
-  find(draw(), 'dictionary-word').props.onChange({ target: { value: 'Quillpad' } })
-  submit()
+  find(draw(), 'dictionary-edit-word').props.onChange({ target: { value: 'Quillpad' } })
+  submit(true)
   expect(find(draw(), 'dictionary-error').props.children).toBe('That word or spelling is already in the dictionary.')
-  find(draw(), 'dictionary-word').props.onChange({ target: { value: 'Zimora New' } })
-  submit(); await Promise.resolve(); await Promise.resolve()
+  find(draw(), 'dictionary-edit-word').props.onChange({ target: { value: 'Zimora New' } })
+  submit(true); await Promise.resolve(); await Promise.resolve()
   find(draw(), 'Remove Zimora New').props.onClick(); await Promise.resolve(); await Promise.resolve()
   expect(entries).toEqual([{ word: 'Quillpad', heardAs: ['cool pad'] }])
 })
@@ -3045,10 +3044,10 @@ it('keeps both dictionary lists current when a push overtakes the first settings
   draw()
   const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
   pushed([{ word: 'Quillpad', heardAs: [] }, { word: 'Zimora', heardAs: ['simora'] }])
-  expect(find(find(draw(), 'dictionary-words'), 'Edit Quillpad')).toBeDefined()
+  expect(find(find(draw(), 'dictionary-words'), 'Remove Quillpad')).toBeDefined()
   expect(find(find(draw(), 'dictionary-replacements'), 'Edit Zimora')).toBeDefined()
   resolve({ dictionary: [] }); await Promise.resolve()
-  expect(find(find(draw(), 'dictionary-words'), 'Edit Quillpad')).toBeDefined()
+  expect(find(find(draw(), 'dictionary-words'), 'Remove Quillpad')).toBeDefined()
   pushed([])
   expect(() => find(draw(), 'dictionary-entry')).toThrow('Missing')
   cleanup?.(); expect(off).toHaveBeenCalledOnce()
@@ -3109,12 +3108,12 @@ it('keeps unavailable dictation history distinct from empty history and retries 
   vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {}, yogurt: { platform: 'win32', dictation: {
     settings: async () => ({ available: true, on: true }), history, onHistory: () => () => {}, onSettings: () => () => {},
   } } })
-  const draw = renderer(() => DictationSettings({ page: 'history' }))
+  const draw = renderer(() => DictationSettings({ page: 'main' }))
   draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
   const list = find(draw(), 'dictation-history')
   expect(find(list, 'settings-description settings-row-copy').props.children).toBe('Unavailable')
   find(list, 'text-action').props.onClick(); await Promise.resolve()
-  expect(find(find(draw(), 'dictation-history'), 'settings-description').props.children).toBe('What you dictate shows up here, so you can copy it again.')
+  expect(find(find(draw(), 'dictation-history'), 'settings-description').props.children).toBe('Your dictations appear here.')
 })
 
 it('keeps inline phone settings hidden when the companion service is unavailable', async () => {
@@ -3134,9 +3133,8 @@ it('adds a plain word without touching replacements and rejects cross-list dupli
   vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: entries }), onDictionary: () => () => {}, setDictionary } } })
   const draw = renderer(Dictionary)
   draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
-  find(draw(), 'dictionary-add-words').props.onClick()
-  expect(() => find(draw(), 'dictionary-heard')).toThrow('Missing')
-  const submit = () => find(draw(), 'dictionary-form').props.onSubmit({ preventDefault() {} })
+  expect(() => find(find(draw(), 'dictionary-form-words'), 'dictionary-heard')).toThrow('Missing')
+  const submit = () => find(draw(), 'dictionary-form-words').props.onSubmit({ preventDefault() {} })
   find(draw(), 'dictionary-word').props.onChange({ target: { value: 'SIMORA' } })
   submit()
   expect(find(draw(), 'dictionary-error').props.children).toBe('That word or spelling is already in the dictionary.')
@@ -3144,7 +3142,7 @@ it('adds a plain word without touching replacements and rejects cross-list dupli
   find(draw(), 'dictionary-word').props.onChange({ target: { value: 'Quillpad' } })
   submit(); await Promise.resolve(); await Promise.resolve()
   expect(entries).toEqual([{ word: 'Zimora', heardAs: ['simora', 'seem aura'] }, { word: 'Quillpad', heardAs: [] }])
-  expect(find(find(draw(), 'dictionary-words'), 'Edit Quillpad')).toBeDefined()
+  expect(find(find(draw(), 'dictionary-words'), 'Remove Quillpad')).toBeDefined()
   expect(find(find(draw(), 'dictionary-replacements'), 'Edit Zimora')).toBeDefined()
 })
 
@@ -3158,6 +3156,7 @@ it('keeps Your name in General when indexing Recording & notes', async () => {
 
 it.each([
   ['Your name', 'general', '/settings'],
+  ['Recent dictations', 'dictation', '/settings/dictation'],
   ['Open at login', 'general', '/settings'],
   ['Stop recording when the call ends', 'recording', '/settings/recording'],
   ['Microphone', 'connections', '/settings/connections'],
@@ -3185,21 +3184,71 @@ it.each([
   expect(target.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'instant' })
 })
 
-it.each(['words', 'replacements'] as const)('focuses the first %s field and returns to its Add button after cancel', async kind => {
+it.each(['words', 'replacements'] as const)('clears the inline %s draft with Escape and keeps focus in its first field', async kind => {
   const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
   vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: [] }), onDictionary: () => () => {} } } })
   const draw = renderer(Dictionary)
   draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
-  find(draw(), `dictionary-add-${kind}`).props.onClick()
-  const field = find(draw(), kind === 'words' ? 'dictionary-word' : 'dictionary-heard')
-  const focus = vi.fn()
+  const fieldId = kind === 'words' ? 'dictionary-word' : 'dictionary-heard'
+  find(draw(), fieldId).props.onChange({ target: { value: 'draft' } })
+  const field = find(draw(), fieldId), focus = vi.fn()
   field.props.ref.current = { focus }
-  vi.mocked(useEffect).mock.calls[1][0]()
-  expect(focus).toHaveBeenCalledOnce()
-  const actions = find(find(draw(), 'dictionary-form'), 'SettingsActions')
-  actions.props.children[1].props.onClick()
-  const addFocus = vi.fn(), add = find(draw(), `dictionary-add-${kind}`)
-  add.props.ref({ focus: addFocus })
+  const event = { key: 'Escape', nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() }
+  find(draw(), `dictionary-form-${kind}`).props.onKeyDown(event)
+  expect(find(draw(), fieldId).props.value).toBe('')
   vi.mocked(useEffect).mock.calls[2][0]()
-  expect(addFocus).toHaveBeenCalledOnce()
+  expect(focus).toHaveBeenCalledOnce()
+  expect(event.stopPropagation).toHaveBeenCalledOnce()
+})
+
+
+it('redirects old dictation history links to the inline history page', async () => {
+  const { isAppRoute, settingsDetails } = await import('../src/shared/routes')
+  const { sectionFor, detailFor } = await import('../src/renderer/src/settingsSections')
+  expect(isAppRoute('/settings/dictation/dictation-history')).toBe(true)
+  expect(settingsDetails).not.toHaveProperty('dictation-history')
+  expect(sectionFor('dictation/dictation-history')).toBe('dictation')
+  expect(detailFor('dictation/dictation-history')).toBeUndefined()
+})
+
+it('uses named native radio controls for the visual choosers without clickable row labels', async () => {
+  const { SettingsChoices } = await import('../src/renderer/src/components/SettingsKit')
+  const change = vi.fn()
+  const tree = SettingsChoices({ id: 'theme', value: 'light', preview: 'appearance', onValueChange: change, items: [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] })
+  expect(tree.props['aria-labelledby']).toBe('theme-label')
+  const labels = tree.props.children
+  expect(labels[0].props.children[0].props.checked).toBe(true)
+  expect(labels[1].props.children[0].props.checked).toBe(false)
+  labels[1].props.children[0].props.onChange()
+  expect(change).toHaveBeenCalledExactlyOnceWith('dark')
+  expect(tree.props.onClick).toBeUndefined()
+  const focus = vi.fn(), fieldset = { querySelector: () => ({ focus }) }
+  tree.props.onFocus({ target: fieldset, currentTarget: fieldset })
+  expect(focus).toHaveBeenCalledOnce()
+})
+
+it('keeps import actions and feedback with their method without a settings picker', async () => {
+  const { ImportSettings } = await import('../src/renderer/src/components/GranolaImport')
+  let status: import('../src/shared/granola').GranolaStatus = { source: null, connected: false, hasKey: false, phase: 'idle', recent: [], notice: null, retryAt: null, cancelled: false, available: null, result: null, error: null }
+  let push!: () => void
+  const connect = vi.fn(async () => {}), importConnected = vi.fn(async () => {}), list = vi.fn(async () => {}), importApi = vi.fn(async () => {})
+  vi.stubGlobal('window', { yogurt: { granola: { status: async () => status, onChange: (fn: () => void) => { push = fn; return () => {} }, connect, importConnected, list, importApi } } })
+  const component = find(ImportSettings(), 'GranolaMethods'), draw = renderer(() => (component.type as Function)(component.props))
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  const submit = async (method: string) => { find(draw(), `granola-${method}`).props.onSubmit({ preventDefault() {} }); await Promise.resolve(); await Promise.resolve() }
+  expect(() => find(draw(), 'GranolaMethodPicker')).toThrow('Missing')
+  await submit('connect'); expect(connect).toHaveBeenCalledWith(true)
+  status = { ...status, connected: true }; push(); await Promise.resolve()
+  await submit('connect'); expect(importConnected).toHaveBeenCalledOnce()
+  find(draw(), 'granola-csv').props.onDrop({ preventDefault() {}, dataTransfer: { files: [{ name: 'bad.txt', size: 5 }] } })
+  expect(find(find(draw(), 'granola-csv'), 'GranolaFeedback').props.error).toBe('Choose a CSV file under 128 MB.')
+  expect(() => find(find(draw(), 'granola-connect'), 'GranolaFeedback')).toThrow('Missing')
+  find(draw(), 'granola-key-input').props.onChange({ target: { value: '  sample-key  ' } })
+  await submit('key'); expect(list).toHaveBeenCalledWith('sample-key')
+  expect(find(draw(), 'granola-key-input').props.value).toBe('')
+  status = { ...status, source: 'key', hasKey: true, available: 3 }; push(); await Promise.resolve()
+  await submit('key'); expect(importApi).toHaveBeenCalledOnce()
+  status = { ...status, source: 'csv', phase: 'waiting', retryAt: 1800000000000, result: { total: 3, added: 1, skipped: 0, failures: [] } }; push(); await Promise.resolve()
+  expect(find(find(draw(), 'granola-csv'), 'GranolaFeedback').props.status).toBe(status)
+  expect(() => find(find(draw(), 'granola-connect'), 'GranolaFeedback')).toThrow('Missing')
 })
