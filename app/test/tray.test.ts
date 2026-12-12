@@ -542,6 +542,7 @@ it('keeps the recording warning available when the pill is hidden, through pause
 })
 
 it.each(['darwin', 'win32', 'linux'])('%s hides names in the title or tooltip while keeping them in the idle, recording and paused menus', async os => {
+  vi.setSystemTime(new Date(2026, 11, 11, 12))
   const d = actions(), at = Date.now()
   d.events.mockResolvedValue([{ id: 'review', title: 'Budget review', start: at + 30 * 60_000, end: at + 3_600_000, url: null, attendees: [{ name: 'Guest', email: null }] }])
   let hidden = true
