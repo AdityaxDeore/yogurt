@@ -3,7 +3,7 @@ import { type Dictation, type DictationSettings as Settings } from '../../../sha
 import { t } from '../../../shared/i18n'
 import { ShortcutSetting } from './ShortcutSetting'
 import { Check, Copy, Trash2 } from './Icons'
-import { DictionaryLink } from './SettingsKit'
+import { DictionaryLink, SettingsDetailLink } from './SettingsKit'
 import { SpokenSetting } from './SpokenSetting'
 import { SettingsToggle } from './SettingsToggle'
 import { TurnOn } from './TurnOn'
@@ -20,14 +20,14 @@ function when(at: number): string {
 }
 
 /** Settings → Dictation: the switch, the shortcut, Mac's permission to paste, and the dictations so far */
-export function DictationSettings() {
+export function DictationSettings({ page = 'main' }: { page?: 'main' | 'options' | 'history' } = {}) {
   const [s, setS] = useState<Settings>()
-  const [items, setItems] = useState<Dictation[]>([])
+  const [items, setItems] = useState<Dictation[] | null>()
   const [copyError, setCopyError] = useState<string>()
   const [copied, setCopied] = useState<string>()
   /** Mac: call audio access, which muting other apps needs */
   const [callAudio, setCallAudio] = useState<Access>()
-  const refresh = useCallback(() => { void window.yogurt.dictation.history().then(setItems) }, [])
+  const refresh = useCallback(() => { void window.yogurt.dictation.history().then(setItems, () => setItems(null)) }, [])
   const changeShortcut = useCallback((shortcut: string) => window.yogurt.dictation.set({ shortcut }).then(next => { setS(next); return next }), [])
   const refreshSettings = useCallback(() => {
     void window.yogurt.dictation.settings().then(setS)
@@ -45,10 +45,12 @@ export function DictationSettings() {
 
   if (!s) return null
   if (!s.available) return <div className="settings-group"><div className="settings-row"><p className="settings-description" data-testid="dictation-unavailable">{t('Dictation is not available on Linux.')}</p></div></div>
+  const history = items ?? []
 
   const copy = (d: Dictation) => { void window.yogurt.dictation.copy(d.id).then((ok) => { setCopyError(ok ? undefined : d.id); if (!ok) return; setCopied(d.id); setTimeout(() => setCopied((c) => (c === d.id ? undefined : c)), 1500) }) }
   return <>
-    <div className="settings-group" data-testid="dictation-settings">
+    {page !== 'history' && <div className="settings-group" data-testid="dictation-settings">
+      {page === 'main' && <>
       <div className="settings-row">
         <div className="settings-row-copy">
           <p className="settings-label">{t('Type with your voice')}</p>
@@ -60,30 +62,11 @@ export function DictationSettings() {
         </SettingsToggle>
       </div>
       <ShortcutSetting kind="dictation" s={s} onChange={changeShortcut} onRefresh={refreshSettings} />
-      <div className="settings-row">
-        <div className="settings-row-copy"><p className="settings-label" id="dictation-sounds-label">{t('Play sounds')}</p></div>
-        <SettingsToggle data-testid="dictation-sounds" disabled={!s.on} role="switch" aria-checked={s.playSounds} aria-labelledby="dictation-sounds-label" className="settings-toggle"
-          onClick={() => window.yogurt.dictation.set({ playSounds: !s.playSounds }).then(setS)}>
-          <span className="settings-toggle-knob" />
-        </SettingsToggle>
-      </div>
-      {mac() && <div className="settings-row">
-        <div className="settings-row-copy">
-          <p className="settings-label" id="dictation-mute-label">{t('Mute other audio while dictating')}</p>
-          <p className="settings-description" id="dictation-mute-description">{!callAudio || callAudio === 'granted'
-            ? t("Other apps stay silent until you stop, so a call can't distract you or get into your words.")
-            : t('Yogurt needs call audio access to mute other apps. Nothing is recorded.')}</p>
-          {/* Yogurt's words first; the Mac's prompt (or System Settings) only from this button, never from a dictation */}
-          {s.on && callAudio && callAudio !== 'granted' && <TurnOn kind="systemAudio" status={callAudio} label={t('Turn on call audio')}
-            className="text-action" testId="dictation-allow-mute" descriptionId="dictation-mute-description"
-            onOn={() => { setCallAudio('granted'); void window.yogurt.dictation.set({ muteOthers: true }).then(setS) }} />}
-        </div>
-        <SettingsToggle data-testid="dictation-mute" disabled={!s.on || callAudio !== 'granted'} role="switch" aria-checked={s.muteOthers && callAudio === 'granted'}
-          aria-labelledby="dictation-mute-label" aria-describedby="dictation-mute-description" className="settings-toggle"
-          onClick={() => window.yogurt.dictation.set({ muteOthers: !s.muteOthers }).then(setS)}>
-          <span className="settings-toggle-knob" />
-        </SettingsToggle>
-      </div>}
+      <SettingsDetailLink section="dictation" detail="dictation-history" label={t('Recent dictations')} description={t('Copy or remove your recent dictations.')} value={items === null ? t('Unavailable') : items && t('{count} dictations', { count: items.length })} />
+      <DictionaryLink section="dictation" />
+      <SettingsDetailLink section="dictation" detail="dictation-options" label={t('Dictation options')} description={t('Choose sounds, pasting and spoken language.')} value={s.pasteAutomatically ? t('Paste automatically') : t('Copy')} />
+      </>}
+      {page === 'options' && <>
       <div className="settings-row">
         <div className="settings-row-copy">
           <p className="settings-label" id="dictation-paste-label">{t('Paste automatically')}</p>
@@ -113,17 +96,44 @@ export function DictationSettings() {
       </div>
       {/* shared with meetings, so they stay shown, but greyed out like the rest while dictation is off */}
       <SpokenSetting icon={false} disabled={!s.on} description={t('The same language is used for meeting transcripts.')} />
-      <DictionaryLink section="dictation" />
-    </div>
+      <div className="settings-row">
+        <div className="settings-row-copy"><p className="settings-label" id="dictation-sounds-label">{t('Play sounds')}</p></div>
+        <SettingsToggle data-testid="dictation-sounds" disabled={!s.on} role="switch" aria-checked={s.playSounds} aria-labelledby="dictation-sounds-label" className="settings-toggle"
+          onClick={() => window.yogurt.dictation.set({ playSounds: !s.playSounds }).then(setS)}>
+          <span className="settings-toggle-knob" />
+        </SettingsToggle>
+      </div>
+      {mac() && <div className="settings-row">
+        <div className="settings-row-copy">
+          <p className="settings-label" id="dictation-mute-label">{t('Mute other audio while dictating')}</p>
+          <p className="settings-description" id="dictation-mute-description">{!callAudio || callAudio === 'granted'
+            ? t("Other apps stay silent until you stop, so a call can't distract you or get into your words.")
+            : t('Yogurt needs call audio access to mute other apps. Nothing is recorded.')}</p>
+          {/* Yogurt's words first; the Mac's prompt (or System Settings) only from this button, never from a dictation */}
+          {s.on && callAudio && callAudio !== 'granted' && <TurnOn kind="systemAudio" status={callAudio} label={t('Turn on call audio')}
+            className="text-action" testId="dictation-allow-mute" descriptionId="dictation-mute-description"
+            onOn={() => { setCallAudio('granted'); void window.yogurt.dictation.set({ muteOthers: true }).then(setS) }} />}
+        </div>
+        <SettingsToggle data-testid="dictation-mute" disabled={!s.on || callAudio !== 'granted'} role="switch" aria-checked={s.muteOthers && callAudio === 'granted'}
+          aria-labelledby="dictation-mute-label" aria-describedby="dictation-mute-description" className="settings-toggle"
+          onClick={() => window.yogurt.dictation.set({ muteOthers: !s.muteOthers }).then(setS)}>
+          <span className="settings-toggle-knob" />
+        </SettingsToggle>
+      </div>}
+      </>}
+    </div>}
 
+    {page === 'history' && <>
     <div className="dictation-history-head">
-      <h2 id="dictation-history-heading" className="settings-section-heading">{t('Recent dictations')}</h2>
-      {items.length > 0 && <button className="ghost-btn dictation-clear" data-testid="dictation-clear" onClick={() => { void window.yogurt.dictation.clear().then(setItems) }}>{t('Clear all')}</button>}
+      <h2 id="dictation-history-heading" className="sr-only">{t('Recent dictations')}</h2>
+      {history.length > 0 && <button className="ghost-btn dictation-clear" data-testid="dictation-clear" onClick={() => { void window.yogurt.dictation.clear().then(setItems) }}>{t('Clear all')}</button>}
     </div>
     <ul className="settings-group dictation-history" aria-labelledby="dictation-history-heading" data-testid="dictation-history">
-      {items.length === 0
+      {items === undefined ? <li className="settings-row"><p role="status" className="settings-description">{t('Loading…')}</p></li>
+        : items === null ? <li className="settings-row"><p role="alert" className="settings-description settings-row-copy">{t('Unavailable')}</p><button className="text-action" onClick={refresh}>{t('Try again')}</button></li>
+        : history.length === 0
         ? <li className="settings-row"><p className="settings-description">{t('What you dictate shows up here, so you can copy it again.')}</p></li>
-        : items.map((d) => <li className="settings-row settings-row-inline" key={d.id} data-testid="dictation-item">
+        : history.map((d) => <li className="settings-row settings-row-inline" key={d.id} data-testid="dictation-item">
           <div className="settings-row-copy">
             <p className="dictation-text">{d.text}</p>
             {copyError === d.id && <p role="alert" className="settings-description">{t('Couldn’t copy.')}</p>}
@@ -135,5 +145,6 @@ export function DictationSettings() {
           </div>
         </li>)}
     </ul>
+    </>}
   </>
 }

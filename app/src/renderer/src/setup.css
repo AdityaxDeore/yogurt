@@ -660,3 +660,5 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 }
 .settings-screen .settings-disclosure::before { inset-inline:12px; }
 .settings-screen :is(.settings-calendars,.settings-calendar-disclosure) { margin-inline:-12px;padding-inline:12px; }
+.settings-screen .shortcuts-search { margin:28px 0 12px; }
+.settings-screen .shortcuts-list { flex:none;overflow:visible;padding:0; }

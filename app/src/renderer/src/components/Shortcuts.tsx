@@ -13,7 +13,7 @@ export const appShortcuts = () => [
 
 const pc = (rows: readonly (readonly [string, string])[]) => rows.map(([label, mac]) => [label, keys(mac)] as const)
 
-export function Shortcuts({ onClose }: { onClose(): void }) {
+export function Shortcuts(props: { inline: true } | { inline?: false; onClose(): void }) {
   const [query, setQuery] = useState('')
   const groups = [
     [t('General'), appShortcuts()],
@@ -26,14 +26,17 @@ export function Shortcuts({ onClose }: { onClose(): void }) {
   ] as const
   const words = query.trim().toLocaleLowerCase().split(/\s+/)
   const matching = groups.map(([group, rows]) => ({ group, rows: rows.filter(([label]) => words.every(word => `${group} ${label}`.toLocaleLowerCase().includes(word))) }))
-  return <Modal testId="shortcuts-dialog" title={t('Keyboard shortcuts')} onCancel={onClose}>
-    <ModalClose className="ghost-btn workspace-icon shortcuts-close" aria-label={t('Close')}><X size={17} aria-hidden="true" /></ModalClose>
-    <label className="shortcuts-search"><Search size={16} aria-hidden="true" /><input data-dialog-focus value={query} onChange={e => setQuery(e.target.value)} placeholder={t('Search')} aria-label={t('Search')} /></label>
+  const content = <>
+    <label className="shortcuts-search"><Search size={16} aria-hidden="true" /><input data-dialog-focus={props.inline ? undefined : true} value={query} onChange={e => setQuery(e.target.value)} placeholder={t('Search')} aria-label={t('Search')} /></label>
     <div className="shortcuts-list">
       {matching.map(({ group, rows }) => rows.length > 0 && <section key={group}><h3>{group}</h3><dl>{rows.map(([label, keys]) =>
         <div data-testid="shortcut-row" key={label}><dt>{label}</dt><dd><kbd>{keys}</kbd></dd></div>)}
       </dl></section>)}
       {!matching.some(g => g.rows.length) && <p className="shortcuts-empty">{t('Nothing found for “{query}”.', { query })}</p>}
     </div>
+  </>
+  return props.inline ? content : <Modal testId="shortcuts-dialog" title={t('Keyboard shortcuts')} onCancel={props.onClose}>
+    <ModalClose className="ghost-btn workspace-icon shortcuts-close" aria-label={t('Close')}><X size={17} aria-hidden="true" /></ModalClose>
+    {content}
   </Modal>
 }

@@ -26,7 +26,7 @@ function CalendarDisclosure({ id, open, children }: { id: string; open: boolean;
 
 let expanded = false
 
-export function CalendarSettings({ connect = false, access, onAccessChanged }: { connect?: boolean; access?: Access; onAccessChanged?(): void } = {}) {
+export function CalendarSettings({ connect = false, access, onAccessChanged, heading = true }: { heading?: boolean; connect?: boolean; access?: Access; onAccessChanged?(): void } = {}) {
   // Windows and Linux: calendars are pasted calendar links, connected and removed here (and in the first run)
   const link = !!globalThis.window?.yogurt?.capabilities?.calendarLink
   const [view, setView] = useState<Awaited<ReturnType<typeof window.yogurt.calendar.list>>>()
@@ -93,7 +93,7 @@ export function CalendarSettings({ connect = false, access, onAccessChanged }: {
     : `${selected[0].name} ${moreItems(selected.length - 1)}`
   const readFailed = view?.status === 'error' || sys === 'error'
   return <section data-testid="calendar-settings">
-    <h2 className="settings-section-heading">{t('Calendars')}</h2>
+    {heading && <h2 className="settings-section-heading">{t('Calendars')}</h2>}
     <div className="settings-group settings-calendars">
       {!link && <LoadingContent pending={!access}><ul><PermissionRow kind="calendar" status={access} onAsk={() => {
         void window.yogurt.permissions.request('calendar').then(() => { reload(); onAccessChanged?.() })

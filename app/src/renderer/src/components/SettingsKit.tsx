@@ -57,12 +57,12 @@ export function SettingsSelect({ value, items, onValueChange, display, triggerRe
   </DirectionProvider>
 }
 
-export function SettingsDetailLink({ section, detail, label, description, value }: { section: SettingsSection; detail: SettingsDetail; label: string; description: string; value: string | undefined }) {
+export function SettingsDetailLink({ section, detail, label, description, value }: { section: SettingsSection; detail: SettingsDetail; label: string; description: string; value: string | null | undefined }) {
   const id = `settings-${section}-${detail}`
-  const current = value ?? t('Loading…')
-  return <SettingsDisclosure className="settings-detail-link" aria-label={label} aria-describedby={`${id}-description ${id}-value`} data-settings-open={detail} data-testid={`settings-open-${detail}`} onClick={() => window.yogurt.nav.go(settingsDetailRoute(section, detail))}>
+  const current = value === null ? null : value ?? t('Loading…')
+  return <SettingsDisclosure className="settings-detail-link" aria-label={label} aria-describedby={`${id}-description${current === null ? '' : ` ${id}-value`}`} data-settings-open={detail} data-testid={`settings-open-${detail}`} onClick={() => window.yogurt.nav.go(settingsDetailRoute(section, detail))}>
     <span className="settings-row-copy"><span className="settings-label block truncate" title={label}>{label}</span><span id={`${id}-description`} className="settings-description block">{description}</span></span>
-    <span id={`${id}-value`} className="settings-detail-value" title={current}><bdi>{current}</bdi></span>
+    {current !== null && <span id={`${id}-value`} className="settings-detail-value" title={current}><bdi>{current}</bdi></span>}
   </SettingsDisclosure>
 }
 

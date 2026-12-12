@@ -134,7 +134,7 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh }: {
   const descriptions = {
     normal: dictation ? t('Hold to talk, or tap to start and stop.') : kind === 'recording' ? t('A keyboard shortcut that works in any app.') : kind === 'open' ? t('Opens Yogurt’s window from any app.') : t('Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.'),
     taken: t('This shortcut is already in use. Pick a different one.'),
-    modifier: t('Include modifier keys.'),
+    modifier: mac() ? t('Add one more modifier, like ⇧ or ⌥.') : t('Add one more modifier, like Shift or Alt.'),
     key: t('That key can’t be used. Try another shortcut.'),
     save: t("Couldn't save your changes"),
   }

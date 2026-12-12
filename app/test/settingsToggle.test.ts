@@ -46,8 +46,8 @@ function elements(node: ReactNode): ReactElement<Record<string, any>>[] {
   return [node, ...elements(node.props.children)]
 }
 
-function dictationSettingsHost(cells: unknown[] = []) {
-  const render = host(DictationSettings, cells), pickerCells: unknown[] = []
+function dictationSettingsHost(cells: unknown[] = [], page: 'main' | 'options' | 'history' = 'main') {
+  const render = host(() => DictationSettings({ page }), cells), pickerCells: unknown[] = []
   return () => {
     const tree = render()
     const picker = elements(tree).find(e => e.type === ShortcutSetting)
@@ -65,7 +65,7 @@ afterEach(() => { hooks.effects = undefined; vi.unstubAllGlobals(); vi.clearAllM
 it('clicking one setting leaves sibling toggles enabled and preserves their saved state', async () => {
   const saved = deferred(), write = vi.fn(() => saved.promise)
   vi.stubGlobal('window', { yogurt: { os: 'darwin', capabilities: {}, settings: { setOpenAtLogin: write } } })
-  const settings = host(() => Settings({}), [{}, 'notDetermined', { openAtLogin: false, showInMenuBar: true, recordingIndicator: 'pill' }])
+  const settings = host(() => Settings({ focus: 'general/app-behavior' }), [{}, 'notDetermined', { openAtLogin: false, showInMenuBar: true, recordingIndicator: 'pill' }])
   const find = (id: string) => elements(settings()).find(e => e.props['data-testid'] === id)!
   const login = host(() => SettingsToggle(find('login-toggle').props as any))
   const indicator = () => find('recording-indicator')
@@ -92,7 +92,7 @@ it.each([false, true])('AI app toggles save independently without overwriting si
     set: vi.fn(async () => { await read.promise; return { ...initial, enabled: false } }),
     setChanges: vi.fn(async () => { await changes.promise; return { ...initial, changes: true } }),
   } } })
-  const settings = host(() => Settings({ focus: 'connections' }), [{}, 'notDetermined', {}])
+  const settings = host(() => Settings({ focus: 'connections/ai-apps' }), [{}, 'notDetermined', {}])
   const component = elements(settings()).find(e => typeof e.type === 'function' && e.type.name === 'AiApps')!
   const appState = [initial]
   const apps = host(() => (component.type as Function)(component.props), appState)
@@ -117,7 +117,7 @@ it('the Dictation sound switch uses its visible label and saves only the sound p
   const initial = { on: true, playSounds: true, available: true, shortcut: 'F8', canPaste: true }
   const set = vi.fn(async (patch: { playSounds: boolean }) => ({ ...initial, ...patch }))
   vi.stubGlobal('window', { yogurt: { platform: 'darwin', dictation: { set } } })
-  const settings = dictationSettingsHost([initial, []])
+  const settings = dictationSettingsHost([initial, []], 'options')
   const find = () => elements(settings()).find(e => e.props['data-testid'] === 'dictation-sounds')!
   const toggle = host(() => SettingsToggle(find().props as any))
   expect(find().type).toBe(SettingsToggle)
@@ -132,7 +132,7 @@ it('the Dictation sound switch uses its visible label and saves only the sound p
 
 it('explains the missing permission in the automatic paste row', () => {
   vi.stubGlobal('window', { yogurt: { platform: 'darwin' } })
-  const settings = dictationSettingsHost([{ on: true, available: true, canPaste: false, playSounds: true, shortcut: 'F8' }, []])
+  const settings = dictationSettingsHost([{ on: true, available: true, canPaste: false, playSounds: true, shortcut: 'F8' }, []], 'options')
   const description = elements(settings()).find(e => e.props.id === 'dictation-paste-description')
   expect(description?.props.children).toBe('Allow Accessibility to paste into other apps.')
   expect(elements(settings()).find(e => e.props['data-testid'] === 'dictation-allow-paste')?.props.disabled).toBe(false)
@@ -188,7 +188,7 @@ it.each(['darwin', 'win32'].flatMap(platform => (['dictation', 'mic', 'recording
   ui.open()
   ui.press(); ui.release()
   expect(ui.onChange).not.toHaveBeenCalled()
-  expect(ui.cue()).toBe('Include modifier keys.')
+  expect(ui.cue()).toBe(platform === 'darwin' ? 'Add one more modifier, like ⇧ or ⌥.' : 'Add one more modifier, like Shift or Alt.')
   ui.press({ metaKey: platform === 'darwin', ctrlKey: platform === 'win32', shiftKey: true })
   ui.release()
   expect(ui.onChange).not.toHaveBeenCalled()
@@ -246,7 +246,7 @@ it('Enter confirms a released chord but never a lone modifier', async () => {
   ui.release({ key: 'Meta', code: 'MetaLeft' })
   await ui.save()
   expect(ui.onChange).not.toHaveBeenCalled()
-  expect(ui.cue()).toBe('Include modifier keys.')
+  expect(ui.cue()).toBe('Add one more modifier, like ⇧ or ⌥.')
   ui.press({ metaKey: true, shiftKey: true }); ui.release()
   await ui.save()
   expect(ui.onChange).toHaveBeenCalledExactlyOnceWith('CommandOrControl+Shift+M')
@@ -326,7 +326,7 @@ it.each(['recording', 'open'] as const)('refuses common and reserved keys for %s
   const ui = shortcutHost(kind)
   ui.open()
   ui.press({ key: 'c', code: 'KeyC', metaKey: true })
-  expect(ui.cue()).toBe('Include modifier keys.')
+  expect(ui.cue()).toBe('Add one more modifier, like ⇧ or ⌥.')
   ui.release({ code: 'KeyC' })
   ui.press({ key: '4', code: 'Digit4', metaKey: true, shiftKey: true })
   expect(ui.cue()).toBe('That key can’t be used. Try another shortcut.')
@@ -335,6 +335,20 @@ it.each(['recording', 'open'] as const)('refuses common and reserved keys for %s
   await ui.save()
   expect(ui.cue()).toBe('That key can’t be used. Try another shortcut.')
   expect(ui.onChange).not.toHaveBeenCalled()
+})
+
+it.each(['darwin', 'win32', 'linux'])('explains how to add another modifier on %s without saving the invalid chord', async platform => {
+  const ui = shortcutHost('recording', platform, '')
+  ui.open()
+  ui.press({ key: 'c', code: 'KeyC', metaKey: platform === 'darwin', ctrlKey: platform !== 'darwin' })
+  ui.release({ key: 'c', code: 'KeyC' })
+  await ui.save()
+  expect(ui.cue()).toBe(platform === 'darwin' ? 'Add one more modifier, like ⇧ or ⌥.' : 'Add one more modifier, like Shift or Alt.')
+  expect(ui.onChange).not.toHaveBeenCalled()
+  expect(ui.isRecording()).toBe(true)
+  ui.press({ metaKey: platform === 'darwin', ctrlKey: platform !== 'darwin', shiftKey: true })
+  ui.release(); await ui.save()
+  expect(ui.onChange).toHaveBeenCalledExactlyOnceWith('CommandOrControl+Shift+M')
 })
 
 it('keeps a rejected shortcut in the popover, announces the error and lets the person try another', async () => {
@@ -387,7 +401,8 @@ it('keeps Dictation history available when its shortcut is disabled', () => {
   vi.stubGlobal('window', { yogurt: { platform: 'darwin' } })
   const nodes = elements(dictationSettingsHost([{ on: false, available: true, shortcut: DEFAULT_SHORTCUT }, []])())
   expect(nodes.find(e => e.props['data-testid'] === 'dictation-shortcut')?.props.disabled).toBe(true)
-  expect(nodes.some(e => e.props['data-testid'] === 'dictation-history')).toBe(true)
+  expect(nodes.some(e => e.props.detail === 'dictation-history')).toBe(true)
+  expect(elements(dictationSettingsHost([{ on: false, available: true }, []], 'history')()).some(e => e.props['data-testid'] === 'dictation-history')).toBe(true)
   expect(nodes.some(e => e.type === DictionaryLink)).toBe(true)
 })
 
@@ -431,7 +446,7 @@ it('the Recent Copy button requests the complete saved dictation by ID even with
   const item = { id: 'long-fixture', text: 'A fictional paragraph.\n'.repeat(260), ms: 120000, at: 1 }
   const copy = vi.fn().mockResolvedValue(true)
   vi.stubGlobal('window', { yogurt: { platform: 'darwin', dictation: { copy } } })
-  const settings = dictationSettingsHost([{ on: false, available: true, canPaste: false, shortcut: '' }, [item]])
+  const settings = dictationSettingsHost([{ on: false, available: true, canPaste: false, shortcut: '' }, [item]], 'history')
   expect(item.text.length).toBeGreaterThan(5_000)
   const button = () => elements(settings()).find(e => e.props['aria-label'] === 'Copy')!
   const originalIcon = button().props.children.type
@@ -450,7 +465,7 @@ it.each(['darwin', 'win32'])('saves the two paste toggles independently on %s', 
   let saved = { on: true, shortcut: DEFAULT_SHORTCUT, pasteAutomatically: true, restoreClipboard: false, available: true, canPaste: true }
   const set = vi.fn(async patch => (saved = { ...saved, ...patch }))
   vi.stubGlobal('window', { yogurt: { platform, dictation: { set } } })
-  const render = dictationSettingsHost([saved, []])
+  const render = dictationSettingsHost([saved, []], 'options')
   const nodes = () => elements(render())
   const ui = { nodes, set, find: (id: string) => nodes().find(e => e.props['data-testid'] === id)! }
   for (const [id, label, patch, checked] of [
@@ -475,11 +490,11 @@ it.each([
 ] as const)('disables restore with dictation=%s, auto paste=%s, permission=%s', (on, pasteAutomatically, canPaste) => {
   const initial = { on, pasteAutomatically, canPaste, restoreClipboard: true, available: true, shortcut: 'F8' }
   vi.stubGlobal('window', { yogurt: { platform: 'darwin' } })
-  const render = dictationSettingsHost([initial, []])
+  const render = dictationSettingsHost([initial, []], 'options')
   const nodes = elements(render())
   expect(nodes.find(e => e.props['data-testid'] === 'dictation-restore-clipboard')?.props).toMatchObject({ disabled: true, 'aria-checked': true })
   expect(nodes.find(e => e.props['data-testid'] === 'dictation-auto-paste')?.props.disabled).toBe(!on)
-  expect(nodes.find(e => e.props['data-testid'] === 'dictation-history')).toBeDefined()
+  expect(elements(dictationSettingsHost([initial, []], 'history')()).find(e => e.props['data-testid'] === 'dictation-history')).toBeDefined()
 })
 
 it('requests Accessibility only through the existing explicit Allow action, then refreshes the row', async () => {
@@ -487,7 +502,7 @@ it('requests Accessibility only through the existing explicit Allow action, then
   const pasteExplanation = vi.fn(async () => initial), allowPaste = vi.fn(async () => true)
   const settings = vi.fn(async () => ({ ...initial, canPaste: true }))
   vi.stubGlobal('window', { yogurt: { platform: 'darwin', dictation: { pasteExplanation, allowPaste, settings } } })
-  const render = dictationSettingsHost([initial, []])
+  const render = dictationSettingsHost([initial, []], 'options')
   const find = (id: string) => elements(render()).find(e => e.props['data-testid'] === id)
   expect(allowPaste).not.toHaveBeenCalled()
   await find('dictation-allow-paste')!.props.onClick()
@@ -512,7 +527,7 @@ it.each(['dictation', 'mic', 'recording'] as const)('uses the same taken-key mes
 it.each(['darwin', 'win32', 'linux'])('offers hiding Yogurt from screen sharing in General, off by default, except on Linux (%s)', async platform => {
   const write = vi.fn(async () => {})
   vi.stubGlobal('window', { yogurt: { os: platform, platform, capabilities: {}, settings: { setHideWhenSharing: write } } })
-  const settings = host(() => Settings({}), [{}, 'notDetermined', { showInMenuBar: true, recordingIndicator: 'pill', hideWhenSharing: false }])
+  const settings = host(() => Settings({ focus: 'general/app-behavior' }), [{}, 'notDetermined', { showInMenuBar: true, recordingIndicator: 'pill', hideWhenSharing: false }])
   const find = () => elements(settings()).find(e => e.props['data-testid'] === 'hide-when-sharing-toggle')
   if (platform === 'linux') { expect(find()).toBeUndefined(); return }
   const toggle = host(() => SettingsToggle(find()!.props as any))
@@ -530,9 +545,9 @@ it('offers muting other apps on a Mac only, on only with call audio, which only 
   const initial = { on: true, playSounds: true, available: true, shortcut: 'F8', canPaste: true, muteOthers: true }
   const set = vi.fn(async (patch: object) => ({ ...initial, ...patch }))
   vi.stubGlobal('window', { yogurt: { platform: 'win32', dictation: { set } } })
-  expect(elements(dictationSettingsHost([initial, []])()).some(e => e.props['data-testid'] === 'dictation-mute')).toBe(false)
+  expect(elements(dictationSettingsHost([initial, []], 'options')()).some(e => e.props['data-testid'] === 'dictation-mute')).toBe(false)
   vi.stubGlobal('window', { yogurt: { platform: 'darwin', dictation: { set } } })
-  const settings = dictationSettingsHost([initial, [], undefined, undefined, 'denied'])
+  const settings = dictationSettingsHost([initial, [], undefined, undefined, 'denied'], 'options')
   const find = (id: string) => elements(settings()).find(e => e.props['data-testid'] === id || e.props.id === id)
   // without call audio it stays off and says why; Yogurt's words come first, the Mac's prompt only from the button
   expect(find('dictation-mute')!.props).toMatchObject({ disabled: true, 'aria-checked': false })
@@ -555,7 +570,7 @@ it('offers Neither on a Mac and says how to get back to Yogurt and quit only whe
   const write = vi.fn(async () => {}), get = vi.fn(async () => ({ showInMenuBar: false, recordingIndicator: 'pill', appVisibility: 'none' }))
   vi.stubGlobal('window', { yogurt: { os: 'darwin', platform: 'darwin', capabilities: {}, settings: { setAppVisibility: write, get } } })
   const cells: unknown[] = [{}, 'notDetermined', { showInMenuBar: true, recordingIndicator: 'pill', appVisibility: 'both' }]
-  const settings = host(() => Settings({}), cells)
+  const settings = host(() => Settings({ focus: 'general/app-behavior' }), cells)
   const select = () => elements(settings()).find(e => e.props['data-testid'] === 'settings-visibility')!
   const description = () => elements(settings()).find(e => e.props['data-testid'] === 'settings-visibility-description')
   expect(select().props.items.map((o: { value: string; label: string }) => [o.value, o.label])).toEqual([
@@ -568,7 +583,7 @@ it('offers Neither on a Mac and says how to get back to Yogurt and quit only whe
   expect(write).toHaveBeenCalledExactlyOnceWith('none')
   expect(select().props.value).toBe('none')
   expect(select().props['aria-describedby']).toBe(description()!.props.id)
-  expect(description()!.props.children).toBe('To bring Yogurt back, open it from Spotlight or Applications, or use the Open Yogurt shortcut in Recording & notes. To quit, press ⌘Q in its window.')
+  expect(description()!.props.children).toBe('To bring Yogurt back, open it from Spotlight or Applications, or use the Open Yogurt shortcut in Keyboard shortcuts. To quit, press ⌘Q in its window.')
 })
 
 it('shows a custom shortcut after the recommendations and normalizes equivalent defaults', async () => {

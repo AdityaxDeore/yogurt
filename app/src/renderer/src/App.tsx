@@ -260,7 +260,7 @@ export function App() {
     {mac && <MacLaunch active={launching} />}
     <div data-testid="app-shell" inert={launching || undefined} className={starting ? 'app-shell flex h-full flex-col bg-bg' : `app-shell h-full text-ink ${ready ? 'bg-transparent' : 'bg-bg'}`}>
       {page}
-      {inWorkspace && settingsFocus !== undefined && <SettingsModal focus={settingsFocus} revision={settingsRevision} go={go} shortcuts={openShortcuts} onClose={() => setSettingsFocus(undefined)} />}
+      {inWorkspace && settingsFocus !== undefined && <SettingsModal focus={settingsFocus} revision={settingsRevision} go={go} onClose={() => setSettingsFocus(undefined)} />}
       {inWorkspace && searching && <Search onSearchAll={searchAll} recent={searchRecents} inSettings={settings} folder={folder} folders={folders} onOpen={open} onNavigate={go} onShortcuts={openShortcuts} onSettingsChange={() => setSettingsRevision((v) => v + 1)} onClose={() => setSearching(undefined)} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={settings ? undefined : toggleSidebar} />}
       {inWorkspace && shortcuts && <Shortcuts onClose={() => setShortcuts(false)} />}
       {inWorkspace && <TrashToast go={go} route={route} />}
