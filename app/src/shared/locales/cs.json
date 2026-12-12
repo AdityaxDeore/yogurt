@@ -1253,5 +1253,7 @@
   "No reply": "Bez odpovědi",
   "Delegated": "Delegováno",
   "Join without recording": "Připojit bez nahrávání",
-  "Open in Calendar": "Otevřít v kalendáři"
+  "Open in Calendar": "Otevřít v kalendáři",
+  "Link a calendar event": "Propojit událost kalendáře",
+  "Created {date}": "Vytvořeno {date}"
 }

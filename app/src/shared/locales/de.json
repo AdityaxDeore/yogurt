@@ -1200,5 +1200,7 @@
   "No reply": "Keine Antwort",
   "Delegated": "Delegiert",
   "Join without recording": "Ohne Aufnahme beitreten",
-  "Open in Calendar": "Im Kalender öffnen"
+  "Open in Calendar": "Im Kalender öffnen",
+  "Link a calendar event": "Kalendertermin verknüpfen",
+  "Created {date}": "Erstellt am {date}"
 }

@@ -1125,5 +1125,7 @@
   "No reply": "Belum menjawab",
   "Delegated": "Didelegasikan",
   "Join without recording": "Gabung tanpa merekam",
-  "Open in Calendar": "Buka di Kalender"
+  "Open in Calendar": "Buka di Kalender",
+  "Link a calendar event": "Tautkan acara kalender",
+  "Created {date}": "Dibuat {date}"
 }

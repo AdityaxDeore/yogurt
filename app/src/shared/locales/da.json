@@ -1197,5 +1197,7 @@
   "No reply": "Intet svar",
   "Delegated": "Delegeret",
   "Join without recording": "Deltag uden optagelse",
-  "Open in Calendar": "Åbn i Kalender"
+  "Open in Calendar": "Åbn i Kalender",
+  "Link a calendar event": "Tilknyt en kalenderbegivenhed",
+  "Created {date}": "Oprettet {date}"
 }

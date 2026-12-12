@@ -1155,5 +1155,7 @@
   "No reply": "Nincs válasz",
   "Delegated": "Átruházva",
   "Join without recording": "Csatlakozás felvétel nélkül",
-  "Open in Calendar": "Megnyitás a Naptárban"
+  "Open in Calendar": "Megnyitás a Naptárban",
+  "Link a calendar event": "Naptáresemény csatolása",
+  "Created {date}": "Létrehozva {date}"
 }

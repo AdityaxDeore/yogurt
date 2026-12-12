@@ -1272,5 +1272,7 @@
   "No reply": "لم يرد",
   "Delegated": "مفوّض",
   "Join without recording": "انضمام دون تسجيل",
-  "Open in Calendar": "فتح في التقويم"
+  "Open in Calendar": "فتح في التقويم",
+  "Link a calendar event": "ربط حدث في التقويم",
+  "Created {date}": "أُنشئت في {date}"
 }

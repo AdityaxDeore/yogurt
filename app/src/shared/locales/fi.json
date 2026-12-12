@@ -1203,5 +1203,7 @@
   "No reply": "Ei vastausta",
   "Delegated": "Delegoitu",
   "Join without recording": "Liity tallentamatta",
-  "Open in Calendar": "Avaa Kalenterissa"
+  "Open in Calendar": "Avaa Kalenterissa",
+  "Link a calendar event": "Liitä kalenteritapahtuma",
+  "Created {date}": "Luotu {date}"
 }

@@ -13,6 +13,17 @@ const load = (id: string): Record<string, Entry> => JSON.parse(readFileSync(join
 const blanks = (s: string) => [...new Set(s.match(/\{\w+\}/g) ?? [])].sort()
 const forms = (e: Entry) => (typeof e === 'string' ? [e] : Object.values(e))
 
+it.each(['Link a calendar event', 'Created {date}'])('translates note preparation metadata in every locale (%s)', key => {
+  expect(keys).toContain(key)
+  for (const { id } of LOCALES) {
+    const value = load(id)[key]
+    expect(value).toBeTypeOf('string')
+    expect(value).not.toBe('')
+    expect(blanks(value as string)).toEqual(blanks(key))
+    if (id !== 'en') expect(value).not.toBe(key)
+  }
+})
+
 it('translates the My notes prompt in every locale', () => {
   const key = 'Add notes to guide the summary'
   expect(keys).toContain(key)

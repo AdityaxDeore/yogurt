@@ -1176,5 +1176,7 @@
   "No reply": "कोई जवाब नहीं",
   "Delegated": "प्रतिनिधि को सौंपा",
   "Join without recording": "बिना रिकॉर्डिंग जुड़ें",
-  "Open in Calendar": "कैलेंडर में खोलें"
+  "Open in Calendar": "कैलेंडर में खोलें",
+  "Link a calendar event": "कैलेंडर इवेंट लिंक करें",
+  "Created {date}": "{date} को बनाया गया"
 }

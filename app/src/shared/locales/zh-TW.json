@@ -1125,5 +1125,7 @@
   "No reply": "未回覆",
   "Delegated": "已委派",
   "Join without recording": "加入但不錄音",
-  "Open in Calendar": "在行事曆中打開"
+  "Open in Calendar": "在行事曆中打開",
+  "Link a calendar event": "連結行事曆活動",
+  "Created {date}": "建立於 {date}"
 }

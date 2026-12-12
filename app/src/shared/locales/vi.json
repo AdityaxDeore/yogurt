@@ -1125,5 +1125,7 @@
   "No reply": "Chưa trả lời",
   "Delegated": "Đã ủy quyền",
   "Join without recording": "Tham gia không ghi âm",
-  "Open in Calendar": "Mở trong Lịch"
+  "Open in Calendar": "Mở trong Lịch",
+  "Link a calendar event": "Liên kết sự kiện lịch",
+  "Created {date}": "Đã tạo vào {date}"
 }

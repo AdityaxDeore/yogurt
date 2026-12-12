@@ -1179,5 +1179,7 @@
   "No reply": "Walang tugon",
   "Delegated": "Ipinasa",
   "Join without recording": "Sumali nang walang pag-record",
-  "Open in Calendar": "Buksan sa Kalendaryo"
+  "Open in Calendar": "Buksan sa Kalendaryo",
+  "Link a calendar event": "I-link ang event sa kalendaryo",
+  "Created {date}": "Ginawa noong {date}"
 }

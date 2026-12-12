@@ -1200,5 +1200,7 @@
   "No reply": "Inget svar",
   "Delegated": "Delegerat",
   "Join without recording": "Anslut utan inspelning",
-  "Open in Calendar": "Öppna i Kalender"
+  "Open in Calendar": "Öppna i Kalender",
+  "Link a calendar event": "Länka en kalenderhändelse",
+  "Created {date}": "Skapad {date}"
 }

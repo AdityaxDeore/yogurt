@@ -669,5 +669,7 @@
   "Delegated": "Delegated",
   "Join without recording": "Join without recording",
   "Open in Calendar": "Open in Calendar",
-  "Calendars": "Calendars"
+  "Calendars": "Calendars",
+  "Link a calendar event": "Link a calendar event",
+  "Created {date}": "Created {date}"
 }

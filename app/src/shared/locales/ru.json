@@ -1246,5 +1246,7 @@
   "No reply": "Нет ответа",
   "Delegated": "Делегировано",
   "Join without recording": "Присоединиться без записи",
-  "Open in Calendar": "Открыть в Календаре"
+  "Open in Calendar": "Открыть в Календаре",
+  "Link a calendar event": "Связать событие календаря",
+  "Created {date}": "Создана {date}"
 }

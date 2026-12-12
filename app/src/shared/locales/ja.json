@@ -1125,5 +1125,7 @@
   "No reply": "未返信",
   "Delegated": "委任済み",
   "Join without recording": "録音せずに参加",
-  "Open in Calendar": "カレンダーで開く"
+  "Open in Calendar": "カレンダーで開く",
+  "Link a calendar event": "カレンダーの予定をリンク",
+  "Created {date}": "作成日時 {date}"
 }

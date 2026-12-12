@@ -1200,5 +1200,7 @@
   "No reply": "Ikke svart",
   "Delegated": "Delegert",
   "Join without recording": "Bli med uten opptak",
-  "Open in Calendar": "Åpne i Kalender"
+  "Open in Calendar": "Åpne i Kalender",
+  "Link a calendar event": "Koble til en kalenderhendelse",
+  "Created {date}": "Opprettet {date}"
 }

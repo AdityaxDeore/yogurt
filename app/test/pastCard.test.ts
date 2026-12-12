@@ -12,6 +12,14 @@ vi.mock('../src/renderer/src/components/FolderPicker', () => ({
 const meeting: MeetingCard = { id: 'meeting', title: 'Planning', state: 'done', startedAt: 1, endedAt: 60001, attendees: [], folders: [], preview: '', eventId: null, app: null, language: null, titleSource: 'user' }
 const render = (props: Partial<Parameters<typeof PastCard>[0]> = {}) => renderToStaticMarkup(createElement(PastCard, { c: meeting, me: '', onOpen() {}, ...props }))
 
+it('shows an empty prepared note with Personal notes and no recording duration', () => {
+  const html = render({ c: { ...meeting, state: 'prepared', endedAt: null } })
+  expect(html).toContain('data-meeting-id="meeting"')
+  expect(html).toContain('>Planning</strong>')
+  expect(html).toContain('>Personal notes</span>')
+  expect(html).not.toContain('past-note-duration')
+})
+
 it('places the suggestion beside the meeting button without nesting interactive controls', () => {
   const html = render()
   expect(html).toContain('data-testid="row-suggestion"')

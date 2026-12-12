@@ -2,6 +2,7 @@ import { ReadError } from './components/InlineError'
 import { LoadingContent } from './components/LoadingContent'
 import { MeetingListLoading } from './screens/Home'
 import { StartRecording } from './components/StartRecording'
+import { createNote } from './createNote'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { rememberScrollPositions } from './useScrollMemory'
@@ -196,7 +197,8 @@ export function App() {
       if (document.querySelector('[aria-modal="true"]')) return
       if (key === 'KeyN') {
         const button = document.getElementById('folder-new-note')
-        if (button) { e.preventDefault(); if (!e.repeat) button.click() }
+        e.preventDefault(); e.stopPropagation()
+        if (!e.repeat) { if (button) button.click(); else void createNote() }
         return
       }
       if (key === 'BracketLeft') { e.preventDefault(); back() }

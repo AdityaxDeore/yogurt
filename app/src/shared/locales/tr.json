@@ -1155,5 +1155,7 @@
   "No reply": "Yanıt yok",
   "Delegated": "Devredildi",
   "Join without recording": "Kaydetmeden katıl",
-  "Open in Calendar": "Takvimde aç"
+  "Open in Calendar": "Takvimde aç",
+  "Link a calendar event": "Takvim etkinliği bağla",
+  "Created {date}": "Oluşturulma {date}"
 }

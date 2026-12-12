@@ -1212,5 +1212,7 @@
   "No reply": "אין תשובה",
   "Delegated": "הועבר לנציג",
   "Join without recording": "הצטרפות ללא הקלטה",
-  "Open in Calendar": "פתיחה ביומן"
+  "Open in Calendar": "פתיחה ביומן",
+  "Link a calendar event": "קישור אירוע ביומן",
+  "Created {date}": "נוצרה ב־{date}"
 }

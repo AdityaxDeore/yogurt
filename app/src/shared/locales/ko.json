@@ -1125,5 +1125,7 @@
   "No reply": "응답 없음",
   "Delegated": "위임됨",
   "Join without recording": "녹음 없이 참여",
-  "Open in Calendar": "캘린더에서 열기"
+  "Open in Calendar": "캘린더에서 열기",
+  "Link a calendar event": "캘린더 일정 연결",
+  "Created {date}": "{date}에 생성됨"
 }

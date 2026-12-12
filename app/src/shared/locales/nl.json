@@ -1200,5 +1200,7 @@
   "No reply": "Geen antwoord",
   "Delegated": "Gedelegeerd",
   "Join without recording": "Deelnemen zonder opname",
-  "Open in Calendar": "Openen in Agenda"
+  "Open in Calendar": "Openen in Agenda",
+  "Link a calendar event": "Agenda-afspraak koppelen",
+  "Created {date}": "Gemaakt op {date}"
 }

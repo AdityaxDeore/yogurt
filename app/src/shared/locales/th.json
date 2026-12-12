@@ -1125,5 +1125,7 @@
   "No reply": "ยังไม่ตอบ",
   "Delegated": "มอบหมายแล้ว",
   "Join without recording": "เข้าร่วมโดยไม่บันทึก",
-  "Open in Calendar": "เปิดในปฏิทิน"
+  "Open in Calendar": "เปิดในปฏิทิน",
+  "Link a calendar event": "เชื่อมโยงกิจกรรมในปฏิทิน",
+  "Created {date}": "สร้างเมื่อ {date}"
 }

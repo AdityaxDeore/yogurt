@@ -1225,5 +1225,7 @@
   "No reply": "Fără răspuns",
   "Delegated": "Delegat",
   "Join without recording": "Participă fără înregistrare",
-  "Open in Calendar": "Deschide în Calendar"
+  "Open in Calendar": "Deschide în Calendar",
+  "Link a calendar event": "Asociază un eveniment din calendar",
+  "Created {date}": "Creată la {date}"
 }

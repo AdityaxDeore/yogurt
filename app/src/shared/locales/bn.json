@@ -1161,5 +1161,7 @@
   "No reply": "উত্তর নেই",
   "Delegated": "প্রতিনিধিকে দেওয়া",
   "Join without recording": "রেকর্ড না করে যোগ দিন",
-  "Open in Calendar": "ক্যালেন্ডারে খুলুন"
+  "Open in Calendar": "ক্যালেন্ডারে খুলুন",
+  "Link a calendar event": "ক্যালেন্ডারের ইভেন্ট যুক্ত করুন",
+  "Created {date}": "তৈরি হয়েছে {date}"
 }

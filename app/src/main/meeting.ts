@@ -102,7 +102,7 @@ export function bindMeetingApp(id: string, app: string): Meeting | undefined {
 }
 
 /** A hand-written note can start recording later in the same meeting. */
-export function createFolderNote(folderId: string): Meeting {
+export function createFolderNote(folderId?: string): Meeting {
   if (!store) throw new Error('Meetings are not ready yet')
   const m = store.createMeeting({ title: t('Meeting'), startedAt: Date.now(), endedAt: null, eventId: null,
     app: null, attendees: [], state: 'prepared', folderId })

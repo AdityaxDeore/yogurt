@@ -635,7 +635,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     return startNotes({ eventId: typeof eventId === 'string' ? eventId : undefined, folderId })
   })
   ipcMain.handle('meetings:folder-note', (_e, folderId: unknown) => {
-    if (!isId(folderId)) throw new Error('Invalid folder')
+    if (folderId !== undefined && !isId(folderId)) throw new Error('Invalid folder')
     return createFolderNote(folderId).id
   })
   ipcMain.handle('meetings:prepare', async (_e, eventId: unknown, at: unknown): Promise<StartResult> => {
