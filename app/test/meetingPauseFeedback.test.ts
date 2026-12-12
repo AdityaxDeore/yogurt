@@ -114,15 +114,17 @@ it('does not revive a finished recording when a pending pause is refused', async
   confirm(false); await action
   expect(render().past.cards?.[0]).toMatchObject({ state: 'stopped', paused: undefined })
 })
-it('keeps both translated status widths in the same grid cell, exposing only the current label', () => {
+it('keeps both translated dot-label pairs in the same grid cell, exposing only the current pair', () => {
   for (const locale of LOCALES) for (const paused of [false, true]) {
     setLanguage(locale.id)
     const html = renderToStaticMarkup(createElement(PastCard, { c: { ...card, paused: paused || undefined }, onOpen: () => {}, me: '', showFolders: false }))
     const escaped = (text: string) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll("'", '&#x27;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-    expect(html).toContain(`<span aria-hidden="${paused}">${escaped(t('Recording'))}</span><span aria-hidden="${!paused}">${escaped(t('Paused'))}</span>`)
+    const pairs = [...html.matchAll(/<span class="meeting-live" aria-hidden="(true|false)">(<svg.*?<\/svg>)(.*?)<\/span>/g)]
+    expect(pairs.map(([, hidden, , label]) => [hidden, label])).toEqual([[String(paused), escaped(t('Recording'))], [String(!paused), escaped(t('Paused'))]])
+    expect(pairs.every(([, , dot]) => dot.includes('aria-hidden="true"'))).toBe(true)
   }
   const css = readFileSync(new URL('../src/renderer/src/workspace.css', import.meta.url), 'utf8')
-  expect(css).toContain('.meeting-live-label { display:grid;text-align:start; }')
+  expect(css).toContain('.meeting-live-label { display:grid; }')
   expect(css).toContain('.meeting-live-label>span { grid-area:1/1; }')
   expect(css).toContain('.meeting-live-label>[aria-hidden=true] { visibility:hidden; }')
 })
