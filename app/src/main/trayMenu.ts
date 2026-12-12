@@ -136,13 +136,21 @@ export function trayItems(active: { id?: string; eventId?: string | null; title:
   const meeting: TrayItem[] = []
   const from = new Date(now); from.setHours(0, 0, 0, 0)
   const to = new Date(from); to.setDate(to.getDate() + 1)
-  const today = (events ?? []).filter(event => !event.declined && event.start < to.getTime() && event.end > from.getTime())
+  const end = trayWindowEnd(now)
+  const available = (events ?? []).filter(event => !event.declined && event.end > now && event.start < end)
     .sort((a, b) => a.start - b.start || a.end - b.end || a.id.localeCompare(b.id))
+  if (available[0]?.start >= to.getTime()) {
+    from.setTime(available[0].start); from.setHours(0, 0, 0, 0)
+    to.setTime(from.getTime()); to.setDate(to.getDate() + 1)
+  }
+  const shown = available.filter(event => event.start < to.getTime() && event.end > from.getTime())
   const titleOf = (event: CalEvent) => event.title.replace(/[\s\p{Cc}]+/gu, ' ').trim() || t('Meeting')
-  const allDay = today.filter(event => event.allDay)
-  const timed = today.filter(event => !event.allDay)
+  const allDay = shown.filter(event => event.allDay)
+  const timed = shown.filter(event => !event.allDay)
   if (events) {
-    meeting.push({ id: 'day', label: t('Today'), enabled: false })
+    const day = from.toDateString() === new Date(now).toDateString() ? t('Today')
+      : from.toLocaleDateString(language(), { weekday: 'short', month: 'short', day: 'numeric' })
+    meeting.push({ id: 'day', label: day, enabled: false })
     for (const event of [...timed, ...allDay]) {
       const live = event.start <= now && event.end > now
       const title = shortLabel(titleOf(event), 40)

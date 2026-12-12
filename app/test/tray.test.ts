@@ -470,7 +470,7 @@ it('refreshes an off-minute meeting with the menu on the wall minute, never each
   expect(tray.items()[0]).toBe('Today')
   await vi.advanceTimersByTimeAsync(60_000)
   expect(text()).toBe('Sync · Nov 10 11:00 AM')
-  expect(tray.items().slice(0, 2)).toEqual(['Today', '9:00 AM · Review'])
+  expect(tray.items().slice(0, 2)).toEqual(['Tue, Nov 10', '11:00 AM · Sync'])
 })
 
 it('changes from a date to a countdown at 24 hours on the shared minute tick', async () => {
