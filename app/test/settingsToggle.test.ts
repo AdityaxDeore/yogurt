@@ -8,7 +8,7 @@ import { ShortcutSetting } from '../src/renderer/src/components/ShortcutSetting'
 import { RecordingShortcutSetting } from '../src/renderer/src/components/RecordingShortcutSetting'
 import { MicShortcutSetting } from '../src/renderer/src/components/MicShortcutSetting'
 import { DictationSettings } from '../src/renderer/src/components/DictationSettings'
-import { DictionaryLink } from '../src/renderer/src/components/SettingsKit'
+import { SettingsInfo } from '../src/renderer/src/components/SettingsKit'
 import { TurnOn } from '../src/renderer/src/components/TurnOn'
 import { DEFAULT_SHORTCUT, DICTATION_SHORTCUTS, type Dictation } from '../src/shared/dictation'
 
@@ -164,12 +164,38 @@ function shortcutHost(kind: 'dictation' | 'mic' | 'recording' | 'open' = 'dictat
     find('shortcut-presets').props.onClosed()
     await Promise.resolve()
   }
-  const hint = () => elements(find('shortcut-hint').props.children).find(e => e.props['aria-hidden'] === false)?.props.children
+  const hint = () => find('shortcut-hint').props.children
   const cue = () => find('recorder-cue')?.props.children
   const keys = () => nodes().find(e => e.props.className === 'settings-shortcut-display')?.props.children.props.value
   return { nodes, find, isRecording, open, close, press, release, save, clear, onChange, choices, select, hint, cue, keys, api,
     setSaved: (patch: Partial<typeof saved>) => { saved = { ...saved, ...patch } } }
 }
+
+it.each(['dictation', 'mic', 'recording', 'open'] as const)('keeps %s conflict feedback separate from its normal description', kind => {
+  const ui = shortcutHost(kind)
+  const normal = ui.find('shortcut-hint').props.children
+  expect(normal).toBeTypeOf('string')
+  expect(normal).not.toContain('This shortcut is already in use.')
+  expect(ui.find('shortcut').props['aria-describedby']).toBe(`${kind}-shortcut-hint`)
+  expect(ui.find('shortcut').props['aria-errormessage']).toBeUndefined()
+  ui.setSaved({ taken: true })
+  expect(ui.find('shortcut-hint').props.children).toBe(normal)
+  expect(ui.find('shortcut-error').props).toMatchObject({ id: `${kind}-shortcut-error`, role: 'status', 'aria-hidden': false, children: 'This shortcut is already in use. Pick a different one.' })
+  expect(ui.find('shortcut-error').props.className).not.toContain('settings-description')
+  expect(ui.find('shortcut').props['aria-describedby']).toBe(`${kind}-shortcut-hint`)
+  expect(ui.find('shortcut').props['aria-errormessage']).toBe(`${kind}-shortcut-error`)
+  ui.open()
+  expect(ui.find('shortcut-error').props['aria-hidden']).toBe(true)
+  expect(ui.find('shortcut').props['aria-errormessage']).toBeUndefined()
+  expect(ui.find('shortcut-recorder').props['aria-describedby']).toBe(`${kind}-recorder-instructions`)
+  expect(ui.find('shortcut-recorder').props['aria-errormessage']).toBe(`${kind}-recorder-cue`)
+})
+
+it('keeps the short mute description and puts the full guidance in Learn more', () => {
+  const ui = shortcutHost('mic')
+  expect(ui.find('shortcut-hint').props.children).toBe('Works while recording, from any app.')
+  expect(ui.nodes().find(e => e.type === SettingsInfo)?.props.children).toBe('Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.')
+})
 
 it.each(['darwin', 'win32'])('keeps the recommended dictation choices on %s under the chevron', async platform => {
   const ui = shortcutHost('dictation', platform)
@@ -364,7 +390,8 @@ it('keeps a rejected shortcut in the popover, announces the error and lets the p
   ui.setSaved({ taken: true })
   expect(ui.hint()).toBe('A keyboard shortcut that works in any app.')
   ui.close()
-  expect(ui.hint()).toBe('This shortcut is already in use. Pick a different one.')
+  expect(ui.hint()).toBe('A keyboard shortcut that works in any app.')
+  expect(ui.find('shortcut-error').props).toMatchObject({ 'aria-hidden': false, children: 'This shortcut is already in use. Pick a different one.' })
   ui.open()
   ui.press({ key: 'k', code: 'KeyK', metaKey: true, shiftKey: true }); ui.release({ code: 'KeyK' })
   await ui.save()
@@ -403,7 +430,7 @@ it('keeps Dictation history available when its shortcut is disabled', () => {
   expect(nodes.find(e => e.props['data-testid'] === 'dictation-shortcut')?.props.disabled).toBe(true)
   expect(nodes.some(e => e.props.detail === 'dictation-history')).toBe(true)
   expect(elements(dictationSettingsHost([{ on: false, available: true }, []], 'history')()).some(e => e.props['data-testid'] === 'dictation-history')).toBe(true)
-  expect(nodes.some(e => e.type === DictionaryLink)).toBe(true)
+  expect(nodes.some(e => e.props.detail === 'dictionary')).toBe(false)
 })
 
 it('explains unavailable shortcuts on Linux without a recorder', () => {
@@ -436,9 +463,8 @@ it('uses the approved dictation label and keeps the missing-shortcut suffix unti
     const toggle = nodes.find(e => e.props['data-testid'] === 'dictation-toggle')!
     expect(toggle.props['aria-label']).toBe('Type with your voice')
     expect(nodes.some(e => e.props.children === toggle.props['aria-label'])).toBe(true)
-    const description = nodes.find(e => Array.isArray(e.props.children) && e.props.children.includes(
-      'Works wherever you can type, with the shortcut below. Speech is processed on this computer.'))!
-    expect(description.props.children.includes('No shortcut set.')).toBe(!shortcut)
+    expect(nodes.some(e => e.type === SettingsInfo && e.props.children === 'Works wherever you can type, with the shortcut below. Speech is processed on this computer.')).toBe(true)
+    expect(nodes.some(e => e.props.children === 'No shortcut set.')).toBe(!shortcut)
   }
 })
 
@@ -518,10 +544,10 @@ it('omits the recording shortcut on Linux', () => {
   expect(host(RecordingShortcutSetting, [{ shortcut: '', taken: false, available: false }])()).toBeNull()
 })
 
-it.each(['dictation', 'mic', 'recording'] as const)('uses the same taken-key message for %s', kind => {
+it.each(['dictation', 'mic', 'recording', 'open'] as const)('uses the same taken-key message for %s', kind => {
   vi.stubGlobal('window', { yogurt: { platform: 'win32' } })
   const nodes = elements(host(() => ShortcutSetting({ kind, s: { on: true, shortcut: 'F9', taken: true }, onChange: vi.fn() }))())
-  expect(elements(nodes.find(e => e.props['data-testid'] === `${kind}-shortcut-hint`)?.props.children).find(e => e.props['aria-hidden'] === false)?.props.children).toBe('This shortcut is already in use. Pick a different one.')
+  expect(nodes.find(e => e.props['data-testid'] === `${kind}-shortcut-error`)?.props).toMatchObject({ 'aria-hidden': false, children: 'This shortcut is already in use. Pick a different one.' })
 })
 
 it.each(['darwin', 'win32', 'linux'])('offers hiding Yogurt from screen sharing in General, off by default, except on Linux (%s)', async platform => {
@@ -532,7 +558,7 @@ it.each(['darwin', 'win32', 'linux'])('offers hiding Yogurt from screen sharing 
   if (platform === 'linux') { expect(find()).toBeUndefined(); return }
   const toggle = host(() => SettingsToggle(find()!.props as any))
   expect(toggle().props['aria-checked']).toBe(false)
-  expect(elements(settings()).find(e => e.props.htmlFor === find()!.props.id)?.props.children).toBe('Hide Yogurt from screen shares during calls')
+  expect(elements(settings()).find(e => e.props.htmlFor === find()!.props.id)?.props.children).toBe('Hide from screen shares')
   // it says what counts as a call, that screenshots outside calls show Yogurt, and that the icon steps aside, in this computer's words
   expect(elements(settings()).find(e => e.props.id === toggle().props['aria-describedby'])?.props.children)
     .toBe(`Works while a call app is using your mic or Yogurt is recording. The ${platform === 'darwin' ? 'menu bar' : 'notification area'} icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.`)
@@ -572,7 +598,7 @@ it('offers Neither on a Mac and says how to get back to Yogurt and quit only whe
   const cells: unknown[] = [{}, 'notDetermined', { showInMenuBar: true, recordingIndicator: 'pill', appVisibility: 'both' }]
   const settings = host(() => Settings({ focus: 'general/app-behavior' }), cells)
   const select = () => elements(settings()).find(e => e.props['data-testid'] === 'settings-visibility')!
-  const description = () => elements(settings()).find(e => e.props['data-testid'] === 'settings-visibility-description')
+  const description = () => elements(settings()).find(e => e.props.id === 'settings-visibility-description')
   expect(select().props.items.map((o: { value: string; label: string }) => [o.value, o.label])).toEqual([
     ['both', 'Menu bar and Dock'], ['menu-bar', 'Menu bar only'], ['dock', 'Dock only'], ['none', 'Neither']])
   expect(description()).toBeUndefined()
@@ -614,4 +640,28 @@ it('can return from the popover to a recommended shortcut', async () => {
   await ui.select('Fn')
   expect(ui.onChange).toHaveBeenCalledExactlyOnceWith('Fn')
   expect(ui.isRecording()).toBe(false)
+})
+
+it('names select and switch controls without making row labels activate them', async () => {
+  const { SettingsLabel, SettingsDisclosure } = await import('../src/renderer/src/components/SettingsKit')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const change = vi.fn()
+  const label = SettingsLabel({ htmlFor: 'appearance', children: 'Appearance', className: 'settings-label settings-row-copy' })
+  expect(label.type).toBe('span')
+  expect(label.props).toMatchObject({ id: 'appearance-label', 'data-settings-control': 'appearance' })
+  expect(label.props).not.toHaveProperty('htmlFor')
+  expect(label.props).not.toHaveProperty('onClick')
+  expect(renderToStaticMarkup(label)).not.toContain('<label')
+  const select = elements(SettingsSelect({ id: 'appearance', value: 'light', items: [{ value: 'light', label: 'Light' }], onValueChange: change }))
+    .find(node => node.props.id === 'appearance')!
+  expect(select.props['aria-labelledby']).toBe(label.props.id)
+  const toggle = host(() => SettingsToggle({ id: 'appearance', role: 'switch', 'aria-checked': false, onClick: change }))
+  expect(toggle().props['aria-labelledby']).toBe(label.props.id)
+  expect(change).not.toHaveBeenCalled()
+  await toggle().props.onClick()
+  expect(change).toHaveBeenCalledOnce()
+  const navigate = vi.fn(), disclosure = SettingsDisclosure({ onClick: navigate, children: 'Updates' })
+  expect(disclosure.type).toBe('button')
+  disclosure.props.onClick!({} as any)
+  expect(navigate).toHaveBeenCalledOnce()
 })

@@ -141,7 +141,7 @@ test('settings: your name, the Mac\'s full name until changed; cleared, it goes 
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible()
-    await openFromCorner(page, 'settings-open', 'recording')
+    await openFromCorner(page, 'settings-open', 'general')
     const name = page.getByTestId('settings-name')
     await expect(name).toHaveValue('Dana Reyes')
     await name.fill('  Dana  R. ')

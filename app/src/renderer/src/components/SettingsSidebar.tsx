@@ -39,7 +39,8 @@ function reveal(target: HTMLElement) {
   }
   if (target.matches('button.settings-disclosure[aria-expanded="false"]')) flushSync(() => target.click())
   const row = target.closest<HTMLElement>('.settings-row') ?? target
-  const control = target instanceof HTMLLabelElement && target.control instanceof HTMLElement ? target.control : target
+  const control = target.dataset.settingsControl ? document.getElementById(target.dataset.settingsControl) ?? target
+    : target instanceof HTMLLabelElement && target.control instanceof HTMLElement ? target.control : target
   if (!control.matches('input, select, button, a[href], [tabindex]')) control.tabIndex = -1
   control.focus({ preventScroll: true })
   row.scrollIntoView({ block: 'center', behavior: 'instant' })

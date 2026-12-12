@@ -1,4 +1,4 @@
-import { SettingsActions, SettingsStatus, SettingsSelect, DictionaryLink, SettingsDetailLink } from '../components/SettingsKit'
+import { SettingsActions, SettingsStatus, SettingsSelect, SettingsLabel, SettingsInfo, SettingsDetailLink } from '../components/SettingsKit'
 import { DictationSettings } from '../components/DictationSettings'
 import { MicShortcutSetting } from '../components/MicShortcutSetting'
 import { RecordingShortcutSetting } from '../components/RecordingShortcutSetting'
@@ -34,18 +34,19 @@ import { PhoneSettings } from '../components/PhoneSettings'
 import { supportedKinds } from '../../../shared/platform'
 import { Swap, SwapText } from '../components/Swap'
 import { spokenLanguageName } from '../../../shared/spoken'
+import { cornerLinks } from '../components/cornerMenuModel'
 import { earlierStep, savingText, type Earlier } from '../autoExportProgress'
 
 export function NextMeetingSetting({ visible, on, onChange }: { visible: boolean; on: boolean; onChange(on: boolean): void | Promise<void> }) {
   if (!visible) return null
   return <div className="settings-row">
     <div className="settings-row-copy">
-      <label htmlFor="settings-next-meeting" className="settings-label">{t('Show the next meeting')}</label>
-      <p id="next-meeting-description" className="settings-description">{osWords({
+      <SettingsLabel htmlFor="settings-next-meeting" className="settings-label">{t('Show the next meeting')}</SettingsLabel>
+      <SettingsInfo id="next-meeting-description">{osWords({
         mac: t('Beside the Yogurt icon in the menu bar.'),
         windows: t('In the tooltip of the Yogurt icon in the notification area.'),
         linux: t('In the tooltip of the Yogurt icon in the tray.'),
-      })}</p>
+      })}</SettingsInfo>
     </div>
     <SettingsToggle id="settings-next-meeting" role="switch" aria-checked={on} aria-describedby="next-meeting-description" onClick={() => onChange(!on)} className="settings-toggle">
       <span className="settings-toggle-knob" />
@@ -54,8 +55,8 @@ export function NextMeetingSetting({ visible, on, onChange }: { visible: boolean
 }
 
 const THEMES = () => [['system', osWords({ mac: t('Match my Mac'), windows: t('Match Windows'), linux: t('Match my system') })], ['light', t('Light')], ['dark', t('Dark')]] as const
-// each computer's own words for starting at login and its icon's place: the menu bar, the notification area, the tray
-const loginLabel = () => osWords({ mac: t('Open Yogurt when your Mac starts'), windows: t('Open Yogurt when Windows starts'), linux: t('Open Yogurt when you log in') })
+const loginLabel = () => t('Open at login')
+// Each platform keeps its own words for the app icon.
 const trayLabel = () => window.yogurt.os === 'win32' ? t('Show Yogurt in the notification area') : t('Show Yogurt in the tray')
 
 const settingsRetried = new EventTarget()
@@ -166,7 +167,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
   const permissions = (kinds: PermissionKind[], heading = t('What Yogurt can use')) => {
     const supported = supportedKinds(window.yogurt.capabilities).filter(k => kinds.includes(k))
     return supported.length > 0 && <>
-      <h2 className="settings-section-heading">{heading}</h2>
+      {heading && <h2 className="settings-section-heading">{heading}</h2>}
       <LoadingContent pending={!perms}><ul className="settings-group">
         {supported.map(k => <PermissionRow key={k} kind={k} status={perms?.[k]} onAsk={() => void window.yogurt.permissions.request(k).then(reload)} />)}
       </ul></LoadingContent>
@@ -208,79 +209,6 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
   return (
     <main data-testid="settings" className="settings-screen">
       <div className="settings-scroll" ref={scroll}>
-        {detailPage('recording', 'dictionary', t('Dictionary'), () => <Dictionary />)}
-        {detailPage('dictation', 'dictionary', t('Dictionary'), () => <Dictionary />)}
-        {detailPage('general', 'app-behavior', t('App behavior'), () => <div className="settings-group"><LoadingContent pending={!prefs}>
-            <div className="settings-row">
-              <div className="settings-row-copy">
-                <p className="settings-label">{loginLabel()}</p>
-                <p className="settings-description">{t('Closing the window keeps Yogurt running.')}</p>
-              </div>
-              <SettingsToggle data-testid="login-toggle" disabled={!prefs} role="switch" aria-checked={!!prefs?.openAtLogin} aria-label={loginLabel()} onClick={login}
-                className="settings-toggle">
-                <span className="settings-toggle-knob" />
-              </SettingsToggle>
-            </div>
-            {onMac() ? <div className="settings-row">
-              <div className="settings-row-copy">
-                <label htmlFor="settings-visibility" className="settings-label">{t('Show Yogurt in')}</label>
-                {prefs?.appVisibility === 'none' && <p id="settings-visibility-description" data-testid="settings-visibility-description" className="settings-description">
-                  {t('To bring Yogurt back, open it from Spotlight or Applications, or use the Open Yogurt shortcut in Keyboard shortcuts. To quit, press ⌘Q in its window.')}</p>}
-              </div>
-              <SettingsSelect id="settings-visibility" data-testid="settings-visibility" value={prefs?.appVisibility ?? 'both'} disabled={!prefs}
-                  aria-describedby={prefs?.appVisibility === 'none' ? 'settings-visibility-description' : undefined}
-                  onValueChange={value => void visibility(value as AppVisibility)} items={[{ value: 'both', label: t('Menu bar and Dock') }, { value: 'menu-bar', label: t('Menu bar only') }, { value: 'dock', label: t('Dock only') }, { value: 'none', label: t('Neither') }]} />
-            </div> : <div className="settings-row">
-              <p className="settings-label settings-row-copy truncate">{trayLabel()}</p>
-              <SettingsToggle data-testid="menu-bar-toggle" role="switch" aria-checked={!!prefs?.showInMenuBar} aria-label={trayLabel()} onClick={menuBar}
-                className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
-            </div>}
-            <NextMeetingSetting visible={!!prefs?.showInMenuBar} on={prefs?.showNextMeeting ?? true} onChange={on => general.save(async () => {
-              await window.yogurt.settings.setShowNextMeeting(on)
-              setPrefs(p => p && { ...p, showNextMeeting: on })
-            }, 'settings-next-meeting-retry')} />
-            <div className="settings-row">
-              <div className="settings-row-copy">
-                <label htmlFor="recording-indicator" className="settings-label">{t('Background recording indicator')}</label>
-                <p id="recording-indicator-description" className="settings-description">
-                  {osWords({
-                    mac: prefs?.appVisibility === 'menu-bar' || prefs?.appVisibility === 'none' ? t('Appears while you record with Yogurt in the background.') : t('When off, the Dock icon shows you’re recording.'),
-                    windows: t('When off, the taskbar icon shows you’re recording.'),
-                    linux: t('Appears while you record with Yogurt in the background.'),
-                  })}
-                  {onMac() && (prefs?.notchAvailable || prefs?.recordingIndicator === 'notch') && ` ${t('The Notch option uses your MacBook’s built-in screen.')}`}
-                </p>
-              </div>
-              <SettingsSelect id="recording-indicator" data-testid="recording-indicator" aria-describedby="recording-indicator-description"
-                  value={prefs?.recordingIndicator === 'notch' && !prefs.notchAvailable ? 'pill' : prefs?.recordingIndicator ?? 'pill'}
-                  disabled={!prefs || general.busy('recording-indicator-retry')} onValueChange={next => {
-                    const value = next as RecordingIndicator
-                    void general.save(async () => {
-                      await window.yogurt.settings.setRecordingIndicator(value)
-                      setPrefs(await window.yogurt.settings.get())
-                    }, 'recording-indicator-retry')
-                  }} items={[{ value: 'pill', label: t('Pill') }, ...(onMac() && prefs?.notchAvailable ? [{ value: 'notch', label: t('Notch') }] : []), { value: 'off', label: t('Off') }]} />
-            </div>
-            {/* Linux has no way to keep a window out of a capture */}
-            {(window.yogurt.platform === 'darwin' || window.yogurt.platform === 'win32') && <div className="settings-row">
-              <div className="settings-row-copy">
-                <label htmlFor="hide-when-sharing" className="settings-label">{t('Hide Yogurt from screen shares during calls')}</label>
-                <p id="hide-when-sharing-description" className="settings-description">{osWords({
-                  mac: t('Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.'),
-                  other: t('Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.'),
-                })}</p>
-              </div>
-              <SettingsToggle id="hide-when-sharing" data-testid="hide-when-sharing-toggle" role="switch" aria-checked={!!prefs?.hideWhenSharing} aria-describedby="hide-when-sharing-description"
-                disabled={!prefs} className="settings-toggle" onClick={() => {
-                  if (!prefs) return
-                  const on = !prefs.hideWhenSharing
-                  return general.save(async () => {
-                    await window.yogurt.settings.setHideWhenSharing(on)
-                    setPrefs(p => p && { ...p, hideWhenSharing: on })
-                  }, 'hide-when-sharing-retry')
-                }}><span className="settings-toggle-knob" /></SettingsToggle>
-            </div>}
-        </LoadingContent></div>)}
         {detailPage('general', 'updates', t('Updates'), () => <Updates heading={false} />)}
         {detailPage('general', 'keyboard-shortcuts', t('Keyboard shortcuts'), () => <>
           <div className="settings-group">
@@ -289,46 +217,6 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
             <MicShortcutSetting />
           </div>
           <Shortcuts inline />
-        </>)}
-        {detailPage('recording', 'recording-options', t('Recording options'), () => <>
-          <div className="settings-group"><LoadingContent pending={!prefs}>
-            <div className="settings-row">
-              <div className="settings-row-copy">
-                <p className="settings-label" data-settings-keywords={detectionOffText}>{t('Stop recording when the call ends')}</p>
-                <p id="auto-stop-description" className="settings-description">{detectionOff ? t('Turn on Meeting reminders in Notifications to use this.') : t('Automatically end the recording a few seconds after you hang up.')}</p>
-              </div>
-              <SettingsToggle data-testid="autostop-toggle" aria-describedby="auto-stop-description" disabled={!prefs || detectionOff} role="switch" aria-checked={!!prefs?.stopWhenCallEnds} aria-label={t('Stop recording when the call ends')} onClick={autoStop}
-                className="settings-toggle">
-                <span className="settings-toggle-knob" />
-              </SettingsToggle>
-            </div>
-            <div className="settings-row" data-testid="settings-speakers-apart">
-              <div className="settings-row-copy">
-                <label htmlFor="speakers-apart" className="settings-label">{t('Tell speakers apart')}</label>
-                <p id="speakers-apart-description" className="settings-description">{t('For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them.')}</p>
-                {prefs?.tellSpeakersApart && <VoiceModelStatus />}
-              </div>
-              <SettingsToggle id="speakers-apart" data-testid="settings-speakers-apart-toggle" role="switch" aria-checked={!!prefs?.tellSpeakersApart} aria-describedby="speakers-apart-description"
-                disabled={!prefs} className="settings-toggle" onClick={() => {
-                  if (!prefs) return
-                  const on = !prefs.tellSpeakersApart
-                  return general.save(async () => {
-                    await window.yogurt.settings.setSpeakersApart(on)
-                    setPrefs(p => p && { ...p, tellSpeakersApart: on })
-                  }, 'speakers-apart-retry')
-                }}><span className="settings-toggle-knob" /></SettingsToggle>
-            </div>
-            <div className="settings-row">
-              <div className="settings-row-copy">
-                <label htmlFor="settings-name" className="settings-label">{t('Your name')}</label>
-                <p className="settings-description">{t('Helps Yogurt tell which speaker is you and spell your name right.')}</p>
-              </div>
-              <input id="settings-name" data-testid="settings-name" disabled={general.busy('settings-name-retry')} value={name} maxLength={80} autoComplete="name" spellCheck={false}
-                onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-                className="settings-name-field" />
-            </div>
-          </LoadingContent></div>
-          {permissions(['mic', 'systemAudio', 'accessibility'])}
         </>)}
         {detailPage('recording', 'language', t('Language'), () => <>
           <div data-testid="settings-language" className="settings-group">
@@ -340,7 +228,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
           <div className="settings-group">
             <div className="settings-row">
               <div className="settings-row-copy">
-                <label htmlFor="recording-credit" className="settings-label">{t('Add “{credit}”', { credit: t('Recorded with {app}', { app: 'Yogurt' }) })}</label>
+                <SettingsLabel htmlFor="recording-credit" className="settings-label">{t('Add “{credit}”', { credit: t('Recorded with {app}', { app: 'Yogurt' }) })}</SettingsLabel>
                 <p id="recording-credit-description" className="settings-description">{t('On copied summaries and downloaded copies.')}</p>
               </div>
               <SettingsToggle id="recording-credit" role="switch" aria-checked={prefs?.includeRecordingCredit ?? true} aria-describedby="recording-credit-description"
@@ -360,13 +248,12 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
         {detailPage('dictation', 'dictation-history', t('Recent dictations'), () => <DictationSettings page="history" />)}
         {detailPage('connections', 'calendars', t('Calendars'), () => window.yogurt.capabilities.calendar && <CalendarSettings heading={false} connect={focus === 'calendar'} access={perms?.calendar} onAccessChanged={reload} />)}
         {detailPage('connections', 'ai-apps', t('AI apps'), () => <AiApps heading={false} />)}
-        {detailPage('connections', 'phone', 'iPhone', () => onMac() && <PhoneSettings heading={false} />)}
         {detailPage('storage', 'models', t('Models'), () => <ModelsSettings heading={false} />)}
         {detailPage('storage', 'backup', t('Backup'), () => <Backup heading={false} onImported={() => { void window.yogurt.settings.get().then(setPrefs) }} />)}
         {page('general', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
             <div className="settings-row">
-              <label htmlFor="settings-theme" data-settings-keywords={[t('Light theme'), t('Dark theme')].join(' ')} className="settings-label settings-row-copy">{t('Appearance')}</label>
+              <SettingsLabel htmlFor="settings-theme" data-settings-keywords={[t('Light theme'), t('Dark theme')].join(' ')} className="settings-label settings-row-copy">{t('Appearance')}</SettingsLabel>
               <SettingsSelect id="settings-theme" data-testid="settings-theme" value={prefs?.theme ?? 'system'} disabled={!prefs || general.busy('settings-theme-retry')}
                   onValueChange={value => theme(value as Theme)} items={THEMES().map(([value, label]) => ({ value, label }))} />
             </div>
@@ -376,9 +263,82 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
                 applyLanguage(locale)
               })
             }} />
-          </LoadingContent>
+
+            <div className="settings-row">
+              <div className="settings-row-copy">
+                <SettingsLabel htmlFor="settings-name" className="settings-label">{t('Your name')}</SettingsLabel>
+                <SettingsInfo>{t('Helps Yogurt tell which speaker is you and spell your name right.')}</SettingsInfo>
+              </div>
+              <input aria-labelledby="settings-name-label" id="settings-name" data-testid="settings-name" disabled={general.busy('settings-name-retry')} value={name} maxLength={80} autoComplete="name" spellCheck={false}
+                onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+                className="settings-name-field" />
+            </div>
+            <div className="settings-row">
+              <div className="settings-row-copy">
+                <span className="settings-label">{loginLabel()}</span>
+              </div>
+              <SettingsToggle data-testid="login-toggle" disabled={!prefs} role="switch" aria-checked={!!prefs?.openAtLogin} aria-label={loginLabel()} onClick={login}
+                className="settings-toggle">
+                <span className="settings-toggle-knob" />
+              </SettingsToggle>
+            </div>
+            {onMac() ? <div className="settings-row">
+              <div className="settings-row-copy">
+                <SettingsLabel htmlFor="settings-visibility" className="settings-label">{t('Show Yogurt in')}</SettingsLabel>
+                {prefs?.appVisibility === 'none' && <SettingsInfo id="settings-visibility-description">{t('To bring Yogurt back, open it from Spotlight or Applications, or use the Open Yogurt shortcut in Keyboard shortcuts. To quit, press ⌘Q in its window.')}</SettingsInfo>}
+              </div>
+              <SettingsSelect id="settings-visibility" data-testid="settings-visibility" value={prefs?.appVisibility ?? 'both'} disabled={!prefs}
+                  aria-describedby={prefs?.appVisibility === 'none' ? 'settings-visibility-description' : undefined}
+                  onValueChange={value => void visibility(value as AppVisibility)} items={[{ value: 'both', label: t('Menu bar and Dock') }, { value: 'menu-bar', label: t('Menu bar only') }, { value: 'dock', label: t('Dock only') }, { value: 'none', label: t('Neither') }]} />
+            </div> : <div className="settings-row">
+              <p className="settings-label settings-row-copy truncate">{trayLabel()}</p>
+              <SettingsToggle data-testid="menu-bar-toggle" role="switch" aria-checked={!!prefs?.showInMenuBar} aria-label={trayLabel()} onClick={menuBar}
+                className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
+            </div>}
+            <NextMeetingSetting visible={!!prefs?.showInMenuBar} on={prefs?.showNextMeeting ?? true} onChange={on => general.save(async () => {
+              await window.yogurt.settings.setShowNextMeeting(on)
+              setPrefs(p => p && { ...p, showNextMeeting: on })
+            }, 'settings-next-meeting-retry')} />
+            <div className="settings-row">
+              <div className="settings-row-copy">
+                <SettingsLabel htmlFor="recording-indicator" className="settings-label">{t('Recording indicator')}</SettingsLabel>
+                <SettingsInfo id="recording-indicator-description">{osWords({
+                    mac: prefs?.appVisibility === 'menu-bar' || prefs?.appVisibility === 'none' ? t('Appears while you record with Yogurt in the background.') : t('When off, the Dock icon shows you’re recording.'),
+                    windows: t('When off, the taskbar icon shows you’re recording.'),
+                    linux: t('Appears while you record with Yogurt in the background.'),
+                  }) + (onMac() && (prefs?.notchAvailable || prefs?.recordingIndicator === 'notch') ? ` ${t('The Notch option uses your MacBook’s built-in screen.')}` : '')}</SettingsInfo>
+              </div>
+              <SettingsSelect id="recording-indicator" data-testid="recording-indicator" aria-describedby="recording-indicator-description"
+                  value={prefs?.recordingIndicator === 'notch' && !prefs.notchAvailable ? 'pill' : prefs?.recordingIndicator ?? 'pill'}
+                  disabled={!prefs || general.busy('recording-indicator-retry')} onValueChange={next => {
+                    const value = next as RecordingIndicator
+                    void general.save(async () => {
+                      await window.yogurt.settings.setRecordingIndicator(value)
+                      setPrefs(await window.yogurt.settings.get())
+                    }, 'recording-indicator-retry')
+                  }} items={[{ value: 'pill', label: t('Pill') }, ...(onMac() && prefs?.notchAvailable ? [{ value: 'notch', label: t('Notch') }] : []), { value: 'off', label: t('Off') }]} />
+            </div>
+            {/* Linux has no way to keep a window out of a capture */}
+            {(window.yogurt.platform === 'darwin' || window.yogurt.platform === 'win32') && <div className="settings-row">
+              <div className="settings-row-copy">
+                <SettingsLabel htmlFor="hide-when-sharing" className="settings-label">{t('Hide from screen shares')}</SettingsLabel>
+                <SettingsInfo id="hide-when-sharing-description">{osWords({
+                  mac: t('Works while a call app is using your mic or Yogurt is recording. The menu bar icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.'),
+                  other: t('Works while a call app is using your mic or Yogurt is recording. The notification area icon hides then too. Screenshots and screen recordings outside calls still show Yogurt.'),
+                })}</SettingsInfo>
+              </div>
+              <SettingsToggle id="hide-when-sharing" data-testid="hide-when-sharing-toggle" role="switch" aria-checked={!!prefs?.hideWhenSharing} aria-describedby="hide-when-sharing-description"
+                disabled={!prefs} className="settings-toggle" onClick={() => {
+                  if (!prefs) return
+                  const on = !prefs.hideWhenSharing
+                  return general.save(async () => {
+                    await window.yogurt.settings.setHideWhenSharing(on)
+                    setPrefs(p => p && { ...p, hideWhenSharing: on })
+                  }, 'hide-when-sharing-retry')
+                }}><span className="settings-toggle-knob" /></SettingsToggle>
+            </div>}
+                  </LoadingContent>
             <SettingsDetailLink section="general" detail="keyboard-shortcuts" label={t('Keyboard shortcuts')} description={t('Change recording shortcuts and see all shortcuts.')} value={keys('⌘/')} />
-            <SettingsDetailLink section="general" detail="app-behavior" label={t('App behavior')} description={t('Choose when Yogurt starts and where it appears.')} value={prefs && (prefs.openAtLogin ? t('At login') : t('Manually'))} />
             {(!detail || indexing) && <Updates summary />}
           </div>
           <AboutYogurt />
@@ -395,8 +355,8 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
             </div>
             <div className="settings-row">
               <div className="settings-row-copy">
-                <label htmlFor="settings-transcription-timing" className="settings-label" data-settings-keywords={t('Battery, live transcript')}>{t('Transcribe')}</label>
-                <p id="transcription-timing-description" className="settings-description">{transcriptionDescription}</p>
+                <SettingsLabel htmlFor="settings-transcription-timing" className="settings-label" data-settings-keywords={t('Battery, live transcript')}>{t('Transcribe')}</SettingsLabel>
+                <SettingsInfo id="transcription-timing-description">{transcriptionDescription}</SettingsInfo>
               </div>
               <SettingsSelect id="settings-transcription-timing" data-testid="settings-transcription-timing" aria-describedby="transcription-timing-description" value={transcriptionTiming} disabled={!prefs || general.busy('transcription-timing-retry')} onValueChange={next => {
                   const value = next as typeof transcriptionTiming
@@ -405,8 +365,8 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
             </div>
             <div className="settings-row">
               <div className="settings-row-copy">
-                <label htmlFor="settings-summary-timing" className="settings-label">{t('Summary')}</label>
-                <p id="summary-timing-description" className="settings-description">{summaryDescription}</p>
+                <SettingsLabel htmlFor="settings-summary-timing" className="settings-label">{t('Summary')}</SettingsLabel>
+                <SettingsInfo id="summary-timing-description">{summaryDescription}</SettingsInfo>
               </div>
               <SettingsSelect id="settings-summary-timing" data-testid="settings-summary-timing" aria-describedby="summary-timing-description" value={summaryTiming} disabled={!prefs || general.busy('summary-timing-retry')} onValueChange={next => {
                   const value = next as typeof summaryTiming
@@ -416,8 +376,36 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
           </LoadingContent></div>
           <div className="settings-group">
             <SettingsDetailLink section="recording" detail="language" label={t('Language')} description={t('Choose languages for transcripts and summaries.')} value={prefs && (prefs.spoken === 'en' ? t('English only') : prefs.spoken === 'multi' ? t('Auto') : spokenLanguageName(prefs.spoken, language()))} />
-            <DictionaryLink section="recording" />
-            <SettingsDetailLink section="recording" detail="recording-options" label={t('Recording options')} description={t('Manage speakers and when recordings stop.')} value={null} />
+          </div>
+          <div className="settings-group"><LoadingContent pending={!prefs}>
+            <div className="settings-row">
+              <div className="settings-row-copy">
+                <span className="settings-label" data-settings-keywords={detectionOffText}>{t('Stop recording when the call ends')}</span>
+                <SettingsInfo id="auto-stop-description">{detectionOff ? t('Turn on Meeting reminders in Notifications to use this.') : t('Automatically end the recording a few seconds after you hang up.')}</SettingsInfo>
+              </div>
+              <SettingsToggle data-testid="autostop-toggle" aria-describedby="auto-stop-description" disabled={!prefs || detectionOff} role="switch" aria-checked={!!prefs?.stopWhenCallEnds} aria-label={t('Stop recording when the call ends')} onClick={autoStop}
+                className="settings-toggle">
+                <span className="settings-toggle-knob" />
+              </SettingsToggle>
+            </div>
+            <div className="settings-row" data-testid="settings-speakers-apart">
+              <div className="settings-row-copy">
+                <SettingsLabel htmlFor="speakers-apart" className="settings-label">{t('Tell speakers apart')}</SettingsLabel>
+                <SettingsInfo id="speakers-apart-description">{t('For in-person meetings recorded on one microphone. After the meeting, Yogurt tells people apart by their voices and labels them.')}</SettingsInfo>
+                {prefs?.tellSpeakersApart && <VoiceModelStatus />}
+              </div>
+              <SettingsToggle id="speakers-apart" data-testid="settings-speakers-apart-toggle" role="switch" aria-checked={!!prefs?.tellSpeakersApart} aria-describedby="speakers-apart-description"
+                disabled={!prefs} className="settings-toggle" onClick={() => {
+                  if (!prefs) return
+                  const on = !prefs.tellSpeakersApart
+                  return general.save(async () => {
+                    await window.yogurt.settings.setSpeakersApart(on)
+                    setPrefs(p => p && { ...p, tellSpeakersApart: on })
+                  }, 'speakers-apart-retry')
+                }}><span className="settings-toggle-knob" /></SettingsToggle>
+            </div>
+          </LoadingContent></div>
+          <div className="settings-group">
             <SettingsDetailLink section="recording" detail="summary-options" label={t('Summary options')} description={t('Choose the notes model and copied-summary credit.')} value={null} />
           </div>
         </>)}
@@ -431,7 +419,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
               }, 'detect-meetings-retry') }} />
             <div className="settings-row">
               <div className="settings-row-copy">
-                <p className="settings-label">{t('Remind me to tell others I’m recording')}</p>
+                <span className="settings-label">{t('Remind me to tell others I’m recording')}</span>
                 <p className="settings-description">{t('Show a brief reminder when recording starts.')}</p>
               </div>
               <SettingsToggle data-testid="recording-reminder-toggle" disabled={!prefs} role="switch" aria-checked={!!prefs?.recordingReminder} aria-label={t('Remind me to tell others I’m recording')}
@@ -441,12 +429,16 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
           </LoadingContent></div>
           {permissions(['notifications'], t('System notifications'))}
         </>)}
+        {page('dictionary', () => <Dictionary />)}
         {page('dictation', () => <DictationSettings />)}
-        {page('connections', () => <div className="settings-group">
+        {page('connections', () => <>
+          {permissions(['mic', 'systemAudio', 'accessibility'], '')}
+          <div className="settings-group">
           {window.yogurt.capabilities.calendar && <SettingsDetailLink section="connections" detail="calendars" label={t('Calendars')} description={t('Yogurt reads these calendars and never changes them.')} value={calendar && (calendar === 'error' ? t('Unavailable') : calendar === 'granted' ? t('On') : t('Off'))} />}
           {(!detail || indexing) && <AiApps summary />}
-          {onMac() && window.yogurt.phone && (!detail || indexing) && <PhoneSettings summary />}
-        </div>)}
+          </div>
+          {onMac() && window.yogurt.phone && (!detail || indexing) && <PhoneSettings />}
+        </>)}
         {page('import', () => <ImportSettings />)}
         {page('storage', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading" onReady={() => setStorageReady(true)}>
@@ -470,7 +462,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
               return (
                 <div key={key} className="settings-row" data-testid={`settings-beta-${key}`}>
                   <div className="settings-row-copy">
-                    <label htmlFor={`beta-${key}`} className="settings-label">{t(title)}</label>
+                    <SettingsLabel htmlFor={`beta-${key}`} className="settings-label">{t(title)}</SettingsLabel>
                     <p id={`beta-${key}-description`} className="settings-description">{t(description)}</p>
                   </div>
                   <SettingsToggle id={`beta-${key}`} data-testid={`settings-beta-${key}-toggle`} role="switch" aria-checked={on} aria-describedby={`beta-${key}-description`}
@@ -516,13 +508,13 @@ function NotesModel({ reveal = false }: { reveal?: boolean }) {
   }
   return <div ref={row} className="settings-row" data-testid="settings-notes-model">
     <div className="settings-row-copy">
-      <p className="settings-label">{t('Better notes model')}</p>
-      <p className="settings-description">{setup.notesRestoreFraction !== undefined
-        ? t('Getting the smaller model · {progress}', { progress: notesDownloadText(setup).detail })
-        : downloading ? notesDownloadText(setup).detail : setup.notesUpgradeInstalled
-        ? t('Removing this model restores the smaller one.')
-        : t("More detailed, accurate notes. Replaces the current model, so you don't keep both.")}</p>
-      {setup.notesRestoreFraction !== undefined && <p className="settings-description">{t('The larger model keeps running summaries and Ask until then, and is removed after.')}</p>}
+      <span className="settings-label">{t('Better notes model')}</span>
+      <SettingsInfo>{setup.notesRestoreFraction !== undefined
+        ? t('The larger model keeps running summaries and Ask until then, and is removed after.')
+        : setup.notesUpgradeInstalled ? t('Removing this model restores the smaller one.')
+        : t("More detailed, accurate notes. Replaces the current model, so you don't keep both.")}</SettingsInfo>
+      {(setup.notesRestoreFraction !== undefined || downloading) && <p className="settings-description">{setup.notesRestoreFraction !== undefined
+        ? t('Getting the smaller model · {progress}', { progress: notesDownloadText(setup).detail }) : notesDownloadText(setup).detail}</p>}
       {setup.notesUpgradeError && <p className="settings-description">{setup.notesUpgradeError}</p>}
       {failed && <p role="alert" className="settings-description">{t("Yogurt couldn't change the notes model.")}</p>}
     </div>
@@ -538,8 +530,7 @@ function AppLanguage({ language, systemLocale, onChange }: { language: string; s
   return (
     <div className="settings-row">
       <div className="settings-row-copy">
-        <label htmlFor="settings-app-language" className="settings-label">{t('App language')}</label>
-        <p className="settings-description">{t("This changes the language of Yogurt's menus and buttons.")}</p>
+        <SettingsLabel htmlFor="settings-app-language" className="settings-label">{t('App language')}</SettingsLabel>
       </div>
       <SettingsSelect id="settings-app-language" data-testid="settings-app-language" value={language} onValueChange={onChange} items={[{ value: '', label: t('System language ({name})', { name: system }) }, ...LOCALES.map(l => ({ value: l.id, label: l.name, lang: l.id }))]} />
     </div>
@@ -557,8 +548,8 @@ function SummaryLanguage() {
     <LoadingContent pending={language === undefined}><div className="settings-row">
       <span className="settings-permission-icon"><FileText size={17} aria-hidden="true" /></span>
       <div className="settings-row-copy">
-        <label htmlFor="settings-summary-language" className="settings-label">{t('Summary language')}</label>
-        <p id="settings-summary-language-description" className="settings-description">{t('Used for new summaries and when you write them again.')}</p>
+        <SettingsLabel htmlFor="settings-summary-language" className="settings-label">{t('Summary language')}</SettingsLabel>
+        <SettingsInfo id="settings-summary-language-description">{t('Used for new summaries and when you write them again.')}</SettingsInfo>
       </div>
       <SettingsSelect id="settings-summary-language" data-testid="settings-summary-language" aria-describedby="settings-summary-language-description" value={language ?? ''} disabled={language === undefined} onValueChange={pick} items={[{ value: '', label: t('Same as the meeting') }, ...LOCALES.map(l => ({ value: l.id, label: l.name, lang: l.id }))]} />
     </div></LoadingContent>
@@ -665,8 +656,8 @@ function AutoExport({ summary = false }: { summary?: boolean } = {}) {
     <LoadingContent pending={!s} testId="auto-export-loading"><div data-testid="auto-export" className="settings-group mt-3">
       <div className="settings-row">
         <div className="settings-row-copy">
-          <p className="settings-label" data-settings-keywords={t('Each meeting is saved as a Markdown file and kept up to date. Works with Obsidian, Dropbox and Google Drive.')}>{label}</p>
-          <p id="auto-export-description" className="settings-description">{t('Each meeting is saved as a text file and kept up to date. Works with Obsidian, Dropbox and Google Drive.')}</p>
+          <span className="settings-label" data-settings-keywords={t('Each meeting is saved as a Markdown file and kept up to date. Works with Obsidian, Dropbox and Google Drive.')}>{label}</span>
+          <SettingsInfo id="auto-export-description">{t('Each meeting is saved as a text file and kept up to date. Works with Obsidian, Dropbox and Google Drive.')}</SettingsInfo>
         </div>
         <SettingsToggle data-testid="auto-export-toggle" role="switch" aria-checked={!!s?.on} aria-label={label} aria-describedby="auto-export-description" disabled={!s || busy}
           onClick={() => { if (s) return act(() => window.yogurt.autoExport.set(!s.on)) }} className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
@@ -685,13 +676,13 @@ function AutoExport({ summary = false }: { summary?: boolean } = {}) {
       </div>}
       {s?.on && s.folder && <div data-testid="auto-export-audio-row" className="settings-row">
         <div className="settings-row-copy">
-          <p className="settings-label">{audioLabel}</p>
+          <span className="settings-label">{audioLabel}</span>
         </div>
         <SettingsToggle data-testid="auto-export-audio-toggle" role="switch" aria-checked={s.audio} aria-label={audioLabel} disabled={busy}
           onClick={() => act(() => window.yogurt.autoExport.audio(!s.audio))} className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
       </div>}
       {s?.on && s.folder && !s.failed && s.offerEarlier && <div data-testid="auto-export-earlier" className="settings-row settings-row-inline">
-        <div className="settings-row-copy"><p className="settings-label">{t('Save earlier meetings')}</p></div>
+        <div className="settings-row-copy"><span className="settings-label">{t('Save earlier meetings')}</span></div>
         <div className="settings-row-actions">
           <button data-testid="auto-export-earlier-skip" onClick={() => void answer(false)} className="ghost-btn settings-action">{t('Not now')}</button>
           <button data-testid="auto-export-earlier-save" onClick={() => void answer(true)} className="workspace-button settings-action primary">{t('Save')}</button>
@@ -733,8 +724,8 @@ function AiApps({ heading = true, summary = false }: { heading?: boolean; summar
       <LoadingContent pending={!status} testId="ai-apps-loading"><div data-testid="ai-apps" className="settings-group">
         <div className="settings-row">
           <div className="settings-row-copy">
-            <p className="settings-label">{t('Let AI apps read your meetings')}</p>
-            <p className="settings-description">{osWords({ mac: t('Apps on this Mac can read your meetings, notes, transcripts and recordings. If an app uses an online AI, what it reads goes to that AI.'), other: t('Apps on this computer can read your meetings, notes, transcripts and recordings. If an app uses an online AI, what it reads goes to that AI.') })}</p>
+            <span className="settings-label">{t('Let AI apps read your meetings')}</span>
+            <SettingsInfo>{osWords({ mac: t('Apps on this Mac can read your meetings, notes, transcripts and recordings. If an app uses an online AI, what it reads goes to that AI.'), other: t('Apps on this computer can read your meetings, notes, transcripts and recordings. If an app uses an online AI, what it reads goes to that AI.') })}</SettingsInfo>
           </div>
           <SettingsToggle data-testid="ai-apps-toggle" role="switch" aria-checked={on} aria-label={t('Let AI apps read your meetings')} onClick={toggle} className="settings-toggle">
             <span className="settings-toggle-knob" />
@@ -744,8 +735,8 @@ function AiApps({ heading = true, summary = false }: { heading?: boolean; summar
         {on && status &&
           <div className="settings-row">
             <div className="settings-row-copy">
-              <p className="settings-label">{t('Let AI apps make changes')}</p>
-              <p className="settings-description">{t('They can file and rename meetings, edit notes, start and stop recording, and bring in meetings from other notes apps. Nothing is deleted for good: removed meetings go to the Trash.')}</p>
+              <span className="settings-label">{t('Let AI apps make changes')}</span>
+              <SettingsInfo>{t('They can file and rename meetings, edit notes, start and stop recording, and bring in meetings from other notes apps. Nothing is deleted for good: removed meetings go to the Trash.')}</SettingsInfo>
             </div>
             <SettingsToggle data-testid="ai-apps-changes-toggle" role="switch" aria-checked={status.changes} aria-label={t('Let AI apps make changes')} onClick={toggleChanges} className="settings-toggle">
               <span className="settings-toggle-knob" />
@@ -755,7 +746,8 @@ function AiApps({ heading = true, summary = false }: { heading?: boolean; summar
         {on && status &&
           <div className="settings-row">
             <div className="settings-row-copy">
-              <p className="settings-description">{t('Copy this command and add it as a local MCP server in your AI app.')}</p>
+              <span className="settings-label">{t('MCP command')}</span>
+              <SettingsInfo>{t('Copy this command and add it as a local MCP server in your AI app.')}</SettingsInfo>
               <div className="mt-3 flex min-w-0 items-center gap-2 rounded-md border border-line bg-bg p-1.5">
                 <input data-testid="ai-apps-command" data-settings-item aria-label={t('MCP command')} dir="ltr" readOnly value={status.command} className="min-w-0 flex-1 bg-transparent px-2 font-mono text-[12px] text-muted" />
                 <button data-testid="ai-apps-copy" onClick={copy} className="workspace-button shrink-0">
@@ -799,8 +791,8 @@ function Updates({ heading = true, summary = false }: { heading?: boolean; summa
         {status?.available &&
           <div className="settings-row">
             <div className="settings-row-copy">
-              <p className="settings-label">{t('Update Yogurt automatically')}</p>
-              <p className="settings-description">{t('New versions download in the background and install when you quit.')}</p>
+              <span className="settings-label">{t('Update Yogurt automatically')}</span>
+              <SettingsInfo>{t('New versions download in the background and install when you quit.')}</SettingsInfo>
             </div>
             <SettingsToggle data-testid="updates-toggle" role="switch" aria-checked={status.on} aria-label={t('Update Yogurt automatically')} onClick={toggle} className="settings-toggle">
               <span className="settings-toggle-knob" />
@@ -819,6 +811,7 @@ function Updates({ heading = true, summary = false }: { heading?: boolean; summa
             <button data-settings-item data-testid="updates-check" onClick={() => void window.yogurt.updates.check()} className="workspace-button settings-action">{status.state === 'error' ? t('Try again') : t('Check now')}</button>}
         </div>
       </div></LoadingContent>
+      <SettingsActions><a data-settings-item className="workspace-button" href={cornerLinks.news} target="_blank" rel="noopener noreferrer">{t("What's new")}</a></SettingsActions>
     </>
   )
 }
@@ -834,8 +827,8 @@ export function RecordingSetting({ on, disabled, onChange, reveal = false }: { o
   }, [reveal, disabled])
   return <div ref={row} data-testid="recording-setting" className="settings-row">
     <div className="settings-row-copy">
-      <p className="settings-label">{t('Keep audio recordings after meetings')}</p>
-      <p className="settings-description">{t("When off, new meetings' audio is deleted once the summary is saved.")}</p>
+      <span className="settings-label">{t('Keep audio recordings after meetings')}</span>
+      <SettingsInfo>{t("When off, new meetings' audio is deleted once the summary is saved.")}</SettingsInfo>
       {failed && <p role="alert" className="text-danger text-xs">{t("Couldn't save your changes")}</p>}
     </div>
     <SettingsToggle data-testid="keep-recordings-toggle" role="switch" aria-checked={on} aria-label={t('Keep audio recordings after meetings')}

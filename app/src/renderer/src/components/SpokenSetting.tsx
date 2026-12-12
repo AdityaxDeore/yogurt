@@ -1,3 +1,4 @@
+import { SettingsInfo, SettingsLabel } from './SettingsKit'
 import { LoadingContent } from './LoadingContent'
 import { Languages } from './Icons'
 import { SpokenPicker, useSpoken } from './SpokenMenu'
@@ -11,8 +12,8 @@ export function SpokenSetting({ description, icon = true, disabled = false }: { 
     <LoadingContent pending={!state[0]}><div className="settings-row">
       {icon && <span className="settings-permission-icon"><Languages size={17} aria-hidden="true" /></span>}
       <div className="settings-row-copy">
-        <label htmlFor="settings-spoken" className="settings-label">{t('Spoken language')}</label>
-        <p id="settings-spoken-description" className="settings-description">{description ?? t('Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.')}</p>
+        <SettingsLabel htmlFor="settings-spoken" className="settings-label">{t('Spoken language')}</SettingsLabel>
+        <SettingsInfo id="settings-spoken-description">{description ?? t('Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.')}</SettingsInfo>
       </div>
       <SpokenPicker state={state} settings disabled={disabled} />
     </div></LoadingContent>

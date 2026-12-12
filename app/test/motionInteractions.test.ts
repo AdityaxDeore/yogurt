@@ -1,4 +1,4 @@
-import { SettingsSelect } from '../src/renderer/src/components/SettingsKit'
+import { SettingsSelect, SettingsLabel } from '../src/renderer/src/components/SettingsKit'
 import { Menu } from '@base-ui/react/menu'
 import { Check, ICON_STROKE_WIDTH } from '../src/renderer/src/components/Icons'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -711,7 +711,7 @@ it.each([false, true])('opens a pending command-search question as a draft when 
 
 it.each([
   ['General', '/settings'], ['Notifications', '/settings/notifications'], ['Recording & notes', '/settings/recording'],
-  ['Connections', '/settings/connections'], ['Storage & backup', '/settings/storage'],
+  ['Permissions & connections', '/settings/connections'], ['Dictionary', '/settings/dictionary'], ['Storage & backup', '/settings/storage'],
 ])('opens Settings: %s from the palette inside Settings with Enter', async (name, route) => {
   vi.useFakeTimers()
   vi.stubGlobal('document', { activeElement: null })
@@ -759,6 +759,7 @@ it.each([false, true].flatMap(inSettings => ['Beta', 'Shared links'].map(label =
 })
 
 it.each([
+  { q: 'Your name', inSettings: false, id: 'general', group: 'Settings' },
   { q: 'Tell speakers apart', inSettings: false, id: 'recording', group: 'Settings' },
   { q: 'dictation', inSettings: false, id: 'dictation', group: 'Settings' },
   { q: 'Notifications', inSettings: false, id: 'notifications', group: 'Settings' },
@@ -781,7 +782,7 @@ it.each([
   await vi.runAllTimersAsync()
   const tree = draw()
   const markup = renderToStaticMarkup(find(tree, 'search-results'))
-  const leading = q === 'calendar' ? ['search-m1', 'command-settings-' + id] : ['command-settings-' + id, 'search-m1']
+  const leading = q === 'calendar' ? ['search-m1', 'command-settings-' + id] : ['command-settings-' + id, ...(q === 'Your name' ? ['command-settings-connections'] : []), 'search-m1']
   expect([...markup.matchAll(/\bid="([^"]+)"[^>]*\brole="option"/g)].map(match => match[1])).toEqual([...leading, 'command-all-meetings'])
   expect([...markup.matchAll(/class="command-section">([^<]+)</g)].map(match => match[1])).toEqual(q === 'calendar' ? ['Meetings', group] : [group, 'Meetings'])
   expect(find(tree, 'search-input').props['aria-activedescendant']).toBe(leading[0])
@@ -2307,7 +2308,7 @@ it('associates both timing selects with their exact visible names before and aft
       if (Array.isArray(node)) { node.forEach(visit); return }
       if (!node || typeof node !== 'object' || !('props' in node)) return
       const element = node as ReactElement<any>
-      if (element.type === 'label') labels.push(element)
+      if (element.type === SettingsLabel) labels.push(element)
       visit(element.props.children)
     }
     visit(page)
@@ -2888,25 +2889,17 @@ it('keeps folder controls out of Trash rows and their loading placeholders', asy
 })
 
 
-it.each(['recording', 'dictation'] as const)('opens the dictionary in %s and returns to its parent', async section => {
-  const { DictionaryLink, SettingsDetailLink } = await import('../src/renderer/src/components/SettingsKit')
+it.each(['recording', 'dictation'] as const)('opens the old %s dictionary address in its sidebar section', async section => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')
   const { isAppRoute, settingsDetail } = await import('../src/shared/routes')
-  const { sectionFor } = await import('../src/renderer/src/settingsSections')
-  let focus: string = section
-  const go = vi.fn((route: string) => { expect(isAppRoute(route)).toBe(true); focus = route.slice('/settings/'.length) })
-  vi.stubGlobal('window', { yogurt: { capabilities: {}, nav: { go } } })
-  const link = renderer(() => DictionaryLink({ section }))() as ReactElement<any>
-  SettingsDetailLink(link.props).props.onClick()
-  expect(focus).toBe(`${section}/dictionary`)
-  expect(sectionFor(focus)).toBe(section)
-  const draw = renderer(() => Settings({ focus }))
-  const detail = find(draw(), `settings-page-${section}-dictionary`)
-  expect(detail.props.hidden).toBe(false)
-  expect(find(draw(), `settings-page-${section}`).props.hidden).toBe(true)
-  find(detail, 'settings-back').props.onClick()
-  expect(focus).toBe(section)
-  expect(find(draw(), `settings-page-${section}`).props.hidden).toBe(false)
+  const { sectionFor, detailFor, settingsGroups } = await import('../src/renderer/src/settingsSections')
+  const focus = `${section}/dictionary`
+  vi.stubGlobal('window', { yogurt: { capabilities: {} } })
+  expect(isAppRoute(`/settings/${focus}`)).toBe(true)
+  expect(sectionFor(focus)).toBe('dictionary')
+  expect(detailFor(focus)).toBeUndefined()
+  expect(find(renderer(() => Settings({ focus }))(), 'settings-page-dictionary').props.hidden).toBe(false)
+  expect(settingsGroups[1].sections).toEqual(['recording', 'dictionary', 'dictation'])
   expect(settingsDetail('general/dictionary')).toBeUndefined()
   expect(isAppRoute('/settings/recording/dictionary/extra')).toBe(false)
 })
@@ -2918,7 +2911,7 @@ it('keeps a failed dictionary edit for retry and supports add, edit, duplicate a
   vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: entries }), onDictionary: () => () => {}, setDictionary } } })
   const draw = renderer(Dictionary)
   draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
-  find(draw(), 'dictionary-add').props.onClick()
+  find(draw(), 'dictionary-add-replacements').props.onClick()
   find(draw(), 'dictionary-word').props.onChange({ target: { value: 'Zimora' } })
   find(draw(), 'dictionary-heard').props.onChange({ target: { value: 'simora\nseem aura' } })
   setDictionary.mockRejectedValueOnce(new Error('disk unavailable'))
@@ -2947,8 +2940,13 @@ it('opens every detail page in its owning section and keeps existing deep links 
     const route = settingsDetailRoute(owner, detail as import('../src/shared/routes').SettingsDetail)
     const focus = route.slice('/settings/'.length)
     expect(isAppRoute(route)).toBe(true)
-    expect(sectionFor(focus)).toBe(owner)
+    expect(sectionFor(focus)).toBe(detail === 'dictionary' ? 'dictionary' : owner)
     const tree = renderer(() => Settings({ focus }))()
+    if (['dictionary', 'app-behavior', 'recording-options', 'phone'].includes(detail)) {
+      expect(detailFor(focus)).toBeUndefined()
+      expect(find(tree, `settings-page-${sectionFor(focus)}`).props.hidden).toBe(false)
+      continue
+    }
     expect(find(tree, `settings-page-${owner}-${detail}`).props.hidden).toBe(false)
     expect(find(tree, `settings-page-${owner}`).props.hidden).toBe(true)
     find(find(tree, `settings-page-${owner}-${detail}`), 'settings-back').props.onClick()
@@ -2969,7 +2967,7 @@ it('keeps configurable shortcuts in General in their intended order', async () =
   const children = page.props.children[2].props.children
   expect(children[0].props.children.map((child: ReactElement<any>) => (child.type as Function).name)).toEqual(['OpenShortcutSetting', 'RecordingShortcutSetting', 'MicShortcutSetting'])
   expect(children[1].props.inline).toBe(true)
-  const recording = find(renderer(() => Settings({ focus: 'recording/recording-options' }))(), 'settings-page-recording-recording-options')
+  const recording = find(renderer(() => Settings({ focus: 'recording/recording-options' }))(), 'settings-page-recording')
   for (const component of ['OpenShortcutSetting', 'RecordingShortcutSetting', 'MicShortcutSetting']) expect(() => find(recording, component)).toThrow()
 })
 
@@ -2990,14 +2988,14 @@ it.each([false, true])('keeps shortcut filtering working with inline mode %s', a
 it('restores keyboard focus to the detail row when returning to its parent', async () => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')
   vi.stubGlobal('window', { yogurt: { capabilities: {} } })
-  let focus = 'general/app-behavior'
+  let focus = 'general/updates'
   const draw = renderer(() => Settings({ focus }))
   const trigger = { focus: vi.fn() }, querySelector = vi.fn(() => trigger)
   find(draw(), 'settings-scroll').props.ref.current = { querySelector }
   focus = 'general'
   draw()
   vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 1 && deps[0] === focus)![0]()
-  expect(querySelector).toHaveBeenCalledWith('.settings-content:not([hidden]) [data-settings-open="app-behavior"]')
+  expect(querySelector).toHaveBeenCalledWith('.settings-content:not([hidden]) [data-settings-open="updates"]')
   expect(trigger.focus).toHaveBeenCalledWith({ preventScroll: true })
 })
 
@@ -3022,13 +3020,13 @@ it('Settings search opens the owning detail before focusing a matching row', asy
   expect(target.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'instant' })
 })
 
-it.each(['recording-options', 'summary-options'])('keeps the %s description without an ambiguous current value', async detail => {
+it.each(['summary-options'])('keeps the %s description without an ambiguous current value', async detail => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')
   const { SettingsDetailLink } = await import('../src/renderer/src/components/SettingsKit')
   vi.stubGlobal('window', { yogurt: { capabilities: {} } })
   const page = find(renderer(() => Settings({ focus: 'recording' }))(), 'settings-page-recording')
-  const group = page.props.children[1].props.children[1]
-  const link = group.props.children.find((node: ReactElement<any>) => node?.props.detail === detail)
+  const group = page.props.children[1].props.children[3]
+  const link = group.props.children
   expect(link.props.value).toBeNull()
   const row = SettingsDetailLink(link.props)
   expect(row.props['aria-describedby']).toBe(`settings-recording-${detail}-description`)
@@ -3036,53 +3034,54 @@ it.each(['recording-options', 'summary-options'])('keeps the %s description with
   expect(() => find(row, `settings-recording-${detail}-value`)).toThrow('Missing')
 })
 
-it('keeps the dictionary word count current when a push overtakes the first settings read', async () => {
-  const { DictionaryLink } = await import('../src/renderer/src/components/SettingsKit')
+it('keeps both dictionary lists current when a push overtakes the first settings read', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
   let resolve!: (value: unknown) => void, pushed!: (entries: unknown[]) => void
   const off = vi.fn()
   vi.stubGlobal('window', { yogurt: { settings: {
     get: () => new Promise(done => { resolve = done }), onDictionary: (callback: typeof pushed) => { pushed = callback; return off },
   } } })
-  const draw = renderer(() => DictionaryLink({ section: 'recording' }))
-  expect((draw() as ReactElement<any>).props.value).toBeUndefined()
+  const draw = renderer(Dictionary)
+  draw()
   const cleanup = vi.mocked(useEffect).mock.calls[0][0]()
-  pushed([{ word: 'Quillpad', heardAs: [] }])
-  expect((draw() as ReactElement<any>).props.value).toBe('1 word')
+  pushed([{ word: 'Quillpad', heardAs: [] }, { word: 'Zimora', heardAs: ['simora'] }])
+  expect(find(find(draw(), 'dictionary-words'), 'Edit Quillpad')).toBeDefined()
+  expect(find(find(draw(), 'dictionary-replacements'), 'Edit Zimora')).toBeDefined()
   resolve({ dictionary: [] }); await Promise.resolve()
-  expect((draw() as ReactElement<any>).props.value).toBe('1 word')
+  expect(find(find(draw(), 'dictionary-words'), 'Edit Quillpad')).toBeDefined()
   pushed([])
-  expect((draw() as ReactElement<any>).props.value).toBe('0 words')
+  expect(() => find(draw(), 'dictionary-entry')).toThrow('Missing')
   cleanup?.(); expect(off).toHaveBeenCalledOnce()
 })
 
-it('does not describe a failed dictionary read as an empty dictionary', async () => {
-  const { DictionaryLink } = await import('../src/renderer/src/components/SettingsKit')
-  vi.stubGlobal('window', { yogurt: { settings: { get: async () => { throw new Error('unavailable') }, onDictionary: () => () => {} } } })
-  const draw = renderer(() => DictionaryLink({ section: 'dictation' }))
+it('does not describe a failed dictionary read as empty and offers retry', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  const get = vi.fn().mockRejectedValueOnce(new Error('unavailable')).mockResolvedValueOnce({ dictionary: [] })
+  vi.stubGlobal('window', { yogurt: { settings: { get, onDictionary: () => () => {} } } })
+  const draw = renderer(Dictionary)
   draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
-  expect((draw() as ReactElement<any>).props.value).toBe('Unavailable')
+  expect(find(draw(), 'SettingsStatus').props.children[0]).toBe("Couldn't load settings.")
+  expect(() => find(draw(), 'dictionary-words')).toThrow('Missing')
+  find(draw(), 'text-action').props.onClick(); await Promise.resolve()
+  expect(find(draw(), 'dictionary-words')).toBeDefined()
 })
 
-it('refreshes the main-page summary from saved preferences after returning from a detail', async () => {
+it('refreshes inline General controls after returning from a detail', async () => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')
   let focus = 'general', saved = { openAtLogin: false }
   vi.stubGlobal('window', { yogurt: { capabilities: {}, settings: { get: async () => saved } } })
   const draw = renderer(() => Settings({ focus }))
-  const summary = () => {
-    const group = find(find(draw(), 'settings-page-general'), 'settings-group')
-    return group.props.children.find((row: ReactElement<any>) => row?.props.detail === 'app-behavior')
-  }
   const read = async () => {
     draw()
     vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 2 && deps[0] === 0 && deps[1] === focus)![0]()
     await Promise.resolve()
   }
   await read()
-  expect(summary().props.value).toBe('Manually')
-  focus = 'general/app-behavior'; draw()
+  expect(find(draw(), 'login-toggle').props['aria-checked']).toBe(false)
+  focus = 'general/updates'; draw()
   saved = { openAtLogin: true }; focus = 'general'
   await read()
-  expect(summary().props.value).toBe('At login')
+  expect(find(draw(), 'login-toggle').props['aria-checked']).toBe(true)
 })
 
 it.each([
@@ -3118,12 +3117,89 @@ it('keeps unavailable dictation history distinct from empty history and retries 
   expect(find(find(draw(), 'dictation-history'), 'settings-description').props.children).toBe('What you dictate shows up here, so you can copy it again.')
 })
 
-it('keeps the phone summary hidden when the companion service is unavailable', async () => {
+it('keeps inline phone settings hidden when the companion service is unavailable', async () => {
   const { PhoneSettings } = await import('../src/renderer/src/components/PhoneSettings')
   vi.stubGlobal('window', { yogurt: { phone: true, companion: { status: async () => null, onStatus: () => () => {} } } })
-  const link = PhoneSettings({ summary: true }) as ReactElement<any>
+  const link = PhoneSettings() as ReactElement<any>
   const draw = renderer(() => (link.type as Function)(link.props))
-  expect((draw() as ReactElement<any>).props.value).toBeUndefined()
+  expect(find(draw(), 'phone-pair').props.disabled).toBe(true)
   vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
   expect(draw()).toBeNull()
+})
+
+it('adds a plain word without touching replacements and rejects cross-list duplicates', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  let entries = [{ word: 'Zimora', heardAs: ['simora', 'seem aura'] }]
+  const setDictionary = vi.fn(async next => { entries = next; return { entries } })
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: entries }), onDictionary: () => () => {}, setDictionary } } })
+  const draw = renderer(Dictionary)
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  find(draw(), 'dictionary-add-words').props.onClick()
+  expect(() => find(draw(), 'dictionary-heard')).toThrow('Missing')
+  const submit = () => find(draw(), 'dictionary-form').props.onSubmit({ preventDefault() {} })
+  find(draw(), 'dictionary-word').props.onChange({ target: { value: 'SIMORA' } })
+  submit()
+  expect(find(draw(), 'dictionary-error').props.children).toBe('That word or spelling is already in the dictionary.')
+  expect(setDictionary).not.toHaveBeenCalled()
+  find(draw(), 'dictionary-word').props.onChange({ target: { value: 'Quillpad' } })
+  submit(); await Promise.resolve(); await Promise.resolve()
+  expect(entries).toEqual([{ word: 'Zimora', heardAs: ['simora', 'seem aura'] }, { word: 'Quillpad', heardAs: [] }])
+  expect(find(find(draw(), 'dictionary-words'), 'Edit Quillpad')).toBeDefined()
+  expect(find(find(draw(), 'dictionary-replacements'), 'Edit Zimora')).toBeDefined()
+})
+
+it('keeps Your name in General when indexing Recording & notes', async () => {
+  const { Settings } = await import('../src/renderer/src/screens/Settings')
+  vi.stubGlobal('window', { yogurt: { capabilities: {} } })
+  const tree = renderer(() => Settings({ focus: 'recording', indexing: true }))()
+  expect(find(find(tree, 'settings-page-general'), 'settings-name')).toBeDefined()
+  expect(() => find(find(tree, 'settings-page-recording'), 'settings-name')).toThrow('Missing')
+})
+
+it.each([
+  ['Your name', 'general', '/settings'],
+  ['Open at login', 'general', '/settings'],
+  ['Stop recording when the call ends', 'recording', '/settings/recording'],
+  ['Microphone', 'connections', '/settings/connections'],
+  ['Names from your calls', 'connections', '/settings/connections'],
+  ['Words', 'dictionary', '/settings/dictionary'],
+  ['Replacements', 'dictionary', '/settings/dictionary'],
+  ['Pair a phone', 'connections', '/settings/connections'],
+])('search finds the inline %s row and focuses its control', async (label, section, route) => {
+  const { SettingsSidebar } = await import('../src/renderer/src/components/SettingsSidebar')
+  const control = { focus: vi.fn(), matches: () => true }
+  const target = { textContent: label, dataset: { settingsControl: 'control' }, parentElement: null, isConnected: true,
+    getAttribute: () => null, matches: () => false, closest: vi.fn(), scrollIntoView: vi.fn() }
+  target.closest.mockImplementation((selector: string) => selector === '.settings-row' ? target : null)
+  const page = { dataset: { settingsSection: section }, querySelectorAll: () => [target] }
+  const screen = { querySelectorAll: () => [page] }
+  vi.stubGlobal('document', { querySelector: () => screen, getElementById: (id: string) => id === 'control' ? control : null })
+  vi.stubGlobal('MutationObserver', class { observe() {} disconnect() {} })
+  vi.stubGlobal('window', { yogurt: { os: 'darwin' } })
+  const go = vi.fn(), draw = renderer(() => SettingsSidebar({ focus: 'general', go, onFilter() {} }))
+  find(draw(), 'settings-filter').props.onChange({ target: { value: label } })
+  draw(); vi.mocked(useLayoutEffect).mock.calls[0][0]()
+  find(draw(), 'settings-nav-result').props.onClick()
+  expect(go).toHaveBeenCalledWith(route)
+  expect(control.focus).toHaveBeenCalledWith({ preventScroll: true })
+  expect(target.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'instant' })
+})
+
+it.each(['words', 'replacements'] as const)('focuses the first %s field and returns to its Add button after cancel', async kind => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: [] }), onDictionary: () => () => {} } } })
+  const draw = renderer(Dictionary)
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  find(draw(), `dictionary-add-${kind}`).props.onClick()
+  const field = find(draw(), kind === 'words' ? 'dictionary-word' : 'dictionary-heard')
+  const focus = vi.fn()
+  field.props.ref.current = { focus }
+  vi.mocked(useEffect).mock.calls[1][0]()
+  expect(focus).toHaveBeenCalledOnce()
+  const actions = find(find(draw(), 'dictionary-form'), 'SettingsActions')
+  actions.props.children[1].props.onClick()
+  const addFocus = vi.fn(), add = find(draw(), `dictionary-add-${kind}`)
+  add.props.ref({ focus: addFocus })
+  vi.mocked(useEffect).mock.calls[2][0]()
+  expect(addFocus).toHaveBeenCalledOnce()
 })

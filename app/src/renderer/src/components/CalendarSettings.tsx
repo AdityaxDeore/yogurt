@@ -110,11 +110,11 @@ export function CalendarSettings({ connect = false, access, onAccessChanged, hea
             <button className="workspace-button" onClick={reload}>{t('Try again')}</button>
           </div>}
           {!link && sys === 'granted' && !view.calendars.some((c) => !c.link) && <p className="settings-row settings-description">{t('No calendars found on this Mac.')}</p>}
-          {view.calendars.map((c) => <label key={c.id} data-testid="calendar-choice" className="settings-row settings-calendar-choice">
+          {view.calendars.map((c) => <div key={c.id} data-testid="calendar-choice" className="settings-row settings-calendar-choice">
             <span className="settings-row-copy"><span className="settings-label settings-calendar-name"><span className="settings-calendar-dot" style={{ backgroundColor: c.color }} aria-hidden="true" />{c.name}</span><span className="settings-description block">{c.source}</span></span>
-            <Checkbox checked={c.enabled} disabled={busy || saving.has(c.id)} onChange={(e) => void choose(c.id, e.target.checked)} />
+            <Checkbox aria-label={c.name} checked={c.enabled} disabled={busy || saving.has(c.id)} onChange={(e) => void choose(c.id, e.target.checked)} />
             {c.link && <button type="button" data-testid="calendar-link-remove" className="workspace-button shrink-0" disabled={busy || saving.has(c.id)} onClick={(e) => { e.preventDefault(); void removeLink(c.id) }}>{t('Remove')}</button>}
-          </label>)}</>}</LoadingContent>
+          </div>)}</>}</LoadingContent>
         {view && view.status !== 'error' && <>
           <SettingsDisclosure ref={addButton} data-testid="calendar-link-add"
             aria-expanded={adding} aria-controls="settings-calendar-add" disabled={busy}

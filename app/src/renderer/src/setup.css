@@ -17,8 +17,9 @@
 .settings-row-copy { flex:1 1 160px;min-width:0; }
 .settings-row > :is(button,.settings-select-wrap,.settings-name-field) { margin-inline-start:auto; }
 .settings-label { font-size:13px;line-height:19px;font-weight:500; }
-.settings-description { margin-top:3px;font-size:12px;line-height:18px;color:var(--muted);text-wrap:pretty; }
+.settings-description,.settings-shortcut-error { margin-top:3px;font-size:12px;line-height:18px;color:var(--muted);text-wrap:pretty; }
 .settings-description .text-action { margin-block:-4px; }
+.settings-info.ghost-btn { display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:4px;margin-inline-start:2px;vertical-align:middle;color:var(--muted); }
 .settings-action { flex:none; }
 .settings-row-actions { display:flex;flex:none;flex-wrap:wrap;align-items:center;gap:8px;margin-inline-start:auto;max-width:100%; }
 /* a row whose text can shrink or wrap: its buttons never drop under it */
@@ -155,7 +156,6 @@
 @media (prefers-color-scheme:dark) { .setup-checklist-trigger .search-group-count { background:var(--sidebar-field); } }
 .settings-calendar-dot { flex:none;width:10px;height:10px;border-radius:3px;background:var(--muted); }
 .settings-calendar-name { display:flex;align-items:center;gap:6px; }
-.settings-calendar-choice { cursor:pointer; }
 
 .finish-setup-header { display:flex;justify-content:space-between;align-items:center;height:40px;padding:0 12px;border-bottom:1px solid var(--line); }
 .finish-setup-header h2 { font-size:13px;line-height:18px;font-weight:600;color:var(--ink); }
@@ -631,13 +631,16 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 .settings-shortcut-cue .search-shortcut { display:inline-flex;vertical-align:middle;margin-inline:2px; }
 .settings-shortcut-description { display:grid; }
 /* Registration feedback must not move the row while its popover is open. */
-.settings-shortcut-description>span { grid-area:1/1; }
+.settings-shortcut-description>p { grid-area:1/1;align-self:start; }
 .settings-shortcut-description>[aria-hidden=true] { visibility:hidden; }
 
 .settings-back { display:inline-flex;align-items:center;gap:4px;min-height:28px;margin-block-end:12px;margin-inline-start:-6px;padding:4px 6px; }
 .dictionary-form .settings-name-field { width:min(280px,100%); }
 .dictionary-form textarea.settings-name-field { height:auto;min-height:76px;padding-block:7px;resize:vertical; }
 .settings-screen [data-testid=dictionary] .empty-state { min-height:180px; }
+.dictionary-entry-text { display:flex;align-items:center;gap:12px; }
+.dictionary-entry-text>.settings-label { flex:1;min-width:0; }
+.dictionary-entry-text>span:dir(rtl) { transform:scaleX(-1); }
 
 @media (hover:hover) {
   [data-testid=dictionary-entry] .dictation-actions { opacity:0; }

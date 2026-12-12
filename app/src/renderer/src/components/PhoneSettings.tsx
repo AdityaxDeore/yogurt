@@ -1,5 +1,5 @@
 import { createElement, useEffect, useState } from 'react'
-import { SettingsActions, SettingsDetailLink, SettingsStatus } from './SettingsKit'
+import { SettingsActions, SettingsInfo, SettingsStatus } from './SettingsKit'
 import type { CompanionStatus } from '../../../shared/companion'
 import { language, t } from '../../../shared/i18n'
 
@@ -19,12 +19,12 @@ function lastSeen(at: number, now: number) {
 }
 
 /** Settings → iPhone */
-export function PhoneSettings({ heading = true, summary = false }: { heading?: boolean; summary?: boolean } = {}) {
-  return globalThis.window?.yogurt?.phone ? createElement(PhoneSection, { heading, summary }) : null
+export function PhoneSettings({ heading = true }: { heading?: boolean } = {}) {
+  return globalThis.window?.yogurt?.phone ? createElement(PhoneSection, { heading }) : null
 }
 
 /** pair the iPhone app with a code, see the paired phone, unpair it */
-function PhoneSection({ heading, summary }: { heading: boolean; summary: boolean }) {
+function PhoneSection({ heading }: { heading: boolean }) {
   const [status, setStatus] = useState<CompanionStatus | null>()
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -38,7 +38,7 @@ function PhoneSection({ heading, summary }: { heading: boolean; summary: boolean
     return () => { live = false; off() }
   }, [])
   // the countdown moves every second, "last seen" by the minute
-  const tick = summary ? 0 : status?.pairing ? 1000 : status?.paired ? 30_000 : 0
+  const tick = status?.pairing ? 1000 : status?.paired ? 30_000 : 0
   useEffect(() => {
     if (!tick) return
     setNow(Date.now())
@@ -47,8 +47,6 @@ function PhoneSection({ heading, summary }: { heading: boolean; summary: boolean
   }, [tick])
   // fake mode, or it didn't start: nothing here to pair
   if (status === null) return null
-  if (summary) return <SettingsDetailLink section="connections" detail="phone" label="iPhone" description={t('Pair your iPhone on the same Wi-Fi.')}
-    value={status?.error ? t('Unavailable') : status && (status.paired?.name ?? t('Not connected yet'))} />
 
   const act = async (run: () => Promise<CompanionStatus | null>) => {
     setBusy(true)
@@ -84,7 +82,7 @@ function PhoneSection({ heading, summary }: { heading: boolean; summary: boolean
   const pairButton = <button type="button" data-settings-item data-testid="phone-pair" disabled={busy || !status} onClick={() => void start()} className="workspace-button settings-action">{t('Pair a phone')}</button>
 
   return <section data-testid="phone-settings" aria-labelledby="phone-settings-heading">
-    <h2 id="phone-settings-heading" data-settings-keywords={t('Pair a phone')} className={heading ? "settings-section-heading" : "sr-only"}>iPhone</h2>
+    <h2 id="phone-settings-heading" aria-label="iPhone" data-settings-keywords={t('Pair a phone')} className={heading ? "settings-section-heading" : "sr-only"}>iPhone {(!paired || pairing) && <SettingsInfo id="phone-wifi-note">{t('Your iPhone talks to this computer only on the same Wi-Fi. Nothing goes through the internet.')}</SettingsInfo>}</h2>
     <div className="settings-group">
       {pairing ? <div data-testid="phone-pairing" className="settings-row">
         <div className="settings-row-copy">
@@ -121,7 +119,6 @@ function PhoneSection({ heading, summary }: { heading: boolean; summary: boolean
         {status?.error !== 'keychain' && pairButton}
       </div>}
       {network}
-      {(!paired || pairing) && <p data-testid="phone-wifi-note" className="settings-row settings-description">{t('Your iPhone talks to this computer only on the same Wi-Fi. Nothing goes through the internet.')}</p>}
     </div>
   </section>
 }

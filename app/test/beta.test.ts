@@ -35,9 +35,9 @@ describe('Tell speakers apart, in Settings → Recording & notes', () => {
     expect(tellsSpeakersApart(loadSettings(file2))).toBe(false)
     expect(tellsSpeakersApart({ tellSpeakersApart: true })).toBe(true)
   })
-  it('has a switch in Recording options, saved through its own handler', () => {
+  it('has a switch in Recording & notes, saved through its own handler', () => {
     const page = readFileSync(join(__dirname, '../src/renderer/src/screens/Settings.tsx'), 'utf8')
-    const recording = page.slice(page.indexOf("detailPage('recording', 'recording-options'"), page.indexOf("detailPage('recording', 'language'"))
+    const recording = page.slice(page.indexOf("page('recording'"), page.indexOf("page('notifications'"))
     expect(recording).toContain('data-testid="settings-speakers-apart-toggle"')
     const prefs = readFileSync(join(__dirname, '../src/main/preferences.ts'), 'utf8')
     expect(prefs).toMatch(/ipcMain\.handle\('settings:speakers-apart'[^\n]*\n\s*if \(typeof on !== 'boolean'\) return/)

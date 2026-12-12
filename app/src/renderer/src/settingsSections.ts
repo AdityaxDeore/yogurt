@@ -1,15 +1,16 @@
 import { settingsDetail, settingsSections, type SettingsSection } from '../../shared/routes'
 import { t } from '../../shared/i18n'
 import { BETA_FEATURES } from '../../shared/beta'
-import { AudioLines, Bell, Download, FlaskConical, Link, Mic, SlidersHorizontal, Upload } from './components/Icons'
+import { AudioLines, Bell, BookA, Download, FlaskConical, Link, Mic, SlidersHorizontal, Upload } from './components/Icons'
 
 // synonyms: headings and labels already on each page, so search finds a section by what's in it ('Granola' is never translated)
 export const sections = {
-  general: { label: () => t('General'), icon: SlidersHorizontal, synonyms: () => [t('App language'), t('Updates')] },
+  general: { label: () => t('General'), icon: SlidersHorizontal, synonyms: () => [t('App language'), t('Your name'), t('Updates')] },
   notifications: { label: () => t('Notifications'), icon: Bell, synonyms: () => [t('Meeting reminders')] },
-  recording: { label: () => t('Recording & notes'), icon: AudioLines, synonyms: () => [t('Microphone'), t('Language'), t('Custom words'), t('Tell speakers apart')] },
-  dictation: { label: () => t('Dictation'), icon: Mic, synonyms: () => [t('Shortcut'), t('Type with your voice'), t('Custom words')] },
-  connections: { label: () => t('Connections'), icon: Link, synonyms: () => [t('Calendars'), t('AI apps')] },
+  recording: { label: () => t('Recording & notes'), icon: AudioLines, synonyms: () => [t('Microphone'), t('Language'), t('Tell speakers apart')] },
+  dictionary: { label: () => t('Dictionary'), icon: BookA, synonyms: () => [t('Words'), t('Replacements'), t('Custom words'), t('Heard as'), t('Write as')] },
+  dictation: { label: () => t('Dictation'), icon: Mic, synonyms: () => [t('Shortcut'), t('Type with your voice')] },
+  connections: { label: () => t('Permissions & connections'), icon: Link, synonyms: () => [t('Microphone'), t('Call audio'), t('Names from your calls'), t('Calendars'), t('AI apps'), 'iPhone'] },
   import: { label: () => t('Import'), icon: Upload, synonyms: () => ['Granola', 'CSV', t('API key')] },
   storage: { label: () => t('Storage & backup'), icon: Download, synonyms: () => [t('Backup'), t('Models')] },
   // things still being worked on, each a switch (shared/beta.ts)
@@ -18,11 +19,12 @@ export const sections = {
 
 export const settingsGroups: { label(): string; sections: SettingsSection[] }[] = [
   { label: () => 'Yogurt', sections: ['general', 'notifications', 'beta'] },
-  { label: () => t('Recording'), sections: ['recording', 'dictation'] },
+  { label: () => t('Recording'), sections: ['recording', 'dictionary', 'dictation'] },
   { label: () => t('Workspace'), sections: ['connections', 'import', 'storage'] },
 ]
 
 export function sectionFor(focus?: string): SettingsSection {
+  if (settingsDetail(focus) === 'dictionary') return 'dictionary'
   if (settingsDetail(focus)) return focus!.split('/')[0] as SettingsSection
   if (focus === 'calendar') return 'connections'
   if (focus === 'recordings') return 'storage'
@@ -33,5 +35,6 @@ export function sectionFor(focus?: string): SettingsSection {
 export function detailFor(focus?: string) {
   if (focus === 'calendar') return 'calendars'
   if (focus === 'notes-model') return 'summary-options'
-  return settingsDetail(focus)
+  const detail = settingsDetail(focus)
+  return detail && !['dictionary', 'app-behavior', 'recording-options', 'phone'].includes(detail) ? detail : undefined
 }

@@ -1,11 +1,27 @@
-import { Fragment, useEffect, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
+import { Fragment, type ComponentProps, type ReactNode, type RefObject } from 'react'
 import { Select } from '@base-ui/react/select'
+import { Tooltip } from '@base-ui/react/tooltip'
 import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { dirOf, language, t } from '../../../shared/i18n'
-import { Check, ChevronDown } from './Icons'
+import { Check, ChevronDown, Info } from './Icons'
+import { ActionTooltipPopup } from './ActionTooltipPopup'
 import { settingsDetailRoute, type SettingsSection, type SettingsDetail } from '../../../shared/routes'
 
 // Rows, titles and groups share the settings-* styles; these keep repeated state and action markup consistent.
+export function SettingsLabel({ htmlFor, children, className = 'settings-label', ...props }: ComponentProps<'span'> & { htmlFor?: string }) {
+  // Name the control without making the label or the space beside it another click target.
+  return <span id={htmlFor ? `${htmlFor}-label` : undefined} data-settings-control={htmlFor} {...props} className={className}>{children}</span>
+}
+
+export function SettingsInfo({ children, id }: { children: string; id?: string }) {
+  return <><Tooltip.Root>
+    <Tooltip.Trigger className="ghost-btn settings-info" aria-label={t('Learn more')}>
+      <Info size={14} aria-hidden="true" />
+    </Tooltip.Trigger>
+    <ActionTooltipPopup label={children} multiline />
+  </Tooltip.Root>{id && <span id={id} className="sr-only">{children}</span>}</>
+}
+
 export function SettingsStatus({ className = '', ...props }: ComponentProps<'div'>) {
   return <div role="status" {...props} className={`settings-status ${className}`} />
 }
@@ -34,7 +50,7 @@ export function SettingsSelect({ value, items, onValueChange, display, triggerRe
     <Select.Root value={items.some(item => item.value === value) ? value : null} items={items} disabled={props.disabled}
       onValueChange={next => { if (next !== null) onValueChange(next) }} onOpenChange={onOpenChange} onOpenChangeComplete={open => { if (!open) onClosed?.() }}>
       <span className="settings-select-wrap">
-        <Select.Trigger {...props} ref={triggerRef} className="settings-select">
+        <Select.Trigger aria-labelledby={props.id ? `${props.id}-label` : undefined} {...props} ref={triggerRef} className="settings-select">
           <Select.Value>{display}</Select.Value><ChevronDown size={14} aria-hidden="true" />
         </Select.Trigger>
       </span>
@@ -64,16 +80,4 @@ export function SettingsDetailLink({ section, detail, label, description, value 
     <span className="settings-row-copy"><span className="settings-label block truncate" title={label}>{label}</span><span id={`${id}-description`} className="settings-description block">{description}</span></span>
     {current !== null && <span id={`${id}-value`} className="settings-detail-value" title={current}><bdi>{current}</bdi></span>}
   </SettingsDisclosure>
-}
-
-export function DictionaryLink({ section }: { section: 'recording' | 'dictation' }) {
-  const [count, setCount] = useState<number | null>()
-  useEffect(() => {
-    let live = true, pushed = false
-    const off = window.yogurt.settings.onDictionary(entries => { pushed = true; setCount(entries.length) })
-    void window.yogurt.settings.get().then(p => { if (live && !pushed) setCount(p.dictionary.length) }, () => { if (live && !pushed) setCount(null) })
-    return () => { live = false; off() }
-  }, [])
-  return <SettingsDetailLink section={section} detail="dictionary" label={t('Dictionary')} description={t('Words and spellings for new meeting transcripts and dictations.')}
-    value={count === null ? t('Unavailable') : count === undefined ? undefined : t('{count} words', { count })} />
 }

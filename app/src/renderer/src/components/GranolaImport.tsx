@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { GRANOLA_CSV_BYTES, type GranolaMethod, type GranolaStatus } from '../../../shared/granola'
 import { language, t } from '../../../shared/i18n'
-import { SettingsActions, SettingsSelect, SettingsStatus } from './SettingsKit'
+import { SettingsActions, SettingsLabel, SettingsSelect, SettingsStatus } from './SettingsKit'
 
 export function ImportSettings() {
   return <section data-testid="import-settings">
     <div className="settings-group settings-import">
       <div className="settings-row">
-        <label htmlFor="import-source" className="settings-label settings-row-copy" data-settings-keywords={['Granola', t('Import'), 'CSV', t('API key')].join(' ')}>{t('Import from')}</label>
+        <SettingsLabel htmlFor="import-source" className="settings-label settings-row-copy" data-settings-keywords={['Granola', t('Import'), 'CSV', t('API key')].join(' ')}>{t('Import from')}</SettingsLabel>
         <SettingsSelect id="import-source" value="granola" items={[{ value: 'granola', label: 'Granola' }]} onValueChange={() => {}} />
       </div>
       <GranolaMethods />

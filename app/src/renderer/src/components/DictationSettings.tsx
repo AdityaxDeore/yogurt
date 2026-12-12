@@ -3,7 +3,7 @@ import { type Dictation, type DictationSettings as Settings } from '../../../sha
 import { t } from '../../../shared/i18n'
 import { ShortcutSetting } from './ShortcutSetting'
 import { Check, Copy, Trash2 } from './Icons'
-import { DictionaryLink, SettingsDetailLink } from './SettingsKit'
+import { SettingsDetailLink, SettingsInfo } from './SettingsKit'
 import { SpokenSetting } from './SpokenSetting'
 import { SettingsToggle } from './SettingsToggle'
 import { TurnOn } from './TurnOn'
@@ -53,8 +53,9 @@ export function DictationSettings({ page = 'main' }: { page?: 'main' | 'options'
       {page === 'main' && <>
       <div className="settings-row">
         <div className="settings-row-copy">
-          <p className="settings-label">{t('Type with your voice')}</p>
-          <p className="settings-description">{t('Works wherever you can type, with the shortcut below. Speech is processed on this computer.')} {!s.shortcut && t('No shortcut set.')}</p>
+          <span className="settings-label">{t('Type with your voice')}</span>
+          <SettingsInfo>{t('Works wherever you can type, with the shortcut below. Speech is processed on this computer.')}</SettingsInfo>
+          {!s.shortcut && <p className="settings-description">{t('No shortcut set.')}</p>}
         </div>
         <SettingsToggle data-testid="dictation-toggle" role="switch" aria-checked={s.on} aria-label={t('Type with your voice')} className="settings-toggle"
           onClick={() => window.yogurt.dictation.set({ on: !s.on }).then(setS)}>
@@ -63,15 +64,14 @@ export function DictationSettings({ page = 'main' }: { page?: 'main' | 'options'
       </div>
       <ShortcutSetting kind="dictation" s={s} onChange={changeShortcut} onRefresh={refreshSettings} />
       <SettingsDetailLink section="dictation" detail="dictation-history" label={t('Recent dictations')} description={t('Copy or remove your recent dictations.')} value={items === null ? t('Unavailable') : items && t('{count} dictations', { count: items.length })} />
-      <DictionaryLink section="dictation" />
       <SettingsDetailLink section="dictation" detail="dictation-options" label={t('Dictation options')} description={t('Choose sounds, pasting and spoken language.')} value={s.pasteAutomatically ? t('Paste automatically') : t('Copy')} />
       </>}
       {page === 'options' && <>
       <div className="settings-row">
         <div className="settings-row-copy">
-          <p className="settings-label" id="dictation-paste-label">{t('Paste automatically')}</p>
-          <p className="settings-description" id="dictation-paste-description">{mac() && !s.canPaste
-            ? t('Allow Accessibility to paste into other apps.') : t("Put your words in the field you're typing in.")}</p>
+          <span className="settings-label" id="dictation-paste-label">{t('Paste automatically')}</span>
+          <SettingsInfo id="dictation-paste-description">{mac() && !s.canPaste
+            ? t('Allow Accessibility to paste into other apps.') : t("Put your words in the field you're typing in.")}</SettingsInfo>
           {mac() && !s.canPaste && <button className="text-action" disabled={!s.on} data-testid="dictation-allow-paste" onClick={() =>
             window.yogurt.dictation.pasteExplanation(true).then(() => window.yogurt.dictation.allowPaste())
               .then(() => window.yogurt.dictation.settings()).then(setS)
@@ -85,8 +85,8 @@ export function DictationSettings({ page = 'main' }: { page?: 'main' | 'options'
       </div>
       <div className="settings-row">
         <div className="settings-row-copy">
-          <p className="settings-label" id="dictation-restore-label">{t('Restore clipboard')}</p>
-          <p className="settings-description" id="dictation-restore-description">{t('After pasting, put back what was on the clipboard.')}</p>
+          <span className="settings-label" id="dictation-restore-label">{t('Restore clipboard')}</span>
+          <SettingsInfo id="dictation-restore-description">{t('After pasting, put back what was on the clipboard.')}</SettingsInfo>
         </div>
         <SettingsToggle data-testid="dictation-restore-clipboard" disabled={!s.on || !s.pasteAutomatically || !s.canPaste} role="switch" aria-checked={s.restoreClipboard}
           aria-labelledby="dictation-restore-label" aria-describedby="dictation-restore-description" className="settings-toggle"
@@ -105,10 +105,10 @@ export function DictationSettings({ page = 'main' }: { page?: 'main' | 'options'
       </div>
       {mac() && <div className="settings-row">
         <div className="settings-row-copy">
-          <p className="settings-label" id="dictation-mute-label">{t('Mute other audio while dictating')}</p>
-          <p className="settings-description" id="dictation-mute-description">{!callAudio || callAudio === 'granted'
+          <span className="settings-label" id="dictation-mute-label">{t('Mute other audio while dictating')}</span>
+          <SettingsInfo id="dictation-mute-description">{!callAudio || callAudio === 'granted'
             ? t("Other apps stay silent until you stop, so a call can't distract you or get into your words.")
-            : t('Yogurt needs call audio access to mute other apps. Nothing is recorded.')}</p>
+            : t('Yogurt needs call audio access to mute other apps. Nothing is recorded.')}</SettingsInfo>
           {/* Yogurt's words first; the Mac's prompt (or System Settings) only from this button, never from a dictation */}
           {s.on && callAudio && callAudio !== 'granted' && <TurnOn kind="systemAudio" status={callAudio} label={t('Turn on call audio')}
             className="text-action" testId="dictation-allow-mute" descriptionId="dictation-mute-description"
