@@ -421,6 +421,45 @@ it('shows time, guest replies, location and trimmed notes before independent eve
   expect(guest.toolTip).toBe(`${name} · Declined`)
 })
 
+it('omits tooltips on event rows and on details that fit after whitespace normalization', () => {
+  for (const title of ['Review', 'Review '.repeat(20)]) {
+    const row = trayItems(null, [{ ...event, title, location: ' Room\n one ', notes: 'Read the draft.' }], [], now)[1]
+    expect(row.toolTip).toBeUndefined()
+    expect(row.submenu?.find(i => i.label === 'Room one')?.toolTip).toBeUndefined()
+    expect(row.submenu?.find(i => i.label === 'Read the draft.')?.toolTip).toBeUndefined()
+    expect(row.submenu?.[1].toolTip).toBeUndefined()
+    expect(row.submenu?.[0].toolTip).toBe(title.length > 60 ? title : undefined)
+  }
+  for (const length of [60, 61]) {
+    const notes = '👩🏽‍💻'.repeat(length)
+    const details = trayItems(null, [{ ...event, notes }], [], now)[1].submenu!
+    expect(details[2].toolTip).toBe(length > 60 ? notes : undefined)
+  }
+})
+
+it.each([
+  ['', ''],
+  ['Review the draft.\n\n', 'Review the draft.'],
+  ['', 'Bring the updated numbers.'],
+  ['Review the draft.\n\n', 'Review the draft. Bring the updated numbers.'],
+])('removes the generated conference section while preserving surrounding notes (%s, %s)', (before, expected) => {
+  const marker = '-::~:~::~:~:~:~:~:~:~:~::~:~::-'
+  const after = expected.includes('Bring') ? '\n\nBring the updated numbers.' : ''
+  const notes = `${before}${marker}\nJoin with Google Meet: https://meet.google.com/abc-defg-hij\nOr dial: +1 555-0100 PIN: 123456#\nPlease do not edit this section.\n${marker}${after}`
+  const meeting = { ...event, notes }
+  const details = trayItems(null, [meeting], [], now)[1].submenu!.filter(i => i.id === 'detail')
+  expect(details.map(i => i.label)).toEqual(['Launch planning', 'Nov 9 2:00 PM – 3:00 PM', ...(expected ? [expected] : [])])
+  expect(meeting.notes).toBe(notes)
+})
+
+it('removes an unfinished generated section but keeps ordinary notes and links', () => {
+  const notes = 'Review the draft.\n-::~:~::~:~:~:~::-\nJoin with Google Meet: https://meet.google.com/abc-defg-hij'
+  const details = (text: string) => trayItems(null, [{ ...event, notes: text }], [], now)[1].submenu!.filter(i => i.id === 'detail')
+  expect(details(notes).at(-1)?.label).toBe('Review the draft.')
+  expect(details('Read https://docs.example.test/draft before joining.').at(-1)?.label).toBe('Read https://docs.example.test/draft before joining.')
+  expect(details('Join the research discussion about meeting tools.').at(-1)?.label).toBe('Join the research discussion about meeting tools.')
+})
+
 it('keeps past and all-day details usable with recording actions disabled', () => {
   for (const meeting of [{ ...event, start: now - 3600000, end: now }, { ...event, allDay: true }]) {
     const details = trayItems(null, [{ ...meeting, calendarItemId: 'item' }], [], now)[1].submenu!

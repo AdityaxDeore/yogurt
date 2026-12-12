@@ -92,7 +92,11 @@ export function calendarEventUrl(event: CalEvent, os: string): string | undefine
 }
 
 function eventDetails(event: CalEvent, recording: boolean, now: number, os: string, clock: typeof formatTrayTime): TrayItem[] {
-  const detail = (label: string, toolTip = label): TrayItem => ({ id: 'detail', label: shortLabel(label), toolTip, enabled: false })
+  const detail = (raw: string, full = raw): TrayItem => {
+    const label = shortLabel(raw)
+    return { id: 'detail', label, toolTip: label !== shortLabel(full, Infinity) ? full : undefined, enabled: false }
+  }
+  const notes = event.notes?.replace(/-::~[~:-]+[\s\S]*?(?:-::~[~:-]+|$)/g, '\n').trim()
   const reply = { accepted: t('Accepted'), declined: t('Declined'), tentative: t('Tentative'), pending: t('No reply'), delegated: t('Delegated') }
   const action = (id: TrayItem['id'], label: string, enabled = true): TrayItem => ({ id, label, enabled, eventId: event.id })
   const canRecord = !recording && !event.allDay && event.end > now
@@ -106,7 +110,7 @@ function eventDetails(event: CalEvent, recording: boolean, now: number, os: stri
       return detail(`${shortLabel(person.name, 40)}${status}`, `${person.name}${status}`)
     }),
     ...(event.location?.trim() ? [detail(event.location)] : []),
-    ...(event.notes?.trim() ? [detail(event.notes)] : []),
+    ...(notes ? [detail(notes)] : []),
     { id: 'sep', label: '', enabled: true },
     ...(event.url?.trim() ? [action('join', t('Join and record'), canRecord), action('join-only', t('Join without recording'))] : []),
     action('record', t('Record'), canRecord),
@@ -144,7 +148,7 @@ export function trayItems(active: { id?: string; eventId?: string | null; title:
       const title = shortLabel(titleOf(event), 40)
       const label = event.allDay ? t('All day · {titles}', { titles: title })
         : `${clock(event.start, false)} · ${live ? timeLeft(title, event.end, now) : title}`
-      meeting.push({ id: 'next', label, toolTip: titleOf(event), eventId: event.id, enabled: true,
+      meeting.push({ id: 'next', label, eventId: event.id, enabled: true,
         submenu: eventDetails(event, !!active, now, os, clock) })
     }
     if (!timed.length && !allDay.length) meeting.push({ id: 'day', label: t('No events'), enabled: false })
