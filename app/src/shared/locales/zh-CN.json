@@ -765,6 +765,7 @@
   "Choose a CSV file under 128 MB.": "请选择小于 128 MB 的 CSV 文件。",
   "Failed imports · {n}": "导入失败 · {n}",
   "Find meetings": "查找会议",
+  "Account": "账户",
   "Import": "导入",
   "Yogurt couldn't open secure storage.": "Yogurt 无法打开安全存储。",
   "Connect Granola": "连接 Granola",

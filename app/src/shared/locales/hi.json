@@ -795,6 +795,7 @@
   "Choose a CSV file under 128 MB.": "128 MB से छोटी CSV फ़ाइल चुनें।",
   "Failed imports · {n}": "असफल आयात · {n}",
   "Find meetings": "मीटिंग खोजें",
+  "Account": "खाता",
   "Import": "आयात",
   "Yogurt couldn't open secure storage.": "Yogurt सुरक्षित स्टोरेज नहीं खोल सका।",
   "Connect Granola": "Granola कनेक्ट करें",

@@ -820,6 +820,7 @@
   "Choose a CSV file under 128 MB.": "יש לבחור קובץ CSV קטן מ־128 מ״ב.",
   "Failed imports · {n}": "ייבוא נכשל · {n}",
   "Find meetings": "חיפוש פגישות",
+  "Account": "חשבון",
   "Import": "ייבוא",
   "Yogurt couldn't open secure storage.": "ל־Yogurt לא הייתה גישה לאחסון המאובטח.",
   "Connect Granola": "חיבור Granola",

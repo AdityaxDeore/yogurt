@@ -5,7 +5,7 @@ import { SettingsInfo } from './SettingsKit'
 
 export function ImportSettings() {
   return <section data-testid="import-settings" aria-labelledby="granola-heading">
-    <h3 id="granola-heading" className="settings-section-heading" data-settings-keywords={['Granola', t('Import'), 'CSV', t('API key')].join(' ')}>Granola</h3>
+    <h3 id="granola-heading" className="settings-section-heading" data-settings-keywords={['Granola', t('Import'), t('Account'), 'CSV', t('API key')].join(' ')}>Granola</h3>
     <GranolaMethods />
   </section>
 }
@@ -117,7 +117,7 @@ function GranolaMethods() {
         onDragLeave={method === 'csv' ? event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag(false) } : undefined}
         onDrop={method === 'csv' ? event => { event.preventDefault(); setDrag(false); setOwner('csv'); pick(event.dataTransfer.files) } : undefined}>
         <div className="settings-row-copy">
-          <span className="settings-label">{method === 'connect' ? 'Granola' : method === 'csv' ? t('CSV file') : t('API key')}</span>
+          <span className="settings-label">{method === 'connect' ? t('Account') : method === 'csv' ? t('CSV file') : t('API key')}</span>
           <SettingsInfo>{method === 'connect' ? t('Sign in to Granola and Yogurt brings in your meetings.')
             : method === 'csv' ? t('Works on any Granola plan. In Granola, open Settings → Profile → Generate CSV, then choose the file Granola emails you.')
             : t('For Granola Business and Enterprise. In Granola, open Settings → Connectors → API keys and create a key.')}</SettingsInfo>

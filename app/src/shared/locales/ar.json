@@ -869,6 +869,7 @@
   "Choose a CSV file under 128 MB.": "اختر ملف CSV أصغر من 128 ميغابايت.",
   "Failed imports · {n}": "تعذّر استيراد {n}",
   "Find meetings": "البحث عن الاجتماعات",
+  "Account": "الحساب",
   "Import": "استيراد",
   "Yogurt couldn't open secure storage.": "تعذّر على Yogurt فتح التخزين الآمن.",
   "Connect Granola": "ربط Granola",

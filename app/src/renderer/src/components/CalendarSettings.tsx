@@ -3,7 +3,7 @@ import { PermissionRow } from './PermissionRow'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { SettingsToggle } from './SettingsToggle'
 import { Checkbox } from './Checkbox'
-import { SettingsDisclosure } from './SettingsKit'
+import { SettingsDisclosure, titleOnOverflow } from './SettingsKit'
 import { Loading } from './Loading'
 import { LoadingContent } from './LoadingContent'
 import { CalendarLinkForm } from './CalendarLinkForm'
@@ -100,7 +100,7 @@ export function CalendarSettings({ connect = false, access, onAccessChanged, hea
       }} /></ul></LoadingContent>}
       <SettingsDisclosure data-testid="calendar-settings-toggle" aria-expanded={open} aria-controls="settings-calendar-list" onClick={() => { expanded = !open; setOpen(expanded) }}>
         <span className="settings-row-copy">
-          <LoadingContent pending={!view} skeleton={<span className="settings-label settings-calendar-summary"><span className="loading-bar" style={{ width: 150 }} /></span>}><span data-testid="calendar-settings-summary" className="settings-label settings-calendar-summary" title={summary}>{summary}</span></LoadingContent>
+          <LoadingContent pending={!view} skeleton={<span className="settings-label settings-calendar-summary"><span className="loading-bar" style={{ width: 150 }} /></span>}><span data-testid="calendar-settings-summary" className="settings-label settings-calendar-summary" onMouseEnter={titleOnOverflow}>{summary}</span></LoadingContent>
           <span className="settings-description block">{t('Yogurt reads these calendars and never changes them.')}</span>
         </span>
       </SettingsDisclosure>

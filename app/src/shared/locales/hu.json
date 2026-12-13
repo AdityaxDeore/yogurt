@@ -792,6 +792,7 @@
   "Choose a CSV file under 128 MB.": "Válassz 128 MB-nál kisebb CSV-fájlt.",
   "Failed imports · {n}": "Sikertelen importálások · {n}",
   "Find meetings": "Értekezletek keresése",
+  "Account": "Fiók",
   "Import": "Importálás",
   "Yogurt couldn't open secure storage.": "A Yogurt nem tudta megnyitni a biztonságos tárhelyet.",
   "Connect Granola": "A Granola csatlakoztatása",

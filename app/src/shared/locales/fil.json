@@ -810,6 +810,7 @@
   "Choose a CSV file under 128 MB.": "Pumili ng CSV file na mas maliit sa 128 MB.",
   "Failed imports · {n}": "Hindi na-import · {n}",
   "Find meetings": "Maghanap ng mga pulong",
+  "Account": "Account",
   "Import": "Mag-import",
   "Yogurt couldn't open secure storage.": "Hindi mabuksan ng Yogurt ang secure na storage.",
   "Connect Granola": "Ikonekta ang Granola",

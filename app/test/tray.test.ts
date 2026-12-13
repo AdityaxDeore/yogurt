@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({ meeting: null as null | { id: string; title: string; eventId?: string | null }, paused: false, change: () => {}, recording: (_e: { t: string; code?: string }) => {}, language: () => {}, quit: () => {}, trays: [] as any[] }))
 vi.mock('electron', () => ({
+  BrowserWindow: { getAllWindows: () => [] },
   app: { quit: vi.fn(), on: vi.fn((event: string, fn: () => void) => { if (event === 'will-quit') state.quit = fn }), getSystemLocale: vi.fn(() => 'en-US') },
   systemPreferences: { getUserDefault: vi.fn(() => false) },
   powerMonitor: { on: vi.fn(), off: vi.fn() },
@@ -27,12 +28,48 @@ vi.mock('../src/shared/i18n', async original => ({ ...await original<typeof impo
 import { app, nativeImage, nativeTheme, powerMonitor, systemPreferences } from 'electron'
 const basename = (p: string) => p.split(/[\\/]/).at(-1)
 import { createTray } from '../src/main/tray'
+import { createShareGuard, hiddenWhenSharing, hideWhenSharing } from '../src/main/windows'
 import type { MicsView } from '../src/shared/types'
 
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers() })
 beforeEach(() => { vi.useFakeTimers(); state.trays = []; state.meeting = null; state.paused = false })
 const actions = () => ({ open: vi.fn(), newNote: vi.fn(), stop: vi.fn(), pause: vi.fn(), ask: vi.fn(), settings: vi.fn(), events: vi.fn(async () => [] as import('../src/main/calendar').CalEvent[]), event: vi.fn(async () => {}), joinOnly: vi.fn(), copyLink: vi.fn(), openCalendar: vi.fn(),
   calendars: vi.fn(async () => [] as import('../src/main/calendar').CalendarSource[]), elapsed: () => 723000,
+})
+
+it('keeps the item and event name outside calls, steps aside once per confirmed call, and restores both immediately when disabled', async () => {
+  vi.stubGlobal('process', new Proxy(process, { get: (obj, key) => key === 'platform' ? 'darwin' : Reflect.get(obj, key) }))
+  try {
+    vi.setSystemTime(new Date(2026, 11, 12, 12))
+    const d = actions(), start = Date.now()
+    d.events.mockResolvedValue([{ id: 'review', title: 'Budget review', start: start + 60_000, end: start + 3_600_000, url: null, attendees: [{ name: 'Guest', email: null }] }])
+    const tray = createTray({ show: true, os: 'darwin', ...d, namesHidden: hiddenWhenSharing })
+    const changed = vi.fn((on: boolean) => tray.stepAside(on))
+    const guard = createShareGuard({ now: Date.now, graceMs: 4_000, changed })
+    await tray.refreshCalendar()
+    const visible = () => {
+      expect(tray.shown()).toBe(true)
+      expect(state.trays.at(-1).setTitle.mock.lastCall[0]).toContain('Budget review')
+    }
+    const read = (after: number, onMic: boolean) => { vi.setSystemTime(start + after); guard.call(onMic) }
+    guard.setting(true); visible()
+    read(0, true); visible()
+    read(3_000, true)
+    expect(tray.shown()).toBe(false)
+    expect(state.trays[0].destroy).toHaveBeenCalledOnce()
+    read(6_000, false); read(9_000, true)
+    expect(changed.mock.calls).toEqual([[true]])
+    read(12_000, false); read(15_000, false)
+    expect(tray.shown()).toBe(false)
+    read(16_000, false); visible()
+    expect(state.trays).toHaveLength(2)
+    read(19_000, true); read(22_000, true)
+    expect(tray.shown()).toBe(false)
+    guard.setting(false); visible()
+    expect(changed.mock.calls).toEqual([[true], [false], [true], [false]])
+    expect(state.trays).toHaveLength(3)
+    state.quit()
+  } finally { hideWhenSharing(false); vi.unstubAllGlobals() }
 })
 
 it('polls calendars every five minutes, refreshes on change and wake, and stops polling at quit', async () => {

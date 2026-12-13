@@ -826,6 +826,7 @@
   "Choose a CSV file under 128 MB.": "Choisissez un fichier CSV de moins de 128 Mo.",
   "Failed imports · {n}": "Imports échoués · {n}",
   "Find meetings": "Rechercher des réunions",
+  "Account": "Compte",
   "Import": "Importation",
   "Yogurt couldn't open secure storage.": "Yogurt n’a pas pu ouvrir le stockage sécurisé.",
   "Connect Granola": "Connecter Granola",

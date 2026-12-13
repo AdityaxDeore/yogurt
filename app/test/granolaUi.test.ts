@@ -57,7 +57,8 @@ it('renders every supplied row count without empty placeholders', () => {
 
 it('indexes the import methods and keeps all three available without a disclosure', () => {
   const html = renderToStaticMarkup(createElement(ImportSettings))
-  expect(html).toContain('data-settings-keywords="Granola Import CSV API key"')
+  expect(html).toContain('data-settings-keywords="Granola Import Account CSV API key"')
+  expect(html).toContain('class="settings-label">Account</span>')
   expect(html).not.toContain('import-source')
   expect(html).not.toContain('type="radio"')
   expect(html).not.toContain('Import from')

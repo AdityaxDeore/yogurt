@@ -765,6 +765,7 @@
   "Choose a CSV file under 128 MB.": "128 MB 未満の CSV ファイルを選択してください。",
   "Failed imports · {n}": "取り込み失敗 · {n}",
   "Find meetings": "会議を探す",
+  "Account": "アカウント",
   "Import": "インポート",
   "Yogurt couldn't open secure storage.": "Yogurt はセキュアストレージを開けませんでした。",
   "Connect Granola": "Granola に接続",

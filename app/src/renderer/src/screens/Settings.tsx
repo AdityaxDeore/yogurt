@@ -1,4 +1,4 @@
-import { SettingsActions, SettingsStatus, SettingsChoices, SettingsSelect, SettingsLabel, SettingsInfo, SettingsDetailLink } from '../components/SettingsKit'
+import { SettingsActions, SettingsStatus, SettingsChoices, SettingsSelect, SettingsLabel, SettingsInfo, SettingsDetailLink, titleOnOverflow } from '../components/SettingsKit'
 import { AppIconPicker } from '../components/AppIconPicker'
 import { DictationSettings } from '../components/DictationSettings'
 import { MicShortcutSetting } from '../components/MicShortcutSetting'
@@ -684,7 +684,7 @@ function AutoExport({ summary = false }: { summary?: boolean } = {}) {
       {s?.on && s.folder && <div data-testid="auto-export-folder-row" className="settings-row settings-row-inline">
         <div className="settings-row-copy">
           {/* cut at the start, so the folder's own name always shows */}
-          <p data-testid="auto-export-folder" title={s.folder} className="settings-label settings-path"><bdi dir="ltr">{s.folder}</bdi></p>
+          <p data-testid="auto-export-folder" onMouseEnter={titleOnOverflow} className="settings-label settings-path"><bdi dir="ltr">{s.folder}</bdi></p>
           {s.failed && <p data-testid="auto-export-failed" role="alert" className="settings-description text-danger">{t("Couldn't save to this folder. Choose another.")}</p>}
         </div>
         <div className="settings-row-actions">

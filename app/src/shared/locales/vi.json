@@ -765,6 +765,7 @@
   "Choose a CSV file under 128 MB.": "Chọn tệp CSV nhỏ hơn 128 MB.",
   "Failed imports · {n}": "Nhập không thành công · {n}",
   "Find meetings": "Tìm cuộc họp",
+  "Account": "Tài khoản",
   "Import": "Nhập",
   "Yogurt couldn't open secure storage.": "Yogurt không mở được kho lưu trữ bảo mật.",
   "Connect Granola": "Kết nối Granola",

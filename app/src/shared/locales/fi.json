@@ -816,6 +816,7 @@
   "Choose a CSV file under 128 MB.": "Valitse alle 128 Mt:n CSV-tiedosto.",
   "Failed imports · {n}": "Epäonnistuneet tuonnit · {n}",
   "Find meetings": "Etsi kokouksia",
+  "Account": "Tili",
   "Import": "Tuonti",
   "Yogurt couldn't open secure storage.": "Yogurt ei voinut avata suojattua tallennustilaa.",
   "Connect Granola": "Yhdistä Granola",

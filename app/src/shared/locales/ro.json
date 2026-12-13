@@ -828,6 +828,7 @@
   "Choose a CSV file under 128 MB.": "Alege un fișier CSV mai mic de 128 MB.",
   "Failed imports · {n}": "Importuri nereușite · {n}",
   "Find meetings": "Caută întâlniri",
+  "Account": "Cont",
   "Import": "Import",
   "Yogurt couldn't open secure storage.": "Yogurt nu a putut deschide spațiul de stocare securizat.",
   "Connect Granola": "Conectează Granola",

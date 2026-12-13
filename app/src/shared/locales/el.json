@@ -813,6 +813,7 @@
   "Choose a CSV file under 128 MB.": "Επιλέξτε αρχείο CSV μικρότερο από 128 MB.",
   "Failed imports · {n}": "Αποτυχημένες εισαγωγές · {n}",
   "Find meetings": "Εύρεση συναντήσεων",
+  "Account": "Λογαριασμός",
   "Import": "Εισαγωγή",
   "Yogurt couldn't open secure storage.": "Το Yogurt δεν μπόρεσε να ανοίξει τον ασφαλή χώρο αποθήκευσης.",
   "Connect Granola": "Σύνδεση με το Granola",

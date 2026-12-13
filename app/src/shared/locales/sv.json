@@ -810,6 +810,7 @@
   "Choose a CSV file under 128 MB.": "Välj en CSV-fil som är mindre än 128 MB.",
   "Failed imports · {n}": "Misslyckade importer · {n}",
   "Find meetings": "Hitta möten",
+  "Account": "Konto",
   "Import": "Import",
   "Yogurt couldn't open secure storage.": "Yogurt kunde inte öppna den säkra lagringen.",
   "Connect Granola": "Anslut Granola",

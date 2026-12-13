@@ -792,6 +792,7 @@
   "Choose a CSV file under 128 MB.": "128 MB’tan küçük bir CSV dosyası seçin.",
   "Failed imports · {n}": "Başarısız aktarımlar · {n}",
   "Find meetings": "Toplantıları bul",
+  "Account": "Hesap",
   "Import": "İçe aktar",
   "Yogurt couldn't open secure storage.": "Yogurt güvenli depolama alanını açamadı.",
   "Connect Granola": "Granola’ya bağlan",

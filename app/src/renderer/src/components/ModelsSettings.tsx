@@ -5,7 +5,7 @@ import { notesPercent } from '../notesSetup'
 import { LoadingContent } from './LoadingContent'
 import { Modal, ModalClose } from './Modal'
 import { InlineError } from './InlineError'
-import { SettingsDetailLink, SettingsStatus } from './SettingsKit'
+import { SettingsDetailLink, SettingsStatus, titleOnOverflow } from './SettingsKit'
 
 export function modelSize(bytes: number) {
   const unit = bytes >= 1e9 ? 'gigabyte' : bytes >= 1e6 ? 'megabyte' : bytes >= 1e3 ? 'kilobyte' : 'byte'
@@ -53,7 +53,7 @@ export function ModelsSettings({ heading = true, summary = false }: { heading?: 
           const progress = model.fraction === undefined ? undefined : Math.floor(model.fraction * 100)
           return <div key={model.id} className="settings-row settings-model-row">
             <div className="settings-row-copy">
-              <p className="settings-label settings-model-name" title={name}>{name}</p>
+              <p className="settings-label settings-model-name" onMouseEnter={titleOnOverflow}>{name}</p>
               <p className="settings-description">{t(model.purpose)}</p>
               <SettingsStatus className="settings-model-size">{modelSize(model.bytes)}{model.inUse ? <> · {t('In use')}</> : model.blocked === 'busy' ? <> · {t('Preparing…')}</> : null}</SettingsStatus>
               {progress !== undefined && <>

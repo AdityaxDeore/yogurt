@@ -5,6 +5,7 @@ import { settingsRoute, settingsDetailRoute, settingsSections, type SettingsSect
 import { command, keys, onMac, pressed } from '../keys'
 import { sectionFor, sections, settingsGroups } from '../settingsSections'
 import { Search, X } from './Icons'
+import { titleOnOverflow } from './SettingsKit'
 
 type Hit = { detail?: SettingsDetail; section: SettingsSection; label: string; words: string; target: HTMLElement }
 const normalize = (text: string) => text.toLocaleLowerCase(language()).normalize('NFC').trim()
@@ -104,12 +105,13 @@ export function SettingsSidebar({ focus, go, onFilter }: {
         return shown.length > 0 && <section key={group.label()}>
           {!searching && <h2 className="settings-nav-group">{group.label()}</h2>}
           {shown.map(({ id, items }) => {
-            const { label } = sections[id]
+            const { icon: Icon, label } = sections[id]
             return <Fragment key={id}>
-              <button className="workspace-nav" data-testid={`settings-nav-${id}`} title={label()} aria-label={label()} aria-current={id === section ? 'page' : undefined} onClick={() => go(settingsRoute(id))}>
-                <span>{label()}</span>
+              <button className="workspace-nav" data-testid={`settings-nav-${id}`} aria-label={label()} aria-current={id === section ? 'page' : undefined} onClick={() => go(settingsRoute(id))}>
+                <Icon size={16} aria-hidden="true" />
+                <span onMouseEnter={titleOnOverflow}>{label()}</span>
               </button>
-              {items.map((item, i) => <button className="settings-nav-result" key={item.label + i} title={item.label} aria-label={item.label} onClick={() => pick(item)}>{item.label}</button>)}
+              {items.map((item, i) => <button className="settings-nav-result" key={item.label + i} onMouseEnter={titleOnOverflow} aria-label={item.label} onClick={() => pick(item)}>{item.label}</button>)}
             </Fragment>
           })}
         </section>

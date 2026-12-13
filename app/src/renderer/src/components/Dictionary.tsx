@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { t } from '../../../shared/i18n'
 import { dictionaryError, dictionaryText, type DictionaryEntry, type DictionaryProblem } from '../../../shared/dictionary'
 import { MAX_TERM } from '../../../shared/jargon'
-import { SettingsInfo, SettingsStatus } from './SettingsKit'
+import { SettingsInfo, SettingsStatus, titleOnOverflow } from './SettingsKit'
 import { Check, Pencil, Plus, Trash2, X } from './Icons'
 
 type Kind = 'words' | 'replacements'
@@ -119,7 +119,7 @@ export function Dictionary() {
           {feedback(kind)}
           {kind === 'words' ? <ul className="dictionary-words-list" aria-label={title}>
             {items.map(entry => <li key={entry.word} className="settings-jargon-chip" data-testid="dictionary-entry">
-              <span dir="auto" title={entry.word}>{entry.word}</span>
+              <span dir="auto" onMouseEnter={titleOnOverflow}>{entry.word}</span>
               <button type="button" className="settings-jargon-remove" disabled={busy || !!editing} aria-label={t('Remove {name}', { name: entry.word })} title={t('Remove {name}', { name: entry.word })} onClick={() => void remove(entry, kind)}><X size={12} aria-hidden="true" /></button>
             </li>)}
           </ul> : <>
@@ -127,8 +127,8 @@ export function Dictionary() {
             <ul className="dictionary-replacements-list" aria-label={title}>
               {items.map(entry => <li key={entry.word} data-testid="dictionary-entry">
                 {editing?.original === entry.word ? <>{form('edit')}{feedback('edit')}</> : <div className="dictionary-columns dictionary-replacement-row">
-                  <div className="dictionary-heard-cell"><span className="truncate" title={entry.heardAs.join(', ')}><span className="sr-only">{t('Heard as')} </span><bdi>{entry.heardAs.join(', ')}</bdi></span><span className="dictionary-arrow" aria-hidden="true">→</span></div>
-                  <span className="truncate" title={entry.word}><span className="sr-only">{t('Write as')} </span><bdi>{entry.word}</bdi></span>
+                  <div className="dictionary-heard-cell"><span className="truncate" onMouseEnter={event => titleOnOverflow(event, entry.heardAs.join(', '))}><span className="sr-only">{t('Heard as')} </span><bdi>{entry.heardAs.join(', ')}</bdi></span><span className="dictionary-arrow" aria-hidden="true">→</span></div>
+                  <span className="truncate" onMouseEnter={event => titleOnOverflow(event, entry.word)}><span className="sr-only">{t('Write as')} </span><bdi>{entry.word}</bdi></span>
                   <div className="dictionary-actions">
                     <button className="ghost-btn" disabled={busy || !!editing} aria-label={t('Edit {name}', { name: entry.word })} title={t('Edit {name}', { name: entry.word })} onClick={() => { setError(undefined); setEditing({ original: entry.word, word: entry.word, heardAs: entry.heardAs.join(', ') }) }}><Pencil size={14} aria-hidden="true" /></button>
                     <button className="ghost-btn" disabled={busy || !!editing} aria-label={t('Remove {name}', { name: entry.word })} title={t('Remove {name}', { name: entry.word })} onClick={() => void remove(entry, kind)}><Trash2 size={14} aria-hidden="true" /></button>

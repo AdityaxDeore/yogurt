@@ -9,6 +9,11 @@ import { RecordingPill } from './RecordingPill'
 import { settingsDetailRoute, type SettingsSection, type SettingsDetail } from '../../../shared/routes'
 
 // Rows, titles and groups share the settings-* styles; these keep repeated state and action markup consistent.
+export function titleOnOverflow({ currentTarget }: { currentTarget: HTMLElement }, text = currentTarget.textContent?.trim() ?? '') {
+  if (currentTarget.scrollWidth > currentTarget.clientWidth) currentTarget.title = text
+  else currentTarget.removeAttribute('title')
+}
+
 export function SettingsLabel({ htmlFor, children, className = 'settings-label', ...props }: ComponentProps<'span'> & { htmlFor?: string }) {
   // Name the control without making the label or the space beside it another click target.
   return <span id={htmlFor ? `${htmlFor}-label` : undefined} data-settings-control={htmlFor} {...props} className={className}>{children}</span>
@@ -112,7 +117,7 @@ export function SettingsDetailLink({ section, detail, label, description, value 
   const id = `settings-${section}-${detail}`
   const current = value === null ? null : value ?? t('Loading…')
   return <SettingsDisclosure className="settings-detail-link" aria-label={label} aria-describedby={`${id}-description${current === null ? '' : ` ${id}-value`}`} data-settings-open={detail} data-testid={`settings-open-${detail}`} onClick={() => window.yogurt.nav.go(settingsDetailRoute(section, detail))}>
-    <span className="settings-row-copy"><span className="settings-label block truncate" title={label}>{label}</span><span id={`${id}-description`} className="settings-description block">{description}</span></span>
-    {current !== null && <span id={`${id}-value`} className="settings-detail-value" title={current}><bdi>{current}</bdi></span>}
+    <span className="settings-row-copy"><span className="settings-label block truncate" onMouseEnter={titleOnOverflow}>{label}</span><span id={`${id}-description`} className="settings-description block">{description}</span></span>
+    {current !== null && <span id={`${id}-value`} className="settings-detail-value" onMouseEnter={titleOnOverflow}><bdi>{current}</bdi></span>}
   </SettingsDisclosure>
 }

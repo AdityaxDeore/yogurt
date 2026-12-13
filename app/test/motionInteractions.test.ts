@@ -3302,3 +3302,43 @@ it('keeps import actions and feedback with their method without a settings picke
   expect(find(find(draw(), 'granola-csv'), 'GranolaFeedback').props.status).toBe(status)
   expect(() => find(find(draw(), 'granola-connect'), 'GranolaFeedback')).toThrow('Missing')
 })
+
+
+it.each([false, true].flatMap(rtl => [false, true].flatMap(narrow => [false, true].map(player => ({ rtl, narrow, player })))))('places Ask beside the player or above it when space is short ($rtl, $narrow, $player)', ({ rtl, narrow, player }) => {
+  const width = narrow ? 720 : 1280, height = narrow ? 520 : 900
+  const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height })
+  const properties = () => ({ values: {} as Record<string, string>, setProperty(k: string, v: string) { this.values[k] = v }, removeProperty(k: string) { delete this.values[k] } })
+  const pane = rect(rtl ? 0 : 208, 160, width - 208, height - 160)
+  const dock = { getBoundingClientRect: () => rect(pane.left + (pane.width - 412) / 2, height - 58, 412, 40), style: properties() }
+  const footer = { querySelector: () => player ? dock : null, getBoundingClientRect: () => pane }
+  const anchor = { parentElement: { querySelector: () => footer }, getBoundingClientRect: () => pane } as unknown as HTMLElement
+  const dialog = { style: properties(), getBoundingClientRect: () => rect(rtl ? 24 : width - 444, 200, 420, 300), show() {}, showModal() {}, close() {}, querySelector: () => ({ focus() {} }) }
+  const trigger = { getBoundingClientRect: () => rect(width - 180, height - 58, 156, 40), focus() {} }
+  vi.stubGlobal('innerHeight', height)
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: narrow, addEventListener() {} }), addEventListener() {}, removeEventListener() {} })
+  vi.stubGlobal('getComputedStyle', () => ({ direction: rtl ? 'rtl' : 'ltr' }))
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  vi.stubGlobal('MutationObserver', class { observe() {} disconnect() {} })
+  const render = renderer(() => Ask({ id: 'placement', recording: false, anchor, onSource() {} }))
+  let tree = render()
+  find(tree, 'chat-open').props.ref.current = trigger
+  find(tree, 'chat-open').props.onClick()
+  tree = render()
+  find(tree, 'chat-panel').props.ref.current = dialog
+  const dispose = vi.mocked(useLayoutEffect).mock.lastCall![0]() as () => void
+  const bottom = Number.parseFloat(dialog.style.values['--chat-bottom'])
+  if (player && narrow) {
+    expect(height - bottom).toBe(dock.getBoundingClientRect().top - 12)
+    expect(dock.style.values['--player-chat-start']).toBeUndefined()
+  } else {
+    expect(bottom).toBe(18)
+    if (player) {
+      const start = Number.parseFloat(dock.style.values['--player-chat-start'])
+      const gap = rtl ? pane.right - start - 412 - dialog.getBoundingClientRect().right : dialog.getBoundingClientRect().left - (pane.left + start + 412)
+      expect(gap).toBeGreaterThanOrEqual(12)
+    }
+  }
+  expect(height - bottom - Number.parseFloat(dialog.style.values['--chat-height'])).toBe(pane.top + 12)
+  dispose()
+  expect(dock.style.values['--player-chat-start']).toBeUndefined()
+})

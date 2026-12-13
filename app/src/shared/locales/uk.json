@@ -840,6 +840,7 @@
   "Choose a CSV file under 128 MB.": "Виберіть файл CSV розміром до 128 МБ.",
   "Failed imports · {n}": "Помилки імпорту · {n}",
   "Find meetings": "Знайти зустрічі",
+  "Account": "Обліковий запис",
   "Import": "Імпорт",
   "Yogurt couldn't open secure storage.": "Yogurt не вдалося відкрити захищене сховище.",
   "Connect Granola": "Під’єднати Granola",
