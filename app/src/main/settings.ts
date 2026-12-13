@@ -1,3 +1,4 @@
+import type { AppIcon } from '../shared/appIcon'
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { isLocale } from '../shared/i18n'
@@ -48,6 +49,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   showRecordingPill?: boolean
   /** the Dock icon; on unless turned off */
   showInDock?: boolean
+  /** The running Mac Dock icon; Dynamic follows the system appearance. */
+  appIcon?: AppIcon
   /** Legacy notification registration fields; current access is read from macOS. */
   notificationsAsked?: boolean
   notificationsAskedFor?: string[]

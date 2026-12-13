@@ -1184,5 +1184,9 @@
   "Separate spellings with commas.": "Yazımları virgülle ayırın.",
   "CSV file": "CSV dosyası",
   "Not connected": "Bağlı değil",
-  "Choose file": "Dosya seç"
+  "Choose file": "Dosya seç",
+  "App icon": "Uygulama simgesi",
+  "Dynamic": "Dinamik",
+  "Changes window and taskbar icons while Yogurt is open.": "Yogurt açıkken pencere ve görev çubuğu simgelerini değiştirir.",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Diğer simgeler yalnızca Dock’u değiştirir. Finder ve Launchpad Dinamik simgeyi gösterir."
 }

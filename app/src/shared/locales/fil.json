@@ -1211,5 +1211,9 @@
   "Separate spellings with commas.": "Paghiwalayin ng kuwit ang mga baybay.",
   "CSV file": "CSV file",
   "Not connected": "Hindi konektado",
-  "Choose file": "Pumili ng file"
+  "Choose file": "Pumili ng file",
+  "App icon": "Icon ng app",
+  "Dynamic": "Dynamic",
+  "Changes window and taskbar icons while Yogurt is open.": "Binabago ang mga icon ng window at taskbar habang bukas ang Yogurt.",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Sa Dock lang nagbabago ang ibang icon. Dynamic ang ipinapakita sa Finder at Launchpad."
 }

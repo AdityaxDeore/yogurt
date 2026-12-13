@@ -1184,5 +1184,9 @@
   "Separate spellings with commas.": "Az írásmódokat vesszővel válaszd el.",
   "CSV file": "CSV-fájl",
   "Not connected": "Nincs csatlakoztatva",
-  "Choose file": "Fájl kiválasztása"
+  "Choose file": "Fájl kiválasztása",
+  "App icon": "Alkalmazásikon",
+  "Dynamic": "Dinamikus",
+  "Changes window and taskbar icons while Yogurt is open.": "Módosítja az ablakok és a tálca ikonját, amíg a Yogurt nyitva van.",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Más ikonok csak a Dockban jelennek meg. A Finder és a Launchpad a dinamikus ikont mutatja."
 }

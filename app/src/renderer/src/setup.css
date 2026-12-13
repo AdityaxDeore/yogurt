@@ -690,3 +690,15 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 
 .settings-screen .shortcuts-search { margin:28px 0 12px; }
 .settings-screen .shortcuts-list { flex:none;overflow:visible;padding:0; }
+
+.settings-icon-row>.settings-row-copy { flex-basis:100%; }
+.settings-icon-picker { display:flex;gap:16px;min-width:0;width:100%; }
+.settings-icon-tile { position:relative;display:grid;flex:none;align-content:start;justify-items:center;gap:8px;padding:4px;font-size:12px;line-height:18px;color:var(--muted);cursor:pointer; }
+.settings-icon-preview { display:flex;gap:8px;padding:4px;border-radius:12px; }
+.settings-icon-preview img { display:block;width:64px;height:64px; }
+.settings-icon-default { display:block;font-size:11px;line-height:16px;color:var(--muted); }
+.settings-icon-alternates { display:flex;gap:8px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;padding-inline-start:16px;border-inline-start:1px solid var(--line);padding-block-end:4px; }
+.settings-icon-tile:has(:checked) { color:var(--ink); }
+.settings-icon-tile:has(:checked) .settings-icon-preview { outline:2px solid var(--primary);outline-offset:1px; }
+.settings-icon-tile:has(:focus-visible) .settings-icon-preview { outline:2px solid var(--focus);outline-offset:1px; }
+.settings-icon-tile:has([aria-disabled=true]) { cursor:default; }

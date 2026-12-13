@@ -1232,5 +1232,9 @@
   "Separate spellings with commas.": "Skilj stavningar med kommatecken.",
   "CSV file": "CSV-fil",
   "Not connected": "Inte ansluten",
-  "Choose file": "Välj fil"
+  "Choose file": "Välj fil",
+  "App icon": "Appikon",
+  "Dynamic": "Dynamisk",
+  "Changes window and taskbar icons while Yogurt is open.": "Ändrar fönster- och aktivitetsfältssymboler medan Yogurt är öppet.",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Andra symboler ändrar bara Dock. Finder och Launchpad visar Dynamisk."
 }

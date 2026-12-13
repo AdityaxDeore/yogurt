@@ -1154,5 +1154,9 @@
   "Separate spellings with commas.": "คั่นรูปแบบการสะกดด้วยจุลภาค",
   "CSV file": "ไฟล์ CSV",
   "Not connected": "ไม่ได้เชื่อมต่อ",
-  "Choose file": "เลือกไฟล์"
+  "Choose file": "เลือกไฟล์",
+  "App icon": "ไอคอนแอป",
+  "Dynamic": "ไดนามิก",
+  "Changes window and taskbar icons while Yogurt is open.": "เปลี่ยนไอคอนหน้าต่างและแถบงานขณะ Yogurt เปิดอยู่",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "ไอคอนอื่นจะเปลี่ยนเฉพาะใน Dock ส่วน Finder และ Launchpad จะแสดงไอคอนไดนามิก"
 }

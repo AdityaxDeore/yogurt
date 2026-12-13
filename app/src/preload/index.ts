@@ -386,6 +386,7 @@ const api: YogurtApi = {
       ipcRenderer.on('settings:notch-available', on)
       return () => { ipcRenderer.off('settings:notch-available', on) }
     },
+    setAppIcon: value => ipcRenderer.invoke('settings:app-icon', value),
     setAppVisibility: (choice) => ipcRenderer.invoke('settings:visibility', choice),
     setOpenAtLogin: (on) => ipcRenderer.invoke('settings:login', on),
     setName: (name) => ipcRenderer.invoke('settings:name', name),

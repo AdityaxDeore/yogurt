@@ -1154,5 +1154,9 @@
   "Separate spellings with commas.": "Pisahkan ejaan dengan koma.",
   "CSV file": "File CSV",
   "Not connected": "Tidak terhubung",
-  "Choose file": "Pilih file"
+  "Choose file": "Pilih file",
+  "App icon": "Ikon aplikasi",
+  "Dynamic": "Dinamis",
+  "Changes window and taskbar icons while Yogurt is open.": "Mengubah ikon jendela dan bilah tugas selama Yogurt terbuka.",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Ikon lain hanya mengubah Dock. Finder dan Launchpad menampilkan Dinamis."
 }

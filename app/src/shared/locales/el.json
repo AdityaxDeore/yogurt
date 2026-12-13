@@ -1235,5 +1235,9 @@
   "Separate spellings with commas.": "Χωρίστε τις γραφές με κόμματα.",
   "CSV file": "Αρχείο CSV",
   "Not connected": "Χωρίς σύνδεση",
-  "Choose file": "Επιλογή αρχείου"
+  "Choose file": "Επιλογή αρχείου",
+  "App icon": "Εικονίδιο εφαρμογής",
+  "Dynamic": "Δυναμικό",
+  "Changes window and taskbar icons while Yogurt is open.": "Αλλάζει τα εικονίδια παραθύρων και γραμμής εργασιών όσο το Yogurt είναι ανοιχτό.",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Τα άλλα εικονίδια αλλάζουν μόνο το Dock. Το Finder και το Launchpad εμφανίζουν το δυναμικό εικονίδιο."
 }

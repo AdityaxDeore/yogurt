@@ -2,6 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { Popover } from '@base-ui/react/popover'
 import { Settings } from '../src/renderer/src/screens/Settings'
+import { AppIconPicker } from '../src/renderer/src/components/AppIconPicker'
+import { setLanguage } from '../src/shared/i18n'
 import { SettingsToggle } from '../src/renderer/src/components/SettingsToggle'
 import { SettingsSelect } from '../src/renderer/src/components/SettingsKit'
 import { ShortcutSetting } from '../src/renderer/src/components/ShortcutSetting'
@@ -61,7 +63,7 @@ const deferred = () => {
   const promise = new Promise<void>((yes, no) => { resolve = yes; reject = no })
   return { promise, resolve, reject }
 }
-afterEach(() => { hooks.effects = undefined; vi.unstubAllGlobals(); vi.clearAllMocks() })
+afterEach(() => { setLanguage('en'); hooks.effects = undefined; vi.unstubAllGlobals(); vi.clearAllMocks() })
 
 it('clicking one setting leaves sibling toggles enabled and preserves their saved state', async () => {
   const saved = deferred(), write = vi.fn(() => saved.promise)
@@ -695,4 +697,83 @@ it.each(['both', 'menu-bar', 'dock', 'none'])('shows the next meeting setting on
   expect(nextMeeting.props.visible).toBe(['both', 'menu-bar'].includes(visibility))
   const groups = nodes.filter(e => e.type === 'section').map(e => e.props['aria-labelledby'])
   expect(groups).toEqual(['settings-personalization-heading', 'settings-startup-heading', 'settings-app-visibility-heading', 'settings-recording-visibility-heading'])
+})
+
+it.each(['darwin', 'win32', 'linux'].flatMap(os => ['both', 'dock', 'menu-bar', 'none'].map(visibility => [os, visibility])))('shows the app icon picker with a Mac Dock or on other platforms (%s, %s)', (os, appVisibility) => {
+  vi.stubGlobal('window', { yogurt: { os, capabilities: {} } })
+  const settings = host(() => Settings({ focus: 'general' }), [{}, 'notDetermined', { appVisibility, appIcon: 'ribbon' }])
+  const picker = elements(settings()).find(e => e.type === AppIconPicker)
+  expect(!!picker).toBe(os !== 'darwin' || ['both', 'dock'].includes(appVisibility))
+  if (picker) expect(picker.props.value).toBe('ribbon')
+})
+
+it('saves app icon changes independently and retains the selection on failure for retry', async () => {
+  const write = vi.fn(async () => {})
+  vi.stubGlobal('window', { yogurt: { os: 'darwin', capabilities: {}, settings: { setAppIcon: write } } })
+  const settings = host(() => Settings({ focus: 'general' }), [{}, 'notDetermined', { appVisibility: 'both', appIcon: 'dynamic' }])
+  const picker = () => elements(settings()).find(e => e.type === AppIconPicker)!
+  await picker().props.onValueChange('sprout')
+  expect(write).toHaveBeenLastCalledWith('sprout')
+  expect(picker().props.value).toBe('sprout')
+  const waiting = deferred(); write.mockImplementationOnce(() => waiting.promise)
+  const save = picker().props.onValueChange('ribbon')
+  expect(picker().props.busy).toBe(true)
+  await picker().props.onValueChange('frost')
+  expect(write).toHaveBeenCalledTimes(2)
+  waiting.reject(new Error('write failed')); await save
+  expect(picker().props).toMatchObject({ value: 'sprout', busy: false })
+  expect(retryToast).toHaveBeenCalledWith('settings-app-icon-retry-error', expect.any(String), 'settings-app-icon-retry', expect.any(Function))
+  await vi.mocked(retryToast).mock.lastCall![3]()
+  expect(write).toHaveBeenLastCalledWith('ribbon')
+  expect(picker().props.value).toBe('ribbon')
+})
+
+it('names every app icon radio and sends search focus to the selected icon', () => {
+  vi.stubGlobal('window', { yogurt: { os: 'darwin' } })
+  const nodes = elements(host(() => AppIconPicker({ value: 'ribbon', busy: false, onValueChange: vi.fn() }))())
+  const field = nodes.find(e => e.type === 'fieldset')!
+  expect(field.props).toMatchObject({ id: 'settings-app-icon', 'aria-labelledby': 'settings-app-icon-label', 'aria-describedby': 'settings-app-icon-description' })
+  const inputs = nodes.filter(e => e.type === 'input')
+  expect(inputs.map(e => e.props.value)).toEqual(['dynamic', 'sprout', 'tiers', 'ribbon', 'cultured', 'alloy', 'proof', 'dusk', 'frost'])
+  expect(inputs.every(e => e.props.type === 'radio' && e.props.name === inputs[0].props.name)).toBe(true)
+  expect(inputs.filter(e => e.props.checked).map(e => e.props.value)).toEqual(['ribbon'])
+  const labels = nodes.filter(e => e.type === 'label')
+  expect(labels).toHaveLength(9)
+  for (const label of labels) {
+    expect(elements(label).some(e => e.type === 'input')).toBe(true)
+    expect(elements(label).some(e => e.type === 'span' && typeof e.props.children === 'string' && e.props.children.length)).toBe(true)
+  }
+  const focus = vi.fn(), querySelector = vi.fn(() => ({ focus })), target = { querySelector }
+  field.props.onFocus({ target, currentTarget: target })
+  expect(querySelector).toHaveBeenCalledWith('input:checked')
+  expect(focus).toHaveBeenCalledOnce()
+})
+
+it.each(['en', 'de', 'ar'])('moves app icon selection with arrow keys, wraps, and keeps focus while saving in %s', locale => {
+  vi.stubGlobal('window', { yogurt: { os: 'darwin' } })
+  setLanguage(locale)
+  let busy = false
+  const field = () => elements(host(() => AppIconPicker({ value: 'dynamic', busy, onValueChange: vi.fn() }))()).find(e => e.type === 'fieldset')!
+  const radios = Array.from({ length: 11 }, () => ({ focus: vi.fn(), click: vi.fn() }))
+  const currentTarget = { querySelectorAll: () => radios }
+  const move = (key: string, index: number) => field().props.onKeyDown({ key, target: radios[index], currentTarget, preventDefault: vi.fn() })
+  move(locale === 'ar' ? 'ArrowLeft' : 'ArrowRight', 0)
+  expect(radios[1].click).toHaveBeenCalledOnce(); expect(radios[1].focus).toHaveBeenCalledOnce()
+  move(locale === 'ar' ? 'ArrowRight' : 'ArrowLeft', 0)
+  expect(radios[10].click).toHaveBeenCalledOnce()
+  move('ArrowDown', 10); expect(radios[0].click).toHaveBeenCalledOnce()
+  move('ArrowUp', 1); expect(radios[0].click).toHaveBeenCalledTimes(2)
+  busy = true; move('ArrowDown', 0)
+  expect(radios[1].click).toHaveBeenCalledOnce()
+  expect(field().props['aria-busy']).toBe(true)
+  expect(field().props.disabled).toBeUndefined()
+})
+
+it.each(['darwin', 'win32', 'linux'])('shows the platform Dynamic previews on %s', os => {
+  vi.stubGlobal('window', { yogurt: { os } })
+  const nodes = elements(host(() => AppIconPicker({ value: 'dynamic', busy: false, onValueChange: vi.fn() }))())
+  const dynamic = nodes.find(e => e.type === 'label')!
+  const images = elements(dynamic).filter(e => e.type === 'img')
+  expect(images).toHaveLength(os === 'darwin' ? 3 : 2)
+  expect(images.every(e => typeof e.props.src === 'string' && e.props.src.length > 0)).toBe(true)
 })

@@ -1,4 +1,5 @@
 import { SettingsActions, SettingsStatus, SettingsChoices, SettingsSelect, SettingsLabel, SettingsInfo, SettingsDetailLink } from '../components/SettingsKit'
+import { AppIconPicker } from '../components/AppIconPicker'
 import { DictationSettings } from '../components/DictationSettings'
 import { MicShortcutSetting } from '../components/MicShortcutSetting'
 import { RecordingShortcutSetting } from '../components/RecordingShortcutSetting'
@@ -291,6 +292,11 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
           <section aria-labelledby="settings-app-visibility-heading">
           <h2 id="settings-app-visibility-heading" className="settings-section-heading">{osWords({ mac: t('Menu bar and Dock'), other: t('App visibility') })}</h2>
           <div className="settings-group"><LoadingContent pending={!prefs}>
+            {prefs && (!onMac() || prefs.appVisibility === 'both' || prefs.appVisibility === 'dock') && <AppIconPicker value={prefs.appIcon} busy={general.busy('settings-app-icon-retry')}
+              onValueChange={value => general.save(async () => {
+                await window.yogurt.settings.setAppIcon(value)
+                setPrefs(p => p && { ...p, appIcon: value })
+              }, 'settings-app-icon-retry')} />}
             {onMac() ? <div className="settings-row">
               <div className="settings-row-copy">
                 <SettingsLabel htmlFor="settings-visibility" className="settings-label">{t('Show Yogurt in')}</SettingsLabel>

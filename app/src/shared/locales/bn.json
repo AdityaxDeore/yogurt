@@ -1190,5 +1190,9 @@
   "Separate spellings with commas.": "বানানগুলো কমা দিয়ে আলাদা করুন।",
   "CSV file": "CSV ফাইল",
   "Not connected": "সংযুক্ত নয়",
-  "Choose file": "ফাইল বেছে নিন"
+  "Choose file": "ফাইল বেছে নিন",
+  "App icon": "অ্যাপ আইকন",
+  "Dynamic": "ডায়নামিক",
+  "Changes window and taskbar icons while Yogurt is open.": "Yogurt খোলা থাকলে উইন্ডো ও টাস্কবারের আইকন বদলায়।",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "অন্য আইকনগুলি শুধু Dock-এ বদলায়। Finder ও Launchpad-এ ডায়নামিক আইকন দেখায়।"
 }

@@ -1287,5 +1287,9 @@
   "Separate spellings with commas.": "Jednotlivé zápisy oddělte čárkami.",
   "CSV file": "Soubor CSV",
   "Not connected": "Nepřipojeno",
-  "Choose file": "Vybrat soubor"
+  "Choose file": "Vybrat soubor",
+  "App icon": "Ikona aplikace",
+  "Dynamic": "Dynamická",
+  "Changes window and taskbar icons while Yogurt is open.": "Mění ikony oken a hlavního panelu, dokud je Yogurt otevřený.",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Jiné ikony mění pouze Dock. Finder a Launchpad zobrazují dynamickou ikonu."
 }

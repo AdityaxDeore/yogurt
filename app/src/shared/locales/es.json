@@ -1247,5 +1247,9 @@
   "Separate spellings with commas.": "Separa las formas con comas.",
   "CSV file": "Archivo CSV",
   "Not connected": "Sin conectar",
-  "Choose file": "Elegir archivo"
+  "Choose file": "Elegir archivo",
+  "App icon": "Icono de la app",
+  "Dynamic": "Dinámico",
+  "Changes window and taskbar icons while Yogurt is open.": "Cambia los iconos de ventanas y barra de tareas mientras Yogurt está abierto.",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Los otros iconos solo cambian el Dock. Finder y Launchpad muestran Dinámico."
 }

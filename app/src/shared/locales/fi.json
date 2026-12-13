@@ -1235,5 +1235,9 @@
   "Separate spellings with commas.": "Erota kirjoitusasut pilkuilla.",
   "CSV file": "CSV-tiedosto",
   "Not connected": "Ei yhdistetty",
-  "Choose file": "Valitse tiedosto"
+  "Choose file": "Valitse tiedosto",
+  "App icon": "Sovelluskuvake",
+  "Dynamic": "Dynaaminen",
+  "Changes window and taskbar icons while Yogurt is open.": "Vaihtaa ikkuna- ja tehtäväpalkkikuvakkeet Yogurtin ollessa auki.",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Muut kuvakkeet vaihtuvat vain Dockissa. Finder ja Launchpad näyttävät dynaamisen kuvakkeen."
 }

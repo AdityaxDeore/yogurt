@@ -1258,5 +1258,9 @@
   "Separate spellings with commas.": "Separă variantele prin virgule.",
   "CSV file": "Fișier CSV",
   "Not connected": "Neconectat",
-  "Choose file": "Alege fișierul"
+  "Choose file": "Alege fișierul",
+  "App icon": "Pictograma aplicației",
+  "Dynamic": "Dinamică",
+  "Changes window and taskbar icons while Yogurt is open.": "Schimbă pictogramele ferestrelor și barei de activități cât Yogurt este deschis.",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Alte pictograme schimbă doar Dock-ul. Finder și Launchpad afișează pictograma dinamică."
 }

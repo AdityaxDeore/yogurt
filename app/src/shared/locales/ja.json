@@ -1154,5 +1154,9 @@
   "Separate spellings with commas.": "表記をカンマで区切ってください。",
   "CSV file": "CSVファイル",
   "Not connected": "未接続",
-  "Choose file": "ファイルを選択"
+  "Choose file": "ファイルを選択",
+  "App icon": "アプリアイコン",
+  "Dynamic": "ダイナミック",
+  "Changes window and taskbar icons while Yogurt is open.": "Yogurtの起動中にウインドウとタスクバーのアイコンを変更します。",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "ほかのアイコンはDockだけに適用されます。FinderとLaunchpadにはダイナミックが表示されます。"
 }

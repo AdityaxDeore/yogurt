@@ -1154,5 +1154,9 @@
   "Separate spellings with commas.": "用逗號分隔不同拼寫。",
   "CSV file": "CSV 檔案",
   "Not connected": "未連接",
-  "Choose file": "選擇檔案"
+  "Choose file": "選擇檔案",
+  "App icon": "App 圖像",
+  "Dynamic": "動態",
+  "Changes window and taskbar icons while Yogurt is open.": "Yogurt 開啟時更改視窗和工作列圖像。",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "其他圖像只會變更 Dock。Finder 和啟動台會顯示動態圖像。"
 }

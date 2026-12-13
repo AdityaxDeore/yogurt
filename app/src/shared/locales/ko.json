@@ -1154,5 +1154,9 @@
   "Separate spellings with commas.": "표기를 쉼표로 구분하세요.",
   "CSV file": "CSV 파일",
   "Not connected": "연결 안 됨",
-  "Choose file": "파일 선택"
+  "Choose file": "파일 선택",
+  "App icon": "앱 아이콘",
+  "Dynamic": "다이내믹",
+  "Changes window and taskbar icons while Yogurt is open.": "Yogurt가 열려 있는 동안 창과 작업 표시줄 아이콘을 변경합니다.",
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "다른 아이콘은 Dock에만 적용됩니다. Finder와 Launchpad에는 다이내믹이 표시됩니다."
 }

@@ -1,3 +1,4 @@
+import { appIconOf, type AppIcon } from '../shared/appIcon'
 import { isSpoken } from '../shared/spoken'
 import { createShareGuard, hiddenWhenSharing, newWindow } from './windows'
 import { watchDisplayNotch } from './displayNotch'
@@ -204,6 +205,7 @@ let updateRecordingIcon = () => {}
 let pillInBackground = () => false
 let isPillWindow = (_w: BrowserWindow) => false
 let detectionChanged = (_on: boolean) => {}
+let appIconChanged = (_value: AppIcon) => {}
 let recordingIndicatorChanged = (_value: RecordingIndicator) => {}
 let displayNotch: DisplayNotch | null = null
 let sendWidgetTranscript = (_channel: string, _value: unknown) => {}
@@ -581,7 +583,8 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   if (!isFake() && process.platform === 'darwin' && meetingRemindersSetting(preferences) === 'before-calendar') void notificationPermission.status()
   const visibility = visibilityOf(preferences, platform)
   let recordingIndicator = visibility.recordingIndicator
-  updateRecordingIcon = hookRecordingIcon({ show: !BACKGROUND, indicator: () => recordingIndicator, window: () => win, os: process.platform })
+  let appIcon = appIconOf(preferences.appIcon)
+  updateRecordingIcon = hookRecordingIcon({ show: !BACKGROUND, appIcon: () => appIcon, indicator: () => recordingIndicator, window: () => win, os: process.platform })
   const widget = createWidget({
     recordingIndicator: () => recordingIndicator,
     notch: () => displayNotch,
@@ -726,6 +729,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   refreshCalendarConsumers = () => { signals.invalidateCalendar(); void tray.refreshCalendar() }
   menuBar = tray
   tray.stepAside(hiddenWhenSharing())
+  appIconChanged = value => { appIcon = value; updateRecordingIcon() }
   recordingIndicatorChanged = (value) => {
     recordingIndicator = value
     updateRecordingIcon()
@@ -791,8 +795,6 @@ app.whenReady().then(() => {
   if (startedAfterQuit(userDataDir(), started)) { console.info('APP the person quit Yogurt: not starting for an AI app'); app.quit(); return }
   app.on('will-quit', () => quitting(userDataDir()))
   quietStart = createQuietStart({ reason: started, quit: () => app.quit(), busy: () => busyNow() })
-  // Local Electron launches need the same Dock icon as the packaged application.
-  if (!app.isPackaged && process.platform === 'darwin') app.dock?.setIcon(join(__dirname, '../../build/icon.png'))
   // GNOME shows the dock icon only from an installed desktop file; an AppImage or pnpm dev has none (test runs leave the home folder alone)
   if (process.platform === 'linux' && !isFake()) {
     try {
@@ -847,6 +849,7 @@ app.whenReady().then(() => {
     speakersApartChanged: () => speakersApartChanged?.(),
     detectionChanged: on => detectionChanged(on),
     usedGranola,
+    appIconChanged: value => appIconChanged(value),
     recordingIndicatorChanged: value => recordingIndicatorChanged(value),
     notchAvailable: () => !!displayNotch,
     file: join(userDataDir(), 'settings.json'), permissions, kinds: supportedKinds(caps), os: platform,
