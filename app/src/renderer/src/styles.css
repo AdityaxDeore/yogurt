@@ -138,6 +138,8 @@
 
 /* the window never scrolls as a page; panels scroll inside */
 html, body, #root { height: 100%; overflow: hidden; }
+/* Interface images (icons, art, previews) are not files to drag out. */
+img { -webkit-user-drag: none; }
 /* The workspace supplies chrome and reading surfaces; setup keeps its own opaque shell. */
 html.main-window, html.main-window body, html.main-window #root { background: transparent; }
 body {
