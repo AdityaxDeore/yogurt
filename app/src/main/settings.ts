@@ -15,6 +15,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** Windows and Linux: private calendar addresses (iCal), sealed with the system's keychain where it has one (calendarLink) */
   calendarLinks?: Array<{ id: string; name: string; host: string; url: string }>
   granolaPromptHidden?: boolean
+  /** Set once dictation has been enabled, onboarding has offered it, or its announcement has been dismissed. */
+  dictationPromptHidden?: boolean
   /** Ciphertext from Electron safeStorage. Never returned to the renderer. */
   granolaKey?: string
   granolaConnection?: string

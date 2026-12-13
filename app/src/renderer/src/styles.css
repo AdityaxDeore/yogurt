@@ -208,7 +208,7 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .widget-pill[data-open=true] .widget-brand svg { transform:scale(.75); }
 .widget-readout>:not(:first-child):not(.widget-time):not(.widget-mic-status) { margin-left:12px; }
 /* The first-run recorder uses the fixed-size recording row. */
-.widget-pill[data-illustration] { width:max-content;border-radius:10px;color:var(--pill-ink);direction:ltr; }
+.widget-pill[data-illustration]:not(.dictation-capsule) { width:max-content;border-radius:10px;color:var(--pill-ink);direction:ltr; }
 .widget-pill[data-illustration] .widget-details { position:static;height:40px;padding:0 13.5px 0 12px; }
 .widget-pill[data-illustration] .widget-details>* { position:static;height:100%; }
 /* Match the half-pixel flex space in the native 79px pill. */

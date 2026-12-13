@@ -291,6 +291,8 @@ const api: YogurtApi = {
     onSettings: fn => { const changed = () => fn(); ipcRenderer.on('mic-shortcut:settings-changed', changed); return () => { ipcRenderer.off('mic-shortcut:settings-changed', changed) } },
   },
   dictation: {
+    offer: () => ipcRenderer.invoke('dictation:offer'),
+    dismiss: () => ipcRenderer.invoke('dictation:dismiss'),
     settings: () => ipcRenderer.invoke('dictation:settings'),
     pick: (start) => ipcRenderer.send('dictation:pick', start),
     fnSystemAction: () => ipcRenderer.invoke('dictation:fn-system-action'),

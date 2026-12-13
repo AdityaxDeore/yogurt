@@ -215,6 +215,8 @@ export type YogurtApi = {
   }
   /** Settings → Dictation and its pill (shared/dictation.ts) */
   dictation: {
+    offer(): Promise<{ shortcut: string } | null>
+    dismiss(): Promise<void>
     settings(): Promise<import('./dictation').DictationSettings>
     pick(start: boolean): void
     fnSystemAction(): Promise<boolean | null>

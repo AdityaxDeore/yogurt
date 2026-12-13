@@ -28,6 +28,11 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
   warm?(): Promise<void> | undefined }) {
   const available = dictationAvailable(process.platform)
   const history = createHistory(join(d.profile, 'dictations.json'))
+  const saved = loadSettings(d.settingsFile)
+  // Only an explicit toggle writes on; a saved false means dictation was turned off.
+  if (!saved.dictationPromptHidden && (typeof saved.dictation?.on === 'boolean' || history.list().length > 0)) {
+    updateSettings(d.settingsFile, { dictationPromptHidden: true })
+  }
   let win: BrowserWindow | undefined
   let workArea: Electron.Rectangle | undefined
   let registered: string | null = null
@@ -287,6 +292,15 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     return fnSystemAction()
   })
   ipcMain.handle('dictation:settings', () => settings())
+  ipcMain.handle('dictation:offer', () => {
+    const s = loadSettings(d.settingsFile)
+    return available && s.welcomed === true && s.dictation?.on !== true && !s.dictationPromptHidden
+      ? { shortcut: s.dictation?.shortcut ?? DEFAULT_SHORTCUT } : null
+  })
+  ipcMain.handle('dictation:dismiss', () => {
+    updateSettings(d.settingsFile, { dictationPromptHidden: true })
+    toSettingsWindows('dictation:settings-changed')
+  })
   ipcMain.handle('dictation:set', (_e, patch: unknown) => {
     const p = (patch ?? {}) as { on?: unknown; shortcut?: unknown; playSounds?: unknown; pasteAutomatically?: unknown; restoreClipboard?: unknown; muteOthers?: unknown }
     if (typeof p.shortcut === 'string' && shortcutConflict(p.shortcut)) {
@@ -295,7 +309,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     }
     const now = loadSettings(d.settingsFile).dictation ?? {}
     if (typeof p.shortcut === 'string' && p.shortcut !== conf().shortcut && session.active()) session.cancel()
-    updateSettings(d.settingsFile, { dictation: {
+    updateSettings(d.settingsFile, { ...(p.on === true ? { dictationPromptHidden: true } : {}), dictation: {
       ...now,
       ...(p.on === true && !now.on ? { pasteDeferred: false } : {}),
       ...(typeof p.on === 'boolean' ? { on: p.on } : {}),
@@ -308,6 +322,7 @@ export function hookDictation(d: { settingsFile: string; profile: string; englis
     if (p.playSounds === false || p.on === false) cue?.abort()
     if (p.muteOthers === false) { unmute?.(); unmute = undefined }
     apply()
+    toSettingsWindows('dictation:settings-changed')
     return settings()
   })
   ipcMain.handle('dictation:history', () => history.list())
