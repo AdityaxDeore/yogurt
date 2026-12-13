@@ -556,7 +556,6 @@
   "Calendar event unavailable": "حدث التقويم غير متاح",
   "Delete now": "حذف الآن",
   "Recent conversations": "المحادثات الأخيرة",
-  "Recent": "الأخيرة",
   "Show all": "عرض الكل",
   "Move to Trash": "نقل إلى سلة المهملات",
   "Captures your voice.": "يسجل صوتك.",
@@ -1308,5 +1307,7 @@
   "App icon": "أيقونة التطبيق",
   "Dynamic": "ديناميكي",
   "Changes window and taskbar icons while Yogurt is open.": "يغيّر أيقونات النوافذ وشريط المهام ما دام Yogurt مفتوحًا.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "تغيّر الأيقونات الأخرى أيقونة Dock فقط. ويعرض Finder وLaunchpad الأيقونة الديناميكية."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "تغيّر الأيقونات الأخرى أيقونة Dock فقط. ويعرض Finder وLaunchpad الأيقونة الديناميكية.",
+  "Upcoming in {time}": "القادم بعد {time}",
+  "Join {provider} meeting": "الانضمام إلى اجتماع {provider}"
 }

@@ -525,7 +525,6 @@
   "Calendar event unavailable": "Evenimentul din calendar nu este disponibil",
   "Delete now": "Șterge acum",
   "Recent conversations": "Conversații recente",
-  "Recent": "Recente",
   "Show all": "Arată tot",
   "Move to Trash": "Mutați în Coș",
   "Captures your voice.": "Înregistrează vocea ta.",
@@ -1259,5 +1258,7 @@
   "App icon": "Pictograma aplicației",
   "Dynamic": "Dinamică",
   "Changes window and taskbar icons while Yogurt is open.": "Schimbă pictogramele ferestrelor și barei de activități cât Yogurt este deschis.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Alte pictograme schimbă doar Dock-ul. Finder și Launchpad afișează pictograma dinamică."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Alte pictograme schimbă doar Dock-ul. Finder și Launchpad afișează pictograma dinamică.",
+  "Upcoming in {time}": "Următoarea peste {time}",
+  "Join {provider} meeting": "Participă la întâlnirea {provider}"
 }

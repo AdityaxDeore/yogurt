@@ -516,7 +516,6 @@
   "Calendar event unavailable": "कैलेंडर इवेंट उपलब्ध नहीं है",
   "Delete now": "अभी हटाएँ",
   "Recent conversations": "हाल की बातचीत",
-  "Recent": "हाल की",
   "Show all": "सभी दिखाएँ",
   "Move to Trash": "ट्रैश में ले जाएँ",
   "Captures your voice.": "आपकी आवाज़ रिकॉर्ड करता है।",
@@ -1206,5 +1205,7 @@
   "App icon": "ऐप आइकन",
   "Dynamic": "डायनैमिक",
   "Changes window and taskbar icons while Yogurt is open.": "Yogurt खुला रहने पर विंडो और टास्कबार के आइकन बदलता है।",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "दूसरे आइकन सिर्फ़ Dock में बदलते हैं। Finder और Launchpad डायनैमिक आइकन दिखाते हैं।"
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "दूसरे आइकन सिर्फ़ Dock में बदलते हैं। Finder और Launchpad डायनैमिक आइकन दिखाते हैं।",
+  "Upcoming in {time}": "अगली मीटिंग {time} में",
+  "Join {provider} meeting": "{provider} मीटिंग में शामिल हों"
 }

@@ -533,7 +533,6 @@
   "Date": "Data",
   "Calendar event unavailable": "Wydarzenie kalendarza jest niedostępne",
   "Delete now": "Usuń teraz",
-  "Recent": "Ostatnie",
   "Recent conversations": "Ostatnie rozmowy",
   "Show all": "Pokaż wszystkie",
   "Move to Trash": "Przenieś do kosza",
@@ -1293,5 +1292,7 @@
   "App icon": "Ikona aplikacji",
   "Dynamic": "Dynamiczna",
   "Changes window and taskbar icons while Yogurt is open.": "Zmienia ikony okien i paska zadań, gdy Yogurt jest otwarty.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Inne ikony zmieniają się tylko w Docku. Finder i Launchpad pokazują ikonę dynamiczną."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Inne ikony zmieniają się tylko w Docku. Finder i Launchpad pokazują ikonę dynamiczną.",
+  "Upcoming in {time}": "Następne za {time}",
+  "Join {provider} meeting": "Dołącz do spotkania {provider}"
 }

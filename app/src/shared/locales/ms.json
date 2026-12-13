@@ -488,7 +488,6 @@
   "Date": "Tarikh",
   "Calendar event unavailable": "Acara kalendar tidak tersedia",
   "Delete now": "Padam sekarang",
-  "Recent": "Terkini",
   "Recent conversations": "Perbualan terkini",
   "Show all": "Tunjukkan semua",
   "Move to Trash": "Alih ke Sampah",
@@ -1155,5 +1154,7 @@
   "App icon": "Ikon aplikasi",
   "Dynamic": "Dinamik",
   "Changes window and taskbar icons while Yogurt is open.": "Mengubah ikon tetingkap dan bar tugas semasa Yogurt dibuka.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Ikon lain hanya mengubah Dock. Finder dan Launchpad memaparkan Dinamik."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Ikon lain hanya mengubah Dock. Finder dan Launchpad memaparkan Dinamik.",
+  "Upcoming in {time}": "Seterusnya dalam {time}",
+  "Join {provider} meeting": "Sertai mesyuarat {provider}"
 }

@@ -515,7 +515,6 @@
   "Date": "Dátum",
   "Calendar event unavailable": "A naptáresemény nem érhető el",
   "Delete now": "Törlés most",
-  "Recent": "Legutóbbiak",
   "Recent conversations": "Legutóbbi beszélgetések",
   "Show all": "Összes megjelenítése",
   "Move to Trash": "Áthelyezés a kukába",
@@ -1185,5 +1184,7 @@
   "App icon": "Alkalmazásikon",
   "Dynamic": "Dinamikus",
   "Changes window and taskbar icons while Yogurt is open.": "Módosítja az ablakok és a tálca ikonját, amíg a Yogurt nyitva van.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Más ikonok csak a Dockban jelennek meg. A Finder és a Launchpad a dinamikus ikont mutatja."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Más ikonok csak a Dockban jelennek meg. A Finder és a Launchpad a dinamikus ikont mutatja.",
+  "Upcoming in {time}": "Következő {time} múlva",
+  "Join {provider} meeting": "Csatlakozás a(z) {provider}-megbeszéléshez"
 }

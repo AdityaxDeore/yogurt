@@ -684,7 +684,6 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   ipcMain.handle('meetings:retry-stop-save', (_e, id: unknown) => isId(id) && retryStopSave(id))
   // the menu bar: open, new note or stop, quit; Yogurt stays there with its window closed
   const tray = createTray({
-    mics,
     show: !BACKGROUND, visible: visibility.showInMenuBar, showNextMeeting: preferences.showNextMeeting,
     recordingIndicatorVisible: () => recordingIndicator !== 'off',
     namesHidden: shareGuard.wanted,
@@ -693,23 +692,12 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     stop: (id) => { stopMeeting(id, 'menu') },
     pause: pauseRecording,
     ask: askFromMenu, settings: () => goTo('/settings'),
-    openNote: (id) => { const note = storeRef?.meeting(id); if (note && note.trashedAt == null) goTo(`/note/${id}`) },
-    recent: () => storeRef?.meetingCards({ limit: 5 }) ?? [],
     events: () => {
       const at = now()
       const from = new Date(at); from.setHours(0, 0, 0, 0)
       return readCalendar(from.getTime(), trayWindowEnd(at), 'tray', undefined, { fullRange: true })
     },
-    calendars: async () => {
-      const list = await calendars(), hidden = loadSettings(settingsFile).hiddenCalendarIds ?? []
-      return list.map(calendar => ({ ...calendar, enabled: !hidden.includes(calendar.id) }))
-    },
-    setCalendarEnabled: async (id, enabled) => {
-      if (!await setCalendarEnabled(settingsFile, id, enabled)) return false
-      refreshCalendarConsumers()
-      win?.webContents.send('calendar:changed')
-      return true
-    },
+    calendars,
     joinOnly: event => { if (event.url) openExternally(event.url.trim()) },
     copyLink: url => clipboard.writeText(url),
     openCalendar: event => {

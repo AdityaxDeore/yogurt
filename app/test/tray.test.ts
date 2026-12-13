@@ -7,7 +7,7 @@ vi.mock('electron', () => ({
   powerMonitor: { on: vi.fn(), off: vi.fn() },
   Menu: { buildFromTemplate: (items: unknown) => items },
   nativeTheme: { get shouldUseDarkColors() { return false }, on: vi.fn(), off: vi.fn() },
-  nativeImage: { createFromPath: (path: string) => ({ path, setTemplateImage: vi.fn() }) },
+  nativeImage: { createFromPath: (path: string) => ({ path, setTemplateImage: vi.fn() }), createFromBitmap: vi.fn(() => ({ colorBar: true, setTemplateImage: vi.fn() })) },
   Tray: class {
     on = vi.fn()
     destroy = vi.fn()
@@ -24,16 +24,15 @@ vi.mock('../src/main/capture', () => ({ recordingPaused: () => state.paused, onR
 const quitByUser = vi.hoisted(() => vi.fn())
 vi.mock('../src/main/quitByUser', () => ({ quitByUser }))
 vi.mock('../src/shared/i18n', async original => ({ ...await original<typeof import('../src/shared/i18n')>(), onLanguage: (fn: () => void) => { state.language = fn } }))
-import { app, nativeTheme, powerMonitor, systemPreferences } from 'electron'
+import { app, nativeImage, nativeTheme, powerMonitor, systemPreferences } from 'electron'
 const basename = (p: string) => p.split(/[\\/]/).at(-1)
 import { createTray } from '../src/main/tray'
 import type { MicsView } from '../src/shared/types'
 
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers() })
 beforeEach(() => { vi.useFakeTimers(); state.trays = []; state.meeting = null; state.paused = false })
-const actions = () => ({ open: vi.fn(), newNote: vi.fn(), stop: vi.fn(), pause: vi.fn(), ask: vi.fn(), settings: vi.fn(), openNote: vi.fn(), events: vi.fn(async () => [] as import('../src/main/calendar').CalEvent[]), event: vi.fn(async () => {}), joinOnly: vi.fn(), copyLink: vi.fn(), openCalendar: vi.fn(),
-  calendars: vi.fn(async () => [] as import('../src/main/trayMenu').TrayCalendar[]), setCalendarEnabled: vi.fn(async (_id: string, _enabled: boolean) => true), recent: () => [], elapsed: () => 723000,
-  mics: { read: vi.fn(async (): Promise<MicsView> => ({ devices: [], choice: null, using: null, defaultName: null })), setMic: vi.fn((_id: unknown) => true), onChange: vi.fn((_fn: () => void) => vi.fn()) },
+const actions = () => ({ open: vi.fn(), newNote: vi.fn(), stop: vi.fn(), pause: vi.fn(), ask: vi.fn(), settings: vi.fn(), events: vi.fn(async () => [] as import('../src/main/calendar').CalEvent[]), event: vi.fn(async () => {}), joinOnly: vi.fn(), copyLink: vi.fn(), openCalendar: vi.fn(),
+  calendars: vi.fn(async () => [] as import('../src/main/calendar').CalendarSource[]), elapsed: () => 723000,
 })
 
 it('polls calendars every five minutes, refreshes on change and wake, and stops polling at quit', async () => {
@@ -54,63 +53,18 @@ it('polls calendars every five minutes, refreshes on change and wake, and stops 
   expect(d.events).toHaveBeenCalledTimes(4)
 })
 
-it('builds native radio items and uses the shared setting for Auto and a device', async () => {
-  const d = actions(), devices = [{ id: 'usb', name: 'USB microphone', isDefault: true }]
-  let choice: string | null = null
-  d.mics.read.mockImplementation(async () => ({ devices, choice, using: 'USB microphone', defaultName: 'USB microphone' }))
-  d.mics.setMic.mockImplementation((id: unknown) => { choice = id as string | null; d.mics.onChange.mock.calls[0][0](); return true })
-  const tray = createTray({ show: true, ...d })
-  await tray.refreshMics()
-  const menu = () => state.trays[0].setContextMenu.mock.lastCall[0].find((item: { label: string }) => item.label === 'Microphone').submenu
-  expect(menu()[0]).toMatchObject({ label: 'Auto · USB microphone', type: 'radio', checked: true, enabled: true })
-  menu()[1].click()
-  await vi.waitFor(() => expect(menu()[1].checked).toBe(true))
-  expect(d.mics.setMic).toHaveBeenLastCalledWith('usb')
-  expect(menu()[0].checked).toBe(false)
-  menu()[0].click()
-  await vi.waitFor(() => expect(menu()[0].checked).toBe(true))
-  expect(d.mics.setMic).toHaveBeenLastCalledWith(null)
-  expect(d.newNote).not.toHaveBeenCalled()
-  expect(d.stop).not.toHaveBeenCalled()
-  const off = d.mics.onChange.mock.results[0].value
-  state.quit()
-  expect(off).toHaveBeenCalledOnce()
-})
-
-it.each(['darwin', 'win32', 'linux'])('%s refreshes devices when its menu opens and ignores stale microphone reads', async os => {
+it.each(['darwin', 'win32', 'linux'])('%s keeps app navigation and refreshes the menu without device or calendar controls', async os => {
   const d = actions(), tray = createTray({ show: true, os, ...d })
-  await tray.refreshMics()
-  let finish!: (view: MicsView) => void
-  d.mics.read.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
-  const old = tray.refreshMics()
-  d.mics.read.mockResolvedValue({ devices: [{ id: 'usb', name: 'USB microphone', isDefault: true }], choice: 'usb', using: 'USB microphone', defaultName: 'USB microphone' })
+  await tray.refreshCalendar()
   const icon = state.trays[0]
+  icon.setContextMenu.mockClear()
   icon.on.mock.calls.find(([event]: [string]) => event === (os === 'darwin' ? 'mouse-down' : 'right-click'))[1]()
-  const menu = () => icon.setContextMenu.mock.lastCall[0].find((item: { label: string }) => item.label === 'Microphone').submenu
-  await vi.waitFor(() => expect(menu()).toHaveLength(2))
-  finish({ devices: [], choice: null, using: null, defaultName: null }); await old
-  expect(menu()[1]).toMatchObject({ label: 'USB microphone', checked: true })
-  d.mics.read.mockResolvedValue({ devices: [], choice: null, using: null, defaultName: null })
-  d.mics.onChange.mock.calls[0][0]()
-  await vi.waitFor(() => expect(menu()).toHaveLength(1))
-  expect(menu()[0]).toMatchObject({ label: 'Auto', checked: true })
-})
-
-it('keeps microphone failures from interrupting other tray actions', async () => {
-  const d = actions(), warning = vi.spyOn(console, 'warn').mockImplementation(() => {}), error = vi.spyOn(console, 'error').mockImplementation(() => {})
-  try {
-    const tray = createTray({ show: true, ...d })
-    await tray.refreshMics()
-    d.mics.read.mockRejectedValue(new Error('Unavailable'))
-    await tray.refreshMics()
-    expect(warning).toHaveBeenCalled()
-    d.mics.setMic.mockImplementation(() => { throw new Error('Read-only settings') })
-    tray.click('mic:usb')
-    expect(error).toHaveBeenCalled()
-    tray.click('open')
-    expect(d.open).toHaveBeenCalledOnce()
-    await Promise.resolve()
-  } finally { warning.mockRestore(); error.mockRestore() }
+  expect(icon.setContextMenu).toHaveBeenCalledOnce()
+  expect(tray.items().slice(-7)).toEqual(['New recording', 'Ask Yogurt', '', 'Open Yogurt', 'Settings…', '', 'Quit Yogurt'])
+  expect(tray.items().filter(label => ['Recent', 'Microphone', 'Calendars'].includes(label))).toEqual([])
+  tray.click('open'); tray.click('settings')
+  expect(d.open).toHaveBeenCalledOnce()
+  expect(d.settings).toHaveBeenCalledOnce()
 })
 
 it('creates by default, destroys immediately, and recreates with the current recording state', () => {
@@ -197,8 +151,8 @@ it('updates elapsed time in the tooltip each second and dispatches existing acti
   state.paused = true
   tray.click('pause'); expect(d.pause).toHaveBeenLastCalledWith('m1', false)
   tray.setVisible(false)
-  tray.click('ask'); tray.click('settings'); tray.click('note:m1')
-  expect(d.ask).toHaveBeenCalledOnce(); expect(d.settings).toHaveBeenCalledOnce(); expect(d.openNote).toHaveBeenCalledWith('m1')
+  tray.click('ask'); tray.click('settings')
+  expect(d.ask).toHaveBeenCalledOnce(); expect(d.settings).toHaveBeenCalledOnce()
   vi.advanceTimersByTime(3000)
   expect(state.trays).toHaveLength(1)
 })
@@ -246,7 +200,7 @@ it('refreshes calendar targets without letting an older read overwrite a newer o
   const old = tray.refreshCalendar()
   d.events.mockResolvedValue([event]); await tray.refreshCalendar()
   finish([]); await old
-  expect(tray.items().slice(0, 2)).toEqual(['Today', expect.stringContaining('Next call · ')])
+  expect(tray.items().slice(0, 2)).toEqual(['Now', expect.stringContaining('Next call · ')])
   tray.click('next')
   expect(d.event).not.toHaveBeenCalled()
   tray.click('join')
@@ -467,10 +421,10 @@ it('refreshes an off-minute meeting with the menu on the wall minute, never each
   expect(d.events).not.toHaveBeenCalled()
   await vi.advanceTimersByTimeAsync(1)
   expect(text()).toBe('Review · 1m left')
-  expect(tray.items()[0]).toBe('Today')
+  expect(tray.items()[0]).toBe('Now')
   await vi.advanceTimersByTimeAsync(60_000)
   expect(text()).toBe('Sync · Nov 10 11:00 AM')
-  expect(tray.items().slice(0, 2)).toEqual(['Tue, Nov 10', '11:00 AM · Sync'])
+  expect(tray.items().slice(0, 2)).toEqual(['Upcoming in 1 d 1 h 58 m', '11:00 AM · Sync'])
 })
 
 it('changes from a date to a countdown at 24 hours on the shared minute tick', async () => {
@@ -554,14 +508,14 @@ it.each(['darwin', 'win32', 'linux'])('%s hides names in the title or tooltip wh
   expect(tray.items().some(label => label.includes('Budget review'))).toBe(true)
   state.meeting = { id: 'm1', title: 'Private planning' }; tray.refresh()
   expect(tray.items()).toContain('Recording · Private planning · 12:03')
-  expect(tray.items()).toEqual(expect.arrayContaining(['Today', expect.stringContaining(' · Budget review')]))
+  expect(tray.items()).toEqual(expect.arrayContaining(['Upcoming in 30 m', expect.stringContaining(' · Budget review')]))
   expect(text()).toBe(os === 'darwin' ? '' : os === 'win32' ? '● 12:03' : 'Yogurt is recording')
   state.paused = true; state.recording({ t: 'paused' })
   expect(tray.items()).toContain('Paused · Private planning · 12:03')
-  expect(tray.items()).toEqual(expect.arrayContaining(['Today', expect.stringContaining(' · Budget review')]))
+  expect(tray.items()).toEqual(expect.arrayContaining(['Upcoming in 30 m', expect.stringContaining(' · Budget review')]))
   expect(text()).toBe('Paused')
   hidden = false; tray.refresh()
-  expect(tray.items()).toEqual(expect.arrayContaining(['Today', expect.stringContaining(' · Budget review')]))
+  expect(tray.items()).toEqual(expect.arrayContaining(['Upcoming in 30 m', expect.stringContaining(' · Budget review')]))
   expect(text()).toBe('Paused')
   state.meeting = null
   tray.refresh()
@@ -586,7 +540,7 @@ it.each(['darwin', 'linux', 'win32'])('%s: while recording, today’s agenda kee
   const icon = state.trays[0]
   const menu = () => (icon.setContextMenu.mock.lastCall[0] as { type?: string; label?: string; enabled?: boolean }[]).map(i => i.type === 'separator' ? '—' : i.label)
   const next = () => (icon.setContextMenu.mock.lastCall[0] as { label?: string; enabled?: boolean; click?: () => void }[]).find(i => i.label?.endsWith(' · Launch planning'))!
-  expect(menu()).toEqual(['Recording · Standup · 12:03', 'Pause recording', 'Stop recording', '—', 'Today', '9:00 AM · Offsite · 6h 55m left', '10:00 AM · Standup · 10m left', '10:30 AM · Launch planning', '—', 'Ask Yogurt', 'Recent', 'Microphone', '—', 'Open Yogurt', 'Settings…', '—', 'Quit Yogurt'])
+  expect(menu()).toEqual(['Recording · Standup · 12:03', 'Pause recording', 'Stop recording', '—', 'Now', '10:00 AM · Standup · 10m left', 'Join meeting', 'Record', 'Today', '9:00 AM · Offsite · 6h 55m left', '10:30 AM · Launch planning', '—', 'Ask Yogurt', '—', 'Open Yogurt', 'Settings…', '—', 'Quit Yogurt'])
   expect(next().enabled).toBe(true)
   next().click?.()
   expect(d.event).not.toHaveBeenCalled(); expect(d.newNote).not.toHaveBeenCalled()
@@ -595,17 +549,17 @@ it.each(['darwin', 'linux', 'win32'])('%s: while recording, today’s agenda kee
   await vi.advanceTimersByTimeAsync(49_000)
   expect(icon.setContextMenu).not.toHaveBeenCalled()
   await vi.advanceTimersByTimeAsync(1_000)
-  expect(menu().slice(4, 7)).toEqual(['Today', '9:00 AM · Offsite · 6h 54m left', '10:00 AM · Standup · 9m left'])
+  expect(menu().slice(4, 10)).toEqual(['Now', '10:00 AM · Standup · 9m left', 'Join meeting', 'Record', 'Today', '9:00 AM · Offsite · 6h 54m left'])
   expect(next().label).toBe('10:30 AM · Launch planning')
   // paused: still there
   state.paused = true; state.recording({ t: 'paused' })
-  expect(menu().slice(0, 5)).toEqual(['Paused · Standup · 12:03', 'Resume recording', 'Stop recording', '—', 'Today'])
+  expect(menu().slice(0, 5)).toEqual(['Paused · Standup · 12:03', 'Resume recording', 'Stop recording', '—', 'Now'])
   expect(next().enabled).toBe(true)
   // later today, tomorrow, nothing
   d.events.mockResolvedValue([standup, { ...planning, start: at(13, 30), end: at(14, 0) }]); await tray.refreshCalendar()
   expect(next().label).toBe('1:30 PM · Launch planning')
   d.events.mockResolvedValue([standup, { ...planning, start: at(33, 30), end: at(34, 0) }]); await tray.refreshCalendar()
-  expect(next()).toBeUndefined()
+  expect(next().label).toBe('9:30 AM · Launch planning')
   expect(menu()).toContain('10:00 AM · Standup · 9m left')
   d.events.mockResolvedValue([standup, offsite]); await tray.refreshCalendar()
   expect(menu().slice(2, 4)).toEqual(['Stop recording', '—'])
@@ -643,24 +597,39 @@ it('joins without recording, copies the fresh link and opens calendar details wh
   expect(d.openCalendar).toHaveBeenCalledTimes(2)
 })
 
-it('uses independent native calendar checkboxes and refreshes only after a saved change', async () => {
-  const d = actions(), sources = [
-    { id: 'work', name: 'Work', source: 'Account', enabled: true },
-    { id: 'home', name: 'Home', source: 'Account', enabled: true },
-  ]
-  d.calendars.mockImplementation(async () => sources.map(c => ({ ...c })))
-  d.setCalendarEnabled.mockImplementation(async (id: string, enabled: boolean) => { sources.find(c => c.id === id)!.enabled = enabled; return true })
-  const tray = createTray({ show: true, ...d })
+it('uses calendar source colors in native event rows and the idle title, restoring the mark for recording and empty states', async () => {
+  const at = Date.now(), d = actions()
+  const event = { id: 'call', title: 'Review', start: at, end: at + 3_600_000, url: 'https://us02.zoom.us/j/demo', attendees: [],
+    calendar: { id: 'work', name: 'Work', source: 'Account' } }
+  d.events.mockResolvedValue([event])
+  d.calendars.mockResolvedValue([{ ...event.calendar, color: '#3157ab' }])
+  const tray = createTray({ show: true, ...d }), icon = state.trays[0]
   await tray.refreshCalendar()
-  const choices = () => state.trays[0].setContextMenu.mock.lastCall[0].find((i: { label: string }) => i.label === 'Calendars').submenu
-  expect(choices().map((i: { type: string; checked: boolean }) => [i.type, i.checked])).toEqual([['checkbox', true], ['checkbox', true]])
-  choices()[0].click()
-  await vi.waitFor(() => expect(choices()[0].checked).toBe(false))
-  expect(choices()[1].checked).toBe(true)
-  expect(d.setCalendarEnabled).toHaveBeenLastCalledWith('work', false)
-  d.setCalendarEnabled.mockResolvedValue(false)
-  choices()[1].click()
-  await Promise.resolve()
-  expect(choices()[1].checked).toBe(true)
+  const menu = () => icon.setContextMenu.mock.lastCall[0] as { label?: string; icon?: any; submenu?: unknown; click(): void }[]
+  expect(menu().find(i => i.submenu)?.icon).toMatchObject({ colorBar: true })
+  expect(icon.setImage.mock.lastCall[0]).toMatchObject({ colorBar: true })
+  expect(icon.setImage.mock.lastCall[0].setTemplateImage).not.toHaveBeenCalled()
+  expect(nativeImage.createFromBitmap).toHaveBeenCalled()
+  icon.setImage.mockClear()
+  d.calendars.mockResolvedValue([{ ...event.calendar, color: '#c75428' }])
+  await tray.refreshCalendar()
+  expect(icon.setImage).toHaveBeenCalledOnce()
+  await tray.refreshCalendar()
+  expect(icon.setImage).toHaveBeenCalledOnce()
+  menu().find(i => i.label === 'Join Zoom meeting')!.click()
+  await vi.waitFor(() => expect(d.joinOnly).toHaveBeenCalledWith(event))
   expect(d.event).not.toHaveBeenCalled()
+  menu().find(i => i.label === 'Record')!.click()
+  await vi.waitFor(() => expect(d.event).toHaveBeenCalledWith(event, false))
+  state.meeting = { id: 'recording', title: 'Notes' }; state.change()
+  expect(basename(icon.setImage.mock.lastCall[0].path)).toBe('tray-titled.png')
+  state.paused = true; state.recording({ t: 'paused' })
+  expect(icon.setTitle).toHaveBeenLastCalledWith('Paused', { fontType: 'monospacedDigit' })
+  state.meeting = null; state.paused = false; state.change()
+  expect(icon.setImage.mock.lastCall[0]).toMatchObject({ colorBar: true })
+  tray.setShowNextMeeting(false)
+  expect(basename(icon.setImage.mock.lastCall[0].path)).toBe('tray.png')
+  tray.setShowNextMeeting(true)
+  d.events.mockResolvedValue([]); await tray.refreshCalendar()
+  expect(basename(icon.setImage.mock.lastCall[0].path)).toBe('tray.png')
 })

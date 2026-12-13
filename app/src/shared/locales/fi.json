@@ -518,7 +518,6 @@
   "Date": "Päivämäärä",
   "Calendar event unavailable": "Kalenteritapahtuma ei ole saatavilla",
   "Delete now": "Poista nyt",
-  "Recent": "Viimeisimmät",
   "Recent conversations": "Viimeisimmät keskustelut",
   "Show all": "Näytä kaikki",
   "Move to Trash": "Siirrä roskakoriin",
@@ -1236,5 +1235,7 @@
   "App icon": "Sovelluskuvake",
   "Dynamic": "Dynaaminen",
   "Changes window and taskbar icons while Yogurt is open.": "Vaihtaa ikkuna- ja tehtäväpalkkikuvakkeet Yogurtin ollessa auki.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Muut kuvakkeet vaihtuvat vain Dockissa. Finder ja Launchpad näyttävät dynaamisen kuvakkeen."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Muut kuvakkeet vaihtuvat vain Dockissa. Finder ja Launchpad näyttävät dynaamisen kuvakkeen.",
+  "Upcoming in {time}": "Seuraava {time} kuluttua",
+  "Join {provider} meeting": "Liity {provider}-kokoukseen"
 }

@@ -704,5 +704,7 @@
   "Separate spellings with commas.": "Separate spellings with commas.",
   "CSV file": "CSV file",
   "Not connected": "Not connected",
-  "Choose file": "Choose file"
+  "Choose file": "Choose file",
+  "Upcoming in {time}": "Upcoming in {time}",
+  "Join {provider} meeting": "Join {provider} meeting"
 }

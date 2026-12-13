@@ -515,7 +515,6 @@
   "Date": "Tarih",
   "Calendar event unavailable": "Takvim etkinliği kullanılamıyor",
   "Delete now": "Şimdi sil",
-  "Recent": "Son konuşmalar",
   "Recent conversations": "Son konuşmalar",
   "Show all": "Tümünü göster",
   "Move to Trash": "Çöp Kutusuna taşı",
@@ -1185,5 +1184,7 @@
   "App icon": "Uygulama simgesi",
   "Dynamic": "Dinamik",
   "Changes window and taskbar icons while Yogurt is open.": "Yogurt açıkken pencere ve görev çubuğu simgelerini değiştirir.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Diğer simgeler yalnızca Dock’u değiştirir. Finder ve Launchpad Dinamik simgeyi gösterir."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Diğer simgeler yalnızca Dock’u değiştirir. Finder ve Launchpad Dinamik simgeyi gösterir.",
+  "Upcoming in {time}": "Sonraki toplantı {time} sonra",
+  "Join {provider} meeting": "{provider} toplantısına katıl"
 }

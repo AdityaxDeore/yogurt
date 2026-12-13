@@ -534,7 +534,6 @@
   "Calendar event unavailable": "Událost kalendáře není dostupná",
   "Delete now": "Smazat nyní",
   "Recent conversations": "Nedávné konverzace",
-  "Recent": "Nedávné",
   "Show all": "Zobrazit vše",
   "Move to Trash": "Přesunout do koše",
   "Captures your voice.": "Zaznamená váš hlas.",
@@ -1288,5 +1287,7 @@
   "App icon": "Ikona aplikace",
   "Dynamic": "Dynamická",
   "Changes window and taskbar icons while Yogurt is open.": "Mění ikony oken a hlavního panelu, dokud je Yogurt otevřený.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Jiné ikony mění pouze Dock. Finder a Launchpad zobrazují dynamickou ikonu."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Jiné ikony mění pouze Dock. Finder a Launchpad zobrazují dynamickou ikonu.",
+  "Upcoming in {time}": "Za {time}",
+  "Join {provider} meeting": "Připojit se ke schůzce přes {provider}"
 }

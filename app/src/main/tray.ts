@@ -3,14 +3,12 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { activeMeeting, onMeetingChange } from './meeting'
 import { execFile } from 'node:child_process'
-import { formatTrayTime, hasTrayHost, nextTrayEvent, trayItems, trayLook, trayWindowEnd, type TrayCalendar, type TrayItem } from './trayMenu'
+import { formatTrayTime, hasTrayHost, nextTrayEvent, trayItems, trayLook, trayWindowEnd, type TrayItem } from './trayMenu'
 import { localeTag } from '../shared/dates'
 import { onLanguage } from '../shared/i18n'
 import { onRecordingEvent, recordingPaused } from './capture'
-import { matchesEvent, type CalEvent } from './calendar'
+import { matchesEvent, type CalEvent, type CalendarSource } from './calendar'
 import { quitByUser } from './quitByUser'
-import type { hookMics } from './mics'
-import type { MicsView } from '../shared/types'
 
 function systemTrayTime(start: number, dated: boolean): string {
   let hour12: boolean | undefined
@@ -41,12 +39,11 @@ export const linuxTrayHost = (): Promise<boolean> => new Promise((done) => {
  */
 export function createTray(d: { show: boolean; visible?: boolean; showNextMeeting?: boolean; recordingIndicatorVisible?(): boolean
   open(): void; newNote(): void; stop(id: string): void
-  pause(id: string, paused: boolean): void; ask(): void; settings(): void; openNote(id: string): void
+  pause(id: string, paused: boolean): void; ask(): void; settings(): void
   events(): Promise<CalEvent[]>; event(event: CalEvent, join: boolean): void | Promise<void>
   joinOnly(event: CalEvent): void | Promise<void>; copyLink(url: string): void; openCalendar(event: CalEvent): void | Promise<void>
-  calendars(): Promise<TrayCalendar[]>; setCalendarEnabled(id: string, enabled: boolean): Promise<boolean>
-  recent(): { id: string; title: string; startedAt: number }[]; elapsed(): number; now?: () => number
-  mics: ReturnType<typeof hookMics>
+  calendars(): Promise<CalendarSource[]>
+  elapsed(): number; now?: () => number
   /** the computer: a Mac's template icon and calendar title, a colour icon elsewhere */
   os?: string
   /** Linux: whether a tray host is there to show the icon */
@@ -63,8 +60,6 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   let tray: Tray | undefined
   let items: TrayItem[] = []
   let events: CalEvent[] = []
-  let calendars: TrayCalendar[] = []
-  let mics: MicsView | undefined, micRevision = 0
   let fallingBehindId: string | undefined
   const now = d.now ?? Date.now
   const eventAction = async (eventId: string, action: TrayItem['id']) => {
@@ -77,24 +72,12 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     if (activeMeeting() || event.allDay || event.end <= now() || event.start >= trayWindowEnd(now()) || (action === 'join' && !event.url?.trim())) return
     return d.event(event, action === 'join')
   }
-  const toggleCalendar = async (id: string) => {
-    const calendar = calendars.find(c => c.id === id)
-    if (calendar && await d.setCalendarEnabled(id, !calendar.enabled)) await refreshCalendar()
-  }
   const act = (id: TrayItem['id'], eventId?: string) => {
     const m = activeMeeting()
     if (id === 'open') d.open()
     else if (id === 'new' && !m) d.newNote()
     else if (id === 'ask') d.ask()
     else if (id === 'settings') d.settings()
-    else if (id.startsWith('note:')) d.openNote(id.slice(5))
-    else if (id.startsWith('mic:')) {
-      try { if (!d.mics.setMic(id.slice(4) || null)) void refreshMics() }
-      catch (error) { console.error('Menu bar microphone change failed', error); void refreshMics() }
-    }
-    else if (id.startsWith('calendar:')) {
-      void toggleCalendar(id.slice(9)).catch(error => console.error('Menu bar calendar change failed', error))
-    }
     else if (['record', 'join', 'join-only', 'copy-link', 'open-calendar'].includes(id) && eventId && showNextMeeting) {
       void eventAction(eventId, id).catch(error => console.error('Menu bar event action failed', error))
     }
@@ -106,6 +89,13 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     trayLook(os, m ? { paused: recordingPaused(m.id), eventId: m.eventId } : null, m ? d.elapsed() : 0, next, at, systemTrayTime, !d.namesHidden?.())
   const themedIcon = (name: string) => os !== 'darwin' && nativeTheme.shouldUseDarkColors ? name + '-dark' : name
   const image = (name: string) => {
+    if (name.startsWith('#')) {
+      const rgb = parseInt(name.slice(1), 16), pixels = Buffer.alloc(12 * 32 * 4)
+      // Native bitmaps use BGRA on the supported little-endian desktop platforms.
+      const pixel = Buffer.from([rgb & 255, (rgb >> 8) & 255, (rgb >> 16) & 255, 255])
+      for (let y = 2; y < 30; y++) for (let x = 2; x < 8; x++) pixel.copy(pixels, (y * 12 + x) * 4)
+      return nativeImage.createFromBitmap(pixels, { width: 12, height: 32, scaleFactor: 2 })
+    }
     const icon = nativeImage.createFromPath(iconPath(name))
     if (os === 'darwin') icon.setTemplateImage(true)
     return icon
@@ -115,14 +105,14 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     const m = activeMeeting(), at = now()
     const next = showNextMeeting ? nextTrayEvent(events, at, m) : undefined
     const l = look(m, next, at)
-    const name = themedIcon(l.icon)
+    const name = l.color ?? themedIcon(l.icon)
     if (name !== iconName) { tray.setImage(image(name)); iconName = name }
     if (l.title !== null && l.title !== lastTitle) { tray.setTitle(l.title, { fontType: 'monospacedDigit' }); lastTitle = l.title }
     if (l.tooltip !== lastTooltip) { tray.setToolTip(l.tooltip); lastTooltip = l.tooltip }
   }
   const template = (list: TrayItem[]): MenuItemConstructorOptions[] => list.map(i => i.id === 'sep' ? { type: 'separator' }
     : { label: i.label, toolTip: i.toolTip, enabled: i.enabled, accelerator: i.accelerator,
-      ...(i.checked === undefined ? {} : { type: i.id.startsWith('calendar:') ? 'checkbox' : 'radio', checked: i.checked }),
+      ...(i.color ? { icon: image(i.color) } : {}),
       ...(i.submenu ? { submenu: template(i.submenu) } : { click: () => act(i.id, i.eventId) }) })
   const refresh = () => {
     const m = activeMeeting()
@@ -132,19 +122,11 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     const at = now()
     if (m?.id !== fallingBehindId) fallingBehindId = undefined
     const fallingBehind = !!m && fallingBehindId === m.id && d.recordingIndicatorVisible?.() === false
-    items = trayItems(m ? { id: m.id, eventId: m.eventId, title: m.title, elapsedMs: d.elapsed(), paused, fallingBehind } : null, showNextMeeting ? events : undefined, d.recent(), at, os, systemTrayTime, mics, calendars)
+    items = trayItems(m ? { id: m.id, eventId: m.eventId, title: m.title, elapsedMs: d.elapsed(), paused, fallingBehind } : null, showNextMeeting ? events : undefined, at, os, systemTrayTime)
     if (!tray) return
     tray.setContextMenu(Menu.buildFromTemplate(template(items)))
     updateLook()
   }
-  const refreshMics = async () => {
-    const revision = ++micRevision
-    try {
-      const result = await d.mics.read()
-      if (revision === micRevision) { mics = result; refresh() }
-    } catch (error) { console.warn('Menu bar microphones unavailable', error) }
-  }
-  const refreshMenu = () => { refresh(); if (tray) void refreshMics() }
   const setVisible = (on: boolean) => {
     visible = on
     if (!on || !d.show || away) {
@@ -154,25 +136,28 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     } else if (!tray) {
       iconName = themedIcon(look(activeMeeting()).icon)
       tray = new Tray(image(iconName))
-      tray.on('mouse-down', refreshMenu)
-      if (os !== 'darwin') tray.on('right-click', refreshMenu)
+      tray.on('mouse-down', refresh)
+      if (os !== 'darwin') tray.on('right-click', refresh)
       // Windows: a left click opens Yogurt and a right click shows the menu (Linux trays mostly show the menu)
       if (os !== 'darwin') tray.on('click', () => d.open())
     }
-    refreshMenu()
+    refresh()
   }
   let calendarRevision = 0
   const refreshCalendar = async () => {
     const revision = ++calendarRevision
     try {
       const [result, sources] = await Promise.all([d.events(), d.calendars()])
-      if (revision === calendarRevision) { events = result; calendars = sources; refresh() }
+      if (revision === calendarRevision) {
+        events = result.map(event => event.calendar ? { ...event, calendar: { ...event.calendar,
+          color: sources.find(source => source.id === event.calendar!.id)?.color ?? event.calendar.color } } : event)
+        refresh()
+      }
     } catch (error) {
-      if (revision === calendarRevision) { events = []; calendars = []; refresh() }
+      if (revision === calendarRevision) { events = []; refresh() }
       console.warn('Menu bar calendar unavailable', error)
     }
   }
-  const offMics = d.mics.onChange(() => { if (tray) void refreshMics() })
   void d.host?.().then((yes) => {
     hosted = yes
     if (!yes) console.warn('TRAY no tray host here (GNOME needs the AppIndicator extension): closing the window minimises it')
@@ -182,7 +167,6 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     clearTimeout(calendar)
     calendar = setTimeout(tick, 60_000 - now() % 60_000).unref()
     refresh()
-    if (tray) void refreshMics()
   }
   const poll = setInterval(() => void refreshCalendar(), 5 * 60_000).unref()
   const resume = () => { void refreshCalendar(); tick() }
@@ -193,7 +177,6 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   if (os !== 'darwin') nativeTheme.on('updated', updateLook)
   app.on('will-quit', () => {
     clearInterval(clock); clearInterval(poll); clearTimeout(calendar); powerMonitor.off('resume', resume)
-    offMics(); micRevision++
     if (os !== 'darwin') nativeTheme.off('updated', updateLook)
   })
   onMeetingChange(refresh)
@@ -207,7 +190,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
   })
   return {
     setVisible, setShowNextMeeting: (on: boolean) => { showNextMeeting = on; refresh() },
-    refresh, refreshCalendar, refreshMics, items: () => { refresh(); return items.map((i) => i.label) },
+    refresh, refreshCalendar, items: () => { refresh(); return items.map((i) => i.label) },
     click: (id: TrayItem['id']) => act(id, items.flatMap(i => [i, ...(i.submenu ?? [])]).find(i => i.id === id)?.eventId),
     /** hide when sharing, during a call: out of the menu bar, then back if it's on in Settings. Only a change moves it */
     stepAside: (on: boolean) => { if (away !== on) { away = on; setVisible(visible) } },

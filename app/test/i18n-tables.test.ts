@@ -422,3 +422,12 @@ it('translates native calendar detail actions and guest replies in all locales',
     if (id !== 'en') expect(load(id)[key]).not.toBe(key)
   }
 })
+
+it('translates the calendar lead countdown and provider action in all locales', () => {
+  for (const { id } of LOCALES) for (const key of ['Upcoming in {time}', 'Join {provider} meeting']) {
+    expect(keys).toContain(key)
+    expect(load(id)[key]).toBeTypeOf('string')
+    expect(blanks(load(id)[key] as string)).toEqual(blanks(key))
+    if (id !== 'en') expect(load(id)[key]).not.toBe(key)
+  }
+})

@@ -2,12 +2,13 @@ import { language, t } from '../shared/i18n'
 import { dayLabel } from '../shared/dates'
 import { formatElapsed } from '../shared/wave'
 import { matchesEvent } from '../shared/calendarIdentity'
-import type { CalEvent, CalendarSource } from './calendar'
-import type { MicsView } from '../shared/types'
+import type { CalEvent } from './calendar'
 
-export type TrayItem = { id: 'status' | 'warning' | 'open' | 'new' | 'stop' | 'pause' | 'ask' | 'day' | 'next' | 'detail' | 'record' | 'join' | 'join-only' | 'copy-link' | 'open-calendar' | 'calendars' | `calendar:${string}` | 'recent' | 'settings' | 'quit' | 'sep' | 'microphone' | `mic:${string}` | `note:${string}`; label: string; enabled: boolean; eventId?: string; accelerator?: string; submenu?: TrayItem[]; checked?: boolean; toolTip?: string }
-export type TrayCalendar = CalendarSource & { enabled: boolean }
-type Recent = { id: string; title: string; startedAt: number }
+export type TrayItem = { id: 'status' | 'warning' | 'open' | 'new' | 'stop' | 'pause' | 'ask' | 'day' | 'next' | 'detail' | 'record' | 'join' | 'join-only' | 'copy-link' | 'open-calendar' | 'settings' | 'quit' | 'sep'; label: string; enabled: boolean; eventId?: string; accelerator?: string; submenu?: TrayItem[]; color?: string; toolTip?: string }
+
+const guests = (event: CalEvent) => !event.solo && event.attendees.some(person => !event.ownEmail || person.email?.toLowerCase() !== event.ownEmail.toLowerCase())
+const realMeeting = (event: CalEvent) => !!event.url?.trim() || guests(event)
+const calendarColor = (event: CalEvent) => /^#[0-9a-f]{6}$/i.test(event.calendar?.color ?? '') ? event.calendar!.color! : '#8e8e93'
 
 /** Include the full seventh local date so next week's meeting can be seen all day. */
 export function trayWindowEnd(now: number): number {
@@ -17,10 +18,10 @@ export function trayWindowEnd(now: number): number {
   return end.getTime()
 }
 
-export function nextTrayEvent(events: CalEvent[], now = Date.now(), recording?: { eventId: string | null } | null): CalEvent | undefined {
+export function nextTrayEvent(events: CalEvent[], now = Date.now(), recording?: { eventId?: string | null } | null): CalEvent | undefined {
   const end = trayWindowEnd(now)
-  const guests = (event: CalEvent) => !event.solo && event.attendees.some(person => !event.ownEmail || person.email?.toLowerCase() !== event.ownEmail.toLowerCase())
-  return events.filter(e => !e.allDay && !e.declined && e.end > now && e.start < end)
+  // Recording titles keep their existing event selection, including a recorded solo block.
+  return events.filter(e => !e.allDay && !e.declined && e.end > now && e.start < end && (recording || realMeeting(e)))
     .sort((a, b) => (a.start > now || b.start > now ? a.start - b.start : Number(!!b.url?.trim()) - Number(!!a.url?.trim()))
         || Number(matchesEvent(b, recording?.eventId ?? null)) - Number(matchesEvent(a, recording?.eventId ?? null))
         || Number(guests(b)) - Number(guests(a))
@@ -61,17 +62,30 @@ export function formatTrayTime(start: number, dated: boolean, locale: string = l
 export function trayTitle(active: { eventId?: string | null; paused: boolean } | null, next?: CalEvent, now = Date.now(), clock = formatTrayTime, named = true): string {
   if (active?.paused) return t('Paused')
   if (active && (!next || next.start > now)) return ''
-  if (!next || next.allDay || next.end <= now) return ''
+  if (!next || next.allDay || next.end <= now || (!active && !realMeeting(next))) return ''
   const title = shortMeetingTitle(next.title)
   if (next.start <= now) return timeLeft(title, next.end, now, named)
   return startsIn(title, next.start, now, clock, named)
 }
 
-function countdown(start: number, now: number, compact = false): string {
+function countdown(start: number, now: number, compact = false, withDays = false): string {
   const minutes = Math.ceil((start - now) / MINUTE), hours = Math.floor(minutes / 60)
+  const days = withDays ? Math.floor(hours / 24) : 0, remainingHours = hours - days * 24
   const unit = (value: number, name: string) => new Intl.NumberFormat(language(), { style: 'unit', unit: name, unitDisplay: 'narrow' })
     .formatToParts(value).map(part => part.type === 'unit' && !compact ? ` ${part.value}` : part.value).join('').replace(/\s+/g, ' ').trim()
-  return [hours ? unit(hours, 'hour') : '', minutes % 60 ? unit(minutes % 60, 'minute') : ''].filter(Boolean).join(' ')
+  return [days ? unit(days, 'day') : '', remainingHours ? unit(remainingHours, 'hour') : '', minutes % 60 ? unit(minutes % 60, 'minute') : ''].filter(Boolean).join(' ')
+}
+
+function joinLabel(url: string): string {
+  try {
+    const host = new URL(url).hostname.toLowerCase()
+    const providers: Record<string, string> = { 'zoom.us': 'Zoom', 'zoomgov.com': 'Zoom', 'meet.google.com': 'Google Meet',
+      'teams.microsoft.com': 'Microsoft Teams', 'teams.live.com': 'Microsoft Teams', 'webex.com': 'Webex',
+      'whereby.com': 'Whereby', 'facetime.apple.com': 'FaceTime', 'discord.gg': 'Discord', 'around.co': 'Around', 'gotomeeting.com': 'GoTo Meeting' }
+    const domain = Object.keys(providers).find(domain => host === domain || host.endsWith('.' + domain))
+    if (domain) return t('Join {provider} meeting', { provider: providers[domain] })
+  } catch { /* Unknown links retain the generic join action. */ }
+  return t('Join meeting')
 }
 
 function timeLeft(title: string, end: number, now: number, named = true): string {
@@ -120,46 +134,42 @@ function eventDetails(event: CalEvent, recording: boolean, now: number, os: stri
 }
 
 /** Keep native and hidden-test menus identical; only the native icon is optional. */
-export function trayItems(active: { id?: string; eventId?: string | null; title: string; elapsedMs: number; paused?: boolean; fallingBehind?: boolean } | null, events: CalEvent[] | undefined = undefined, recent: Recent[] = [], now = Date.now(), os = 'darwin', clock = formatTrayTime, mics?: MicsView, calendars?: TrayCalendar[]): TrayItem[] {
+export function trayItems(active: { id?: string; eventId?: string | null; title: string; elapsedMs: number; paused?: boolean; fallingBehind?: boolean } | null, events: CalEvent[] | undefined = undefined, now = Date.now(), os = 'darwin', clock = formatTrayTime): TrayItem[] {
   const sep: TrayItem = { id: 'sep', label: '', enabled: true }
   const open: TrayItem = { id: 'open', label: t('Open Yogurt'), enabled: true }
   const ask: TrayItem = { id: 'ask', label: t('Ask Yogurt'), enabled: true }
   const settings: TrayItem = { id: 'settings', label: t('Settings…'), accelerator: os === 'darwin' ? 'Command+,' : 'Ctrl+,', enabled: true }
   const quit: TrayItem = { id: 'quit', label: t('Quit Yogurt'), enabled: true }
-  const microphone: TrayItem = { id: 'microphone', label: t('Microphone'), enabled: true, submenu: [
-    { id: 'mic:', label: mics?.defaultName ? `${t('Auto')} · ${mics.defaultName}` : t('Auto'),
-      checked: !mics?.choice, enabled: !!mics },
-    ...(mics?.devices.map(device => ({ id: `mic:${device.id}` as const, label: device.name, checked: mics.choice === device.id, enabled: true })) ?? []),
-  ] }
-  const history: TrayItem = { id: 'recent', label: t('Recent'), enabled: recent.length > 0, submenu: [...recent].sort((a, b) => b.startedAt - a.startedAt).slice(0, 5)
-    .map(m => ({ id: `note:${m.id}`, label: `${m.title || t('Untitled meeting')} · ${dayLabel(m.startedAt)}`, enabled: true })) }
   const meeting: TrayItem[] = []
-  const from = new Date(now); from.setHours(0, 0, 0, 0)
-  const to = new Date(from); to.setDate(to.getDate() + 1)
   const end = trayWindowEnd(now)
-  const available = (events ?? []).filter(event => !event.declined && event.end > now && event.start < end)
+  const available = (events ?? []).filter(event => !event.allDay && !event.declined && event.end > now && event.start < end)
     .sort((a, b) => a.start - b.start || a.end - b.end || a.id.localeCompare(b.id))
-  if (available[0]?.start >= to.getTime()) {
-    from.setTime(available[0].start); from.setHours(0, 0, 0, 0)
-    to.setTime(from.getTime()); to.setDate(to.getDate() + 1)
+  const lead = nextTrayEvent(available.filter(realMeeting), now, active)
+  const row = (event: CalEvent): TrayItem => {
+    const title = shortLabel(event.title, 40) || t('Meeting')
+    return { id: 'next', label: `${clock(event.start, false)} · ${event.start <= now ? timeLeft(title, event.end, now) : title}`,
+      eventId: event.id, color: calendarColor(event), enabled: true, submenu: eventDetails(event, !!active, now, os, clock) }
   }
-  const shown = available.filter(event => event.start < to.getTime() && event.end > from.getTime())
-  const titleOf = (event: CalEvent) => event.title.replace(/[\s\p{Cc}]+/gu, ' ').trim() || t('Meeting')
-  const allDay = shown.filter(event => event.allDay)
-  const timed = shown.filter(event => !event.allDay)
   if (events) {
-    const day = from.toDateString() === new Date(now).toDateString() ? t('Today')
-      : from.toLocaleDateString(language(), { weekday: 'short', month: 'short', day: 'numeric' })
-    meeting.push({ id: 'day', label: day, enabled: false })
-    for (const event of [...timed, ...allDay]) {
-      const live = event.start <= now && event.end > now
-      const title = shortLabel(titleOf(event), 40)
-      const label = event.allDay ? t('All day · {titles}', { titles: title })
-        : `${clock(event.start, false)} · ${live ? timeLeft(title, event.end, now) : title}`
-      meeting.push({ id: 'next', label, eventId: event.id, enabled: true,
-        submenu: eventDetails(event, !!active, now, os, clock) })
+    if (lead) {
+      meeting.push({ id: 'day', label: lead.start > now ? t('Upcoming in {time}', { time: countdown(lead.start, now, false, true) }) : t('Now'), enabled: false }, row(lead))
+      if (lead.url?.trim()) meeting.push({ id: 'join-only', label: joinLabel(lead.url), enabled: true, eventId: lead.id })
+      meeting.push({ id: 'record', label: t('Record'), enabled: !active, eventId: lead.id })
     }
-    if (!timed.length && !allDay.length) meeting.push({ id: 'day', label: t('No events'), enabled: false })
+    // One day below the lead: the rest of today, or the next day with events once today is done.
+    const dayOf = (event: CalEvent) => new Date(Math.max(now, event.start)).toDateString()
+    const rest = available.filter(event => event !== lead), shownDay = rest[0] && dayOf(rest[0])
+    let lastDay = ''
+    for (const event of rest.filter(event => dayOf(event) === shownDay)) {
+      const date = new Date(Math.max(now, event.start)), day = date.toDateString()
+      if (day !== lastDay) {
+        meeting.push({ id: 'day', label: day === new Date(now).toDateString() ? t('Today')
+          : date.toLocaleDateString(language(), { weekday: 'short', month: 'short', day: 'numeric' }), enabled: false })
+        lastDay = day
+      }
+      meeting.push(row(event))
+    }
+    if (!available.length) meeting.push({ id: 'day', label: t('Today'), enabled: false }, { id: 'day', label: t('No events'), enabled: false })
     meeting.push(sep)
   }
   const recording: TrayItem[] = active ? [
@@ -169,18 +179,16 @@ export function trayItems(active: { id?: string; eventId?: string | null; title:
     { id: 'stop', label: t('Stop recording'), enabled: true },
     sep,
   ] : []
-  const selection: TrayItem[] = calendars?.length ? [{ id: 'calendars', label: t('Calendars'), enabled: true,
-    submenu: calendars.map(calendar => ({ id: `calendar:${calendar.id}`, label: shortLabel(`${calendar.name}${calendar.source ? ` · ${calendar.source}` : ''}`),
-      enabled: true, checked: calendar.enabled, toolTip: `${calendar.name} · ${calendar.source}` })) }] : []
   return [...recording, ...meeting, ...(!active ? [{ id: 'new' as const, label: t('New recording'), enabled: true }] : []),
-    ask, history, microphone, ...selection, sep, open, settings, sep, quit]
+    ask, sep, open, settings, sep, quit]
 }
 
 /** macOS keeps elapsed recording time in the tooltip; the title shows the current calendar event's time left or Paused. */
-export function trayLook(os: string, active: { paused: boolean; eventId?: string | null } | null, elapsedMs: number, next?: CalEvent, now = Date.now(), clock = formatTrayTime, named = true): { icon: 'tray' | 'tray-titled' | 'tray-color' | 'tray-recording'; template: boolean; title: string | null; tooltip: string } {
+export function trayLook(os: string, active: { paused: boolean; eventId?: string | null } | null, elapsedMs: number, next?: CalEvent, now = Date.now(), clock = formatTrayTime, named = true): { icon: 'tray' | 'tray-titled' | 'tray-color' | 'tray-recording'; template: boolean; title: string | null; tooltip: string; color?: string } {
   const tooltip = active?.paused ? t('Recording paused') : active ? t('Yogurt is recording') : 'Yogurt'
   const title = trayTitle(active, next, now, clock, named)
   if (os === 'darwin') {
+    if (!active && title && next) return { icon: 'tray-titled', color: calendarColor(next), template: false, title, tooltip }
     // The titled template adds 1 pt between the mark and the native title.
     return { icon: title ? 'tray-titled' : 'tray', template: true, title, tooltip: active ? t('{title} · {time}', { title: tooltip, time: formatElapsed(elapsedMs) }) : tooltip }
   }

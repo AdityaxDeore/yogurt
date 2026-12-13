@@ -59,7 +59,7 @@ print(String(data: try! JSONSerialization.data(withJSONObject: rows), encoding: 
     const future = { ...events[1], id: 'future', title: 'Planning', start: now + 3 * 86_400_000, end: now + 3 * 86_400_000 + 60_000 }
     expect(nextTrayEvent([...events, future], now)).toBe(events[1])
     expect(trayTitle(null, events[1], now)).toBe('Weekly sync · 8m left')
-    expect(trayItems(null, events, [], now).filter(i => i.id === 'next').map(i => i.eventId)).toEqual(['0', '1'])
-    expect(nextTrayEvent([events[0]], now)).toBe(events[0])
+    expect(trayItems(null, events, now).filter(i => i.id === 'next').map(i => i.eventId)).toEqual(['1', '0'])
+    expect(nextTrayEvent([events[0]], now)).toBeUndefined()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }, 65_000)

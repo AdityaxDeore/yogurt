@@ -525,7 +525,6 @@
   "Calendar event unavailable": "אירוע היומן אינו זמין",
   "Delete now": "מחק עכשיו",
   "Recent conversations": "שיחות אחרונות",
-  "Recent": "אחרונות",
   "Show all": "הצגת הכול",
   "Move to Trash": "העברה לאשפה",
   "Captures your voice.": "מקליט את הקול שלך.",
@@ -1245,5 +1244,7 @@
   "App icon": "סמל היישום",
   "Dynamic": "דינמי",
   "Changes window and taskbar icons while Yogurt is open.": "משנה את סמלי החלונות ושורת המשימות כל עוד Yogurt פתוח.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "סמלים אחרים משנים רק את ה-Dock. ב-Finder וב-Launchpad מוצג הסמל הדינמי."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "סמלים אחרים משנים רק את ה-Dock. ב-Finder וב-Launchpad מוצג הסמל הדינמי.",
+  "Upcoming in {time}": "הפגישה הבאה בעוד {time}",
+  "Join {provider} meeting": "הצטרפות לפגישת {provider}"
 }

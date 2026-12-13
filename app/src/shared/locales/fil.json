@@ -515,7 +515,6 @@
   "Date": "Petsa",
   "Calendar event unavailable": "Hindi available ang event sa kalendaryo",
   "Delete now": "Burahin ngayon",
-  "Recent": "Kamakailan",
   "Recent conversations": "Mga kamakailang pag-uusap",
   "Show all": "Ipakita lahat",
   "Move to Trash": "Ilipat sa Basurahan",
@@ -1212,5 +1211,7 @@
   "App icon": "Icon ng app",
   "Dynamic": "Dynamic",
   "Changes window and taskbar icons while Yogurt is open.": "Binabago ang mga icon ng window at taskbar habang bukas ang Yogurt.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Sa Dock lang nagbabago ang ibang icon. Dynamic ang ipinapakita sa Finder at Launchpad."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Sa Dock lang nagbabago ang ibang icon. Dynamic ang ipinapakita sa Finder at Launchpad.",
+  "Upcoming in {time}": "Susunod sa loob ng {time}",
+  "Join {provider} meeting": "Sumali sa {provider} meeting"
 }

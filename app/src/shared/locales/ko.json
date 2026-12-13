@@ -489,7 +489,6 @@
   "Calendar event unavailable": "캘린더 일정을 사용할 수 없습니다",
   "Delete now": "지금 삭제",
   "Recent conversations": "최근 대화",
-  "Recent": "최근 대화",
   "Show all": "모두 보기",
   "Move to Trash": "휴지통으로 이동",
   "Captures your voice.": "내 목소리를 녹음합니다.",
@@ -1155,5 +1154,7 @@
   "App icon": "앱 아이콘",
   "Dynamic": "다이내믹",
   "Changes window and taskbar icons while Yogurt is open.": "Yogurt가 열려 있는 동안 창과 작업 표시줄 아이콘을 변경합니다.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "다른 아이콘은 Dock에만 적용됩니다. Finder와 Launchpad에는 다이내믹이 표시됩니다."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "다른 아이콘은 Dock에만 적용됩니다. Finder와 Launchpad에는 다이내믹이 표시됩니다.",
+  "Upcoming in {time}": "{time} 후 시작",
+  "Join {provider} meeting": "{provider} 회의 참여"
 }

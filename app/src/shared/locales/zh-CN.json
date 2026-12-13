@@ -488,7 +488,6 @@
   "Date": "日期",
   "Calendar event unavailable": "日历活动不可用",
   "Delete now": "立即删除",
-  "Recent": "最近",
   "Recent conversations": "最近的对话",
   "Show all": "显示全部",
   "Move to Trash": "移到废纸篓",
@@ -1155,5 +1154,7 @@
   "App icon": "应用图标",
   "Dynamic": "动态",
   "Changes window and taskbar icons while Yogurt is open.": "Yogurt 运行时更改窗口和任务栏图标。",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "其他图标只更改 Dock。访达和启动台显示动态图标。"
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "其他图标只更改 Dock。访达和启动台显示动态图标。",
+  "Upcoming in {time}": "{time}后开始",
+  "Join {provider} meeting": "加入{provider}会议"
 }

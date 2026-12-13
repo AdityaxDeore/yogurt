@@ -515,7 +515,6 @@
   "Date": "Datum",
   "Calendar event unavailable": "Agenda-afspraak niet beschikbaar",
   "Delete now": "Nu verwijderen",
-  "Recent": "Recent",
   "Recent conversations": "Recente gesprekken",
   "Show all": "Alles tonen",
   "Move to Trash": "Verplaats naar prullenmand",
@@ -1233,5 +1232,7 @@
   "App icon": "Appicoon",
   "Dynamic": "Dynamisch",
   "Changes window and taskbar icons while Yogurt is open.": "Wijzigt venster- en taakbalkiconen zolang Yogurt open is.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Andere iconen wijzigen alleen het Dock. Finder en Launchpad tonen Dynamisch."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Andere iconen wijzigen alleen het Dock. Finder en Launchpad tonen Dynamisch.",
+  "Upcoming in {time}": "Volgende over {time}",
+  "Join {provider} meeting": "Deelnemen aan {provider}-vergadering"
 }

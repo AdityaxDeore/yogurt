@@ -489,7 +489,6 @@
   "Calendar event unavailable": "行事曆活動無法使用",
   "Delete now": "立即刪除",
   "Recent conversations": "最近的對話",
-  "Recent": "最近",
   "Show all": "顯示全部",
   "Move to Trash": "移到垃圾桶",
   "Captures your voice.": "錄製你的聲音。",
@@ -1155,5 +1154,7 @@
   "App icon": "App 圖像",
   "Dynamic": "動態",
   "Changes window and taskbar icons while Yogurt is open.": "Yogurt 開啟時更改視窗和工作列圖像。",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "其他圖像只會變更 Dock。Finder 和啟動台會顯示動態圖像。"
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "其他圖像只會變更 Dock。Finder 和啟動台會顯示動態圖像。",
+  "Upcoming in {time}": "{time}後開始",
+  "Join {provider} meeting": "加入{provider}會議"
 }

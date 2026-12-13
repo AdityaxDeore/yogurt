@@ -489,7 +489,6 @@
   "Calendar event unavailable": "ไม่พบกิจกรรมในปฏิทิน",
   "Delete now": "ลบตอนนี้",
   "Recent conversations": "การสนทนาล่าสุด",
-  "Recent": "ล่าสุด",
   "Show all": "แสดงทั้งหมด",
   "Move to Trash": "ย้ายไปถังขยะ",
   "Captures your voice.": "บันทึกเสียงของคุณ",
@@ -1155,5 +1154,7 @@
   "App icon": "ไอคอนแอป",
   "Dynamic": "ไดนามิก",
   "Changes window and taskbar icons while Yogurt is open.": "เปลี่ยนไอคอนหน้าต่างและแถบงานขณะ Yogurt เปิดอยู่",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "ไอคอนอื่นจะเปลี่ยนเฉพาะใน Dock ส่วน Finder และ Launchpad จะแสดงไอคอนไดนามิก"
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "ไอคอนอื่นจะเปลี่ยนเฉพาะใน Dock ส่วน Finder และ Launchpad จะแสดงไอคอนไดนามิก",
+  "Upcoming in {time}": "การประชุมถัดไปใน {time}",
+  "Join {provider} meeting": "เข้าร่วมการประชุม {provider}"
 }

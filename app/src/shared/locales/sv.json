@@ -516,7 +516,6 @@
   "Calendar event unavailable": "Kalenderhändelsen är inte tillgänglig",
   "Delete now": "Radera nu",
   "Recent conversations": "Senaste konversationerna",
-  "Recent": "Senaste",
   "Show all": "Visa alla",
   "Move to Trash": "Flytta till papperskorgen",
   "Captures your voice.": "Spelar in din röst.",
@@ -1233,5 +1232,7 @@
   "App icon": "Appikon",
   "Dynamic": "Dynamisk",
   "Changes window and taskbar icons while Yogurt is open.": "Ändrar fönster- och aktivitetsfältssymboler medan Yogurt är öppet.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Andra symboler ändrar bara Dock. Finder och Launchpad visar Dynamisk."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Andra symboler ändrar bara Dock. Finder och Launchpad visar Dynamisk.",
+  "Upcoming in {time}": "Nästa om {time}",
+  "Join {provider} meeting": "Anslut till {provider}-möte"
 }

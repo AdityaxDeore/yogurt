@@ -515,7 +515,6 @@
   "Date": "Datum",
   "Calendar event unavailable": "Kalenderereignis nicht verfügbar",
   "Delete now": "Jetzt löschen",
-  "Recent": "Zuletzt",
   "Recent conversations": "Letzte Unterhaltungen",
   "Show all": "Alle anzeigen",
   "Move to Trash": "In den Papierkorb verschieben",
@@ -1233,5 +1232,7 @@
   "App icon": "App-Symbol",
   "Dynamic": "Dynamisch",
   "Changes window and taskbar icons while Yogurt is open.": "Ändert Fenster- und Taskleistensymbole, solange Yogurt geöffnet ist.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Andere Symbole ändern nur das Dock. Finder und Launchpad zeigen Dynamisch."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Andere Symbole ändern nur das Dock. Finder und Launchpad zeigen Dynamisch.",
+  "Upcoming in {time}": "Nächstes Meeting in {time}",
+  "Join {provider} meeting": "An {provider}-Meeting teilnehmen"
 }

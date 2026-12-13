@@ -533,7 +533,6 @@
   "Date": "Дата",
   "Calendar event unavailable": "Подія календаря недоступна",
   "Delete now": "Видалити зараз",
-  "Recent": "Нещодавні",
   "Recent conversations": "Нещодавні розмови",
   "Show all": "Показати всі",
   "Move to Trash": "Перемістити до Кошика",
@@ -1283,5 +1282,7 @@
   "App icon": "Іконка застосунку",
   "Dynamic": "Динамічна",
   "Changes window and taskbar icons while Yogurt is open.": "Змінює іконки вікон і панелі завдань, поки Yogurt відкрито.",
-  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Інші іконки змінюються лише в Dock. Finder і Launchpad показують динамічну іконку."
+  "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Інші іконки змінюються лише в Dock. Finder і Launchpad показують динамічну іконку.",
+  "Upcoming in {time}": "Наступна через {time}",
+  "Join {provider} meeting": "Приєднатися до зустрічі в {provider}"
 }
