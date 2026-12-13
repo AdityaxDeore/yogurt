@@ -117,7 +117,6 @@ export function Dictionary() {
           <div className="settings-group settings-group-content">
           {form(kind)}
           {feedback(kind)}
-          {!items.length && <p className="settings-description">{kind === 'words' ? t('No words yet.') : t('No replacements yet.')}</p>}
           {kind === 'words' ? <ul className="dictionary-words-list" aria-label={title}>
             {items.map(entry => <li key={entry.word} className="settings-jargon-chip" data-testid="dictionary-entry">
               <span dir="auto" title={entry.word}>{entry.word}</span>

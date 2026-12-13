@@ -16,7 +16,7 @@ import { AboutYogurt } from '../components/AboutYogurt'
 import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronLeft, Check, Copy, Download, FileText, Folder, Lock, Mic, AskBubble, Upload } from '../components/Icons'
+import { ChevronLeft, Check, Copy, Download, Upload } from '../components/Icons'
 import type { RecordingIndicator, AppVisibility, CalendarStatus, AutoExportState, McpStatus, PermissionKind, PermissionStatus, SetupState, Theme, UpdateStatus } from '../../../shared/types'
 import { notesDownloadText, notesUpgradeSize } from '../notesSetup'
 import { PermissionRow } from '../components/PermissionRow'
@@ -370,7 +370,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
         {page('recording', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
             <div className="settings-row">
-              <Mic className="settings-row-icon" size={20} aria-hidden="true" /><span className="settings-label settings-row-copy">{t('Microphone')}</span>
+              <span className="settings-label settings-row-copy">{t('Microphone')}</span>
               <MicMenu recording={false} placement="below" />
             </div>
             <div className="settings-row">
@@ -472,7 +472,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
             {(!detail || indexing) && <ModelsSettings summary />}
           </div>
           <p className="settings-privacy">{t("Meetings you remove stay in the Trash for {count} days, then they're deleted for good.", { count: TRASH_DAYS })}</p>
-          <p className="settings-privacy"><Lock size={12} aria-hidden="true" />{t('Yogurt stores your meetings, notes and audio on this computer.')}</p>
+          <p className="settings-privacy">{t('Yogurt stores your meetings, notes and audio on this computer.')}</p>
         </>)}
         {page('beta', () => <>
           <p data-testid="settings-beta-intro" className="settings-description settings-beta-intro">{t('Try things we’re still working on. They may change or have rough edges.')}</p>
@@ -566,7 +566,6 @@ function SummaryLanguage() {
   }
   return (
     <LoadingContent pending={language === undefined}><div className="settings-row">
-      <span className="settings-permission-icon"><FileText size={17} aria-hidden="true" /></span>
       <div className="settings-row-copy">
         <SettingsLabel htmlFor="settings-summary-language" className="settings-label">{t('Summary language')}</SettingsLabel>
         <SettingsInfo id="settings-summary-language-description">{t('Used for new summaries and when you write them again.')}</SettingsInfo>
@@ -673,7 +672,7 @@ function AutoExport({ summary = false }: { summary?: boolean } = {}) {
   const label = t('Save a copy of each meeting to a folder')
   const audioLabel = t('Save audio recordings')
   return (
-    <LoadingContent pending={!s} testId="auto-export-loading"><div data-testid="auto-export" className="settings-group mt-3">
+    <LoadingContent pending={!s} testId="auto-export-loading"><div data-testid="auto-export" className="settings-group">
       <div className="settings-row">
         <div className="settings-row-copy">
           <span className="settings-label" data-settings-keywords={t('Each meeting is saved as a Markdown file and kept up to date. Works with Obsidian, Dropbox and Google Drive.')}>{label}</span>
@@ -683,7 +682,6 @@ function AutoExport({ summary = false }: { summary?: boolean } = {}) {
           onClick={() => { if (s) return act(() => window.yogurt.autoExport.set(!s.on)) }} className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
       </div>
       {s?.on && s.folder && <div data-testid="auto-export-folder-row" className="settings-row settings-row-inline">
-        <span className="settings-permission-icon"><Folder size={17} aria-hidden="true" /></span>
         <div className="settings-row-copy">
           {/* cut at the start, so the folder's own name always shows */}
           <p data-testid="auto-export-folder" title={s.folder} className="settings-label settings-path"><bdi dir="ltr">{s.folder}</bdi></p>
@@ -778,7 +776,6 @@ function AiApps({ heading = true, summary = false }: { heading?: boolean; summar
           </div>
         }
         {on && status && [...new Set(status.clients)].map(client => <div className="settings-row" data-testid="ai-apps-clients" aria-live="polite" key={client}>
-            <AskBubble className="settings-row-icon" size={20} aria-hidden="true" />
             <span className="settings-label settings-row-copy" data-settings-item>{client}</span>
             <span className="settings-row-status settings-description">{t('Connected')}</span>
         </div>)}

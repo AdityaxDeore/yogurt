@@ -1,20 +1,19 @@
 import { settingsDetail, settingsSections, type SettingsSection } from '../../shared/routes'
 import { t } from '../../shared/i18n'
 import { BETA_FEATURES } from '../../shared/beta'
-import { AudioLines, Bell, BookA, Download, FlaskConical, Link, Mic, SlidersHorizontal, Upload } from './components/Icons'
 
 // synonyms: headings and labels already on each page, so search finds a section by what's in it ('Granola' is never translated)
 export const sections = {
-  general: { label: () => t('General'), icon: SlidersHorizontal, synonyms: () => [t('App language'), t('Your name'), t('Updates')] },
-  notifications: { label: () => t('Notifications'), icon: Bell, synonyms: () => [t('Meeting reminders')] },
-  recording: { label: () => t('Recording & notes'), icon: AudioLines, synonyms: () => [t('Microphone'), t('Language'), t('Tell speakers apart')] },
-  dictionary: { label: () => t('Dictionary'), icon: BookA, synonyms: () => [t('Words'), t('Replacements'), t('Custom words'), t('Heard as'), t('Write as')] },
-  dictation: { label: () => t('Dictation'), icon: Mic, synonyms: () => [t('Shortcut'), t('Type with your voice'), t('Recent dictations')] },
-  connections: { label: () => t('Permissions & connections'), icon: Link, synonyms: () => [t('Microphone'), t('Call audio'), t('Names from your calls'), t('Calendars'), t('AI apps'), 'iPhone'] },
-  import: { label: () => t('Import'), icon: Upload, synonyms: () => ['Granola', 'CSV', t('API key')] },
-  storage: { label: () => t('Storage & backup'), icon: Download, synonyms: () => [t('Backup'), t('Models')] },
+  general: { label: () => t('General'), synonyms: () => [t('App language'), t('Your name'), t('Updates')] },
+  notifications: { label: () => t('Notifications'), synonyms: () => [t('Meeting reminders')] },
+  recording: { label: () => t('Recording & notes'), synonyms: () => [t('Microphone'), t('Language'), t('Tell speakers apart')] },
+  dictionary: { label: () => t('Dictionary'), synonyms: () => [t('Words'), t('Replacements'), t('Custom words'), t('Heard as'), t('Write as')] },
+  dictation: { label: () => t('Dictation'), synonyms: () => [t('Shortcut'), t('Type with your voice'), t('Recent dictations')] },
+  connections: { label: () => t('Permissions & connections'), synonyms: () => [t('Microphone'), t('Call audio'), t('Names from your calls'), t('Calendars'), t('AI apps'), 'iPhone'] },
+  import: { label: () => t('Import'), synonyms: () => ['Granola', 'CSV', t('API key')] },
+  storage: { label: () => t('Storage & backup'), synonyms: () => [t('Backup'), t('Models')] },
   // things still being worked on, each a switch (shared/beta.ts)
-  beta: { label: () => t('Beta'), icon: FlaskConical, synonyms: () => BETA_FEATURES.map(f => t(f.title)) },
+  beta: { label: () => t('Beta'), synonyms: () => BETA_FEATURES.map(f => t(f.title)) },
 }
 
 export const settingsGroups: { label(): string; sections: SettingsSection[] }[] = [

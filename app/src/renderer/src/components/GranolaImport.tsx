@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { GRANOLA_CSV_BYTES, type GranolaMethod, type GranolaStatus } from '../../../shared/granola'
 import { language, t } from '../../../shared/i18n'
 import { SettingsInfo } from './SettingsKit'
-import { FileText } from './Icons'
 
 export function ImportSettings() {
   return <section data-testid="import-settings" aria-labelledby="granola-heading">
@@ -117,7 +116,6 @@ function GranolaMethods() {
         onDragOver={method === 'csv' ? event => { event.preventDefault(); event.dataTransfer.dropEffect = busy ? 'none' : 'copy'; setDrag(!busy) } : undefined}
         onDragLeave={method === 'csv' ? event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag(false) } : undefined}
         onDrop={method === 'csv' ? event => { event.preventDefault(); setDrag(false); setOwner('csv'); pick(event.dataTransfer.files) } : undefined}>
-        {method === 'connect' && <FileText className="settings-row-icon" size={20} aria-hidden="true" />}
         <div className="settings-row-copy">
           <span className="settings-label">{method === 'connect' ? 'Granola' : method === 'csv' ? t('CSV file') : t('API key')}</span>
           <SettingsInfo>{method === 'connect' ? t('Sign in to Granola and Yogurt brings in your meetings.')

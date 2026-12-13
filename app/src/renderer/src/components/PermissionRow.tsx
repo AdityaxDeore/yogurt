@@ -3,18 +3,16 @@ import { settingsPage } from '../../../shared/platform'
 import { t } from '../../../shared/i18n'
 import { osWords } from '../keys'
 import { permissionCopy } from '../permissionCopy'
-import { ExternalLink, Mic, AudioLines, CalendarDays } from './Icons'
+import { ExternalLink } from './Icons'
 import { SettingsActions, SettingsInfo, SettingsStatus } from './SettingsKit'
 
 export function PermissionRow({ kind, status, onAsk }: { kind: PermissionKind; status?: Access; onAsk(): void }) {
   const c = permissionCopy(kind)
   const ask = status === 'unknown' && kind !== 'accessibility'
   const turnOn = ask || status === 'denied' && kind !== 'accessibility' && kind !== 'notifications'
-  const Icon = kind === 'mic' ? Mic : kind === 'systemAudio' ? AudioLines : kind === 'calendar' ? CalendarDays : undefined
   const granted = status === 'granted'
   return (
     <li data-testid="permission-row" data-kind={kind} data-status={status ?? ''} className="settings-row">
-      {Icon && <Icon className="settings-row-icon" size={20} aria-hidden="true" />}
       <div className="settings-row-copy">
         <span className="settings-label">{kind === 'calendar' ? t('Calendar access') : kind === 'notifications' ? t('Allow notifications') : c.name}</span>
         {kind === 'notifications' ? <p className="settings-description">{c.reason}</p> : <SettingsInfo>{kind === 'systemAudio' ? t('The permission may mention your screen. Only sound is recorded to transcribe the other speakers.') : c.reason}</SettingsInfo>}
