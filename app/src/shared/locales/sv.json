@@ -1235,5 +1235,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Ändrar fönster- och aktivitetsfältssymboler medan Yogurt är öppet.",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Andra symboler ändrar bara Dock. Finder och Launchpad visar Dynamisk.",
   "Upcoming in {time}": "Nästa om {time}",
-  "Join {provider} meeting": "Anslut till {provider}-möte"
+  "Join {provider} meeting": "Anslut till {provider}-möte",
+  "Join {title}": "Anslut till {title}",
+  "Join and record {title}": "Anslut till {title} och spela in"
 }

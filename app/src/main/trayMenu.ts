@@ -151,14 +151,20 @@ export function trayItems(active: { id?: string; eventId?: string | null; title:
       eventId: event.id, color: calendarColor(event), enabled: true, submenu: eventDetails(event, !!active, now, os, clock) }
   }
   if (events) {
-    if (lead) {
+    if (!active && lead?.url?.trim() && lead.start - now <= 10 * MINUTE) {
+      const title = shortLabel(lead.title, 40) || t('Meeting')
+      meeting.push(
+        { id: 'join', label: t('Join and record {title}', { title }), enabled: true, eventId: lead.id },
+        { id: 'join-only', label: t('Join {title}', { title }), enabled: true, eventId: lead.id }, sep)
+    }
+    if (active && lead) {
       meeting.push({ id: 'day', label: lead.start > now ? t('Upcoming in {time}', { time: countdown(lead.start, now, false, true) }) : t('Now'), enabled: false }, row(lead))
       if (lead.url?.trim()) meeting.push({ id: 'join-only', label: joinLabel(lead.url), enabled: true, eventId: lead.id })
       meeting.push({ id: 'record', label: t('Record'), enabled: !active, eventId: lead.id })
     }
-    // One day below the lead: the rest of today, or the next day with events once today is done.
+    // Keep the recording layout; idle shows one complete day in time order.
     const dayOf = (event: CalEvent) => new Date(Math.max(now, event.start)).toDateString()
-    const rest = available.filter(event => event !== lead), shownDay = rest[0] && dayOf(rest[0])
+    const rest = active ? available.filter(event => event !== lead) : available, shownDay = rest[0] && dayOf(rest[0])
     let lastDay = ''
     for (const event of rest.filter(event => dayOf(event) === shownDay)) {
       const date = new Date(Math.max(now, event.start)), day = date.toDateString()
@@ -184,11 +190,10 @@ export function trayItems(active: { id?: string; eventId?: string | null; title:
 }
 
 /** macOS keeps elapsed recording time in the tooltip; the title shows the current calendar event's time left or Paused. */
-export function trayLook(os: string, active: { paused: boolean; eventId?: string | null } | null, elapsedMs: number, next?: CalEvent, now = Date.now(), clock = formatTrayTime, named = true): { icon: 'tray' | 'tray-titled' | 'tray-color' | 'tray-recording'; template: boolean; title: string | null; tooltip: string; color?: string } {
+export function trayLook(os: string, active: { paused: boolean; eventId?: string | null } | null, elapsedMs: number, next?: CalEvent, now = Date.now(), clock = formatTrayTime, named = true): { icon: 'tray' | 'tray-titled' | 'tray-color' | 'tray-recording'; template: boolean; title: string | null; tooltip: string } {
   const tooltip = active?.paused ? t('Recording paused') : active ? t('Yogurt is recording') : 'Yogurt'
   const title = trayTitle(active, next, now, clock, named)
   if (os === 'darwin') {
-    if (!active && title && next) return { icon: 'tray-titled', color: calendarColor(next), template: false, title, tooltip }
     // The titled template adds 1 pt between the mark and the native title.
     return { icon: title ? 'tray-titled' : 'tray', template: true, title, tooltip: active ? t('{title} · {time}', { title: tooltip, time: formatElapsed(elapsedMs) }) : tooltip }
   }

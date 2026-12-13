@@ -1253,5 +1253,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Muda os ícones das janelas e da barra de tarefas enquanto Yogurt está aberto.",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Os outros ícones mudam apenas o Dock. Finder e Launchpad mostram Dinâmico.",
   "Upcoming in {time}": "Próxima em {time}",
-  "Join {provider} meeting": "Entrar na reunião do {provider}"
+  "Join {provider} meeting": "Entrar na reunião do {provider}",
+  "Join {title}": "Entrar em {title}",
+  "Join and record {title}": "Entrar em {title} e gravar"
 }

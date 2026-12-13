@@ -1238,5 +1238,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Vaihtaa ikkuna- ja tehtäväpalkkikuvakkeet Yogurtin ollessa auki.",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Muut kuvakkeet vaihtuvat vain Dockissa. Finder ja Launchpad näyttävät dynaamisen kuvakkeen.",
   "Upcoming in {time}": "Seuraava {time} kuluttua",
-  "Join {provider} meeting": "Liity {provider}-kokoukseen"
+  "Join {provider} meeting": "Liity {provider}-kokoukseen",
+  "Join {title}": "Liity kokoukseen {title}",
+  "Join and record {title}": "Liity kokoukseen {title} ja tallenna"
 }

@@ -707,5 +707,7 @@
   "Not connected": "Not connected",
   "Choose file": "Choose file",
   "Upcoming in {time}": "Upcoming in {time}",
-  "Join {provider} meeting": "Join {provider} meeting"
+  "Join {provider} meeting": "Join {provider} meeting",
+  "Join {title}": "Join {title}",
+  "Join and record {title}": "Join and record {title}"
 }

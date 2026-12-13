@@ -1157,5 +1157,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Đổi biểu tượng cửa sổ và thanh tác vụ khi Yogurt đang mở.",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Các biểu tượng khác chỉ thay đổi trong Dock. Finder và Launchpad hiển thị biểu tượng Động.",
   "Upcoming in {time}": "Sắp tới sau {time}",
-  "Join {provider} meeting": "Tham gia cuộc họp {provider}"
+  "Join {provider} meeting": "Tham gia cuộc họp {provider}",
+  "Join {title}": "Tham gia {title}",
+  "Join and record {title}": "Tham gia {title} và ghi âm"
 }

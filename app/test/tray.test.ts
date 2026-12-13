@@ -237,7 +237,7 @@ it('refreshes calendar targets without letting an older read overwrite a newer o
   const old = tray.refreshCalendar()
   d.events.mockResolvedValue([event]); await tray.refreshCalendar()
   finish([]); await old
-  expect(tray.items().slice(0, 2)).toEqual(['Now', expect.stringContaining('Next call · ')])
+  expect(tray.items().slice(0, 4)).toEqual(['Join and record Next call', 'Join Next call', '', 'Today'])
   tray.click('next')
   expect(d.event).not.toHaveBeenCalled()
   tray.click('join')
@@ -458,10 +458,10 @@ it('refreshes an off-minute meeting with the menu on the wall minute, never each
   expect(d.events).not.toHaveBeenCalled()
   await vi.advanceTimersByTimeAsync(1)
   expect(text()).toBe('Review · 1m left')
-  expect(tray.items()[0]).toBe('Now')
+  expect(tray.items().slice(0, 2)).toEqual(['Join and record Review', 'Join Review'])
   await vi.advanceTimersByTimeAsync(60_000)
   expect(text()).toBe('Sync · Nov 10 11:00 AM')
-  expect(tray.items().slice(0, 2)).toEqual(['Upcoming in 1 d 1 h 58 m', '11:00 AM · Sync'])
+  expect(tray.items().slice(0, 2)).toEqual(['Tue, Nov 10', '11:00 AM · Sync'])
 })
 
 it('changes from a date to a countdown at 24 hours on the shared minute tick', async () => {
@@ -634,7 +634,7 @@ it('joins without recording, copies the fresh link and opens calendar details wh
   expect(d.openCalendar).toHaveBeenCalledTimes(2)
 })
 
-it('uses calendar source colors in native event rows and the idle title, restoring the mark for recording and empty states', async () => {
+it('keeps calendar colors on event rows and the mark beside the title across recording and empty states', async () => {
   const at = Date.now(), d = actions()
   const event = { id: 'call', title: 'Review', start: at, end: at + 3_600_000, url: 'https://us02.zoom.us/j/demo', attendees: [],
     calendar: { id: 'work', name: 'Work', source: 'Account' } }
@@ -644,26 +644,28 @@ it('uses calendar source colors in native event rows and the idle title, restori
   await tray.refreshCalendar()
   const menu = () => icon.setContextMenu.mock.lastCall[0] as { label?: string; icon?: any; submenu?: unknown; click(): void }[]
   expect(menu().find(i => i.submenu)?.icon).toMatchObject({ colorBar: true })
-  expect(icon.setImage.mock.lastCall[0]).toMatchObject({ colorBar: true })
-  expect(icon.setImage.mock.lastCall[0].setTemplateImage).not.toHaveBeenCalled()
+  expect(basename(icon.setImage.mock.lastCall[0].path)).toBe('tray-titled.png')
+  expect(icon.setImage.mock.lastCall[0].setTemplateImage).toHaveBeenCalledWith(true)
   expect(nativeImage.createFromBitmap).toHaveBeenCalled()
   icon.setImage.mockClear()
   d.calendars.mockResolvedValue([{ ...event.calendar, color: '#c75428' }])
   await tray.refreshCalendar()
-  expect(icon.setImage).toHaveBeenCalledOnce()
+  expect(icon.setImage).not.toHaveBeenCalled()
   await tray.refreshCalendar()
-  expect(icon.setImage).toHaveBeenCalledOnce()
-  menu().find(i => i.label === 'Join Zoom meeting')!.click()
+  expect(icon.setImage).not.toHaveBeenCalled()
+  expect(menu().slice(0, 2).map(i => i.label)).toEqual(['Join and record Review', 'Join Review'])
+  menu()[1].click()
   await vi.waitFor(() => expect(d.joinOnly).toHaveBeenCalledWith(event))
   expect(d.event).not.toHaveBeenCalled()
-  menu().find(i => i.label === 'Record')!.click()
-  await vi.waitFor(() => expect(d.event).toHaveBeenCalledWith(event, false))
+  menu()[0].click()
+  await vi.waitFor(() => expect(d.event).toHaveBeenCalledWith(event, true))
+  expect(d.joinOnly).toHaveBeenCalledTimes(1)
   state.meeting = { id: 'recording', title: 'Notes' }; state.change()
-  expect(basename(icon.setImage.mock.lastCall[0].path)).toBe('tray-titled.png')
+  expect(icon.setImage).not.toHaveBeenCalled()
   state.paused = true; state.recording({ t: 'paused' })
   expect(icon.setTitle).toHaveBeenLastCalledWith('Paused', { fontType: 'monospacedDigit' })
   state.meeting = null; state.paused = false; state.change()
-  expect(icon.setImage.mock.lastCall[0]).toMatchObject({ colorBar: true })
+  expect(icon.setImage).not.toHaveBeenCalled()
   tray.setShowNextMeeting(false)
   expect(basename(icon.setImage.mock.lastCall[0].path)).toBe('tray.png')
   tray.setShowNextMeeting(true)

@@ -1187,5 +1187,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Módosítja az ablakok és a tálca ikonját, amíg a Yogurt nyitva van.",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Más ikonok csak a Dockban jelennek meg. A Finder és a Launchpad a dinamikus ikont mutatja.",
   "Upcoming in {time}": "Következő {time} múlva",
-  "Join {provider} meeting": "Csatlakozás a(z) {provider}-megbeszéléshez"
+  "Join {provider} meeting": "Csatlakozás a(z) {provider}-megbeszéléshez",
+  "Join {title}": "Csatlakozás a(z) {title} megbeszéléshez",
+  "Join and record {title}": "Csatlakozás a(z) {title} megbeszéléshez és felvétel"
 }

@@ -1187,5 +1187,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Yogurt açıkken pencere ve görev çubuğu simgelerini değiştirir.",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Diğer simgeler yalnızca Dock’u değiştirir. Finder ve Launchpad Dinamik simgeyi gösterir.",
   "Upcoming in {time}": "Sonraki toplantı {time} sonra",
-  "Join {provider} meeting": "{provider} toplantısına katıl"
+  "Join {provider} meeting": "{provider} toplantısına katıl",
+  "Join {title}": "{title} toplantısına katıl",
+  "Join and record {title}": "{title} toplantısına katıl ve kaydet"
 }

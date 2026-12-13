@@ -1214,5 +1214,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Binabago ang mga icon ng window at taskbar habang bukas ang Yogurt.",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Sa Dock lang nagbabago ang ibang icon. Dynamic ang ipinapakita sa Finder at Launchpad.",
   "Upcoming in {time}": "Susunod sa loob ng {time}",
-  "Join {provider} meeting": "Sumali sa {provider} meeting"
+  "Join {provider} meeting": "Sumali sa {provider} meeting",
+  "Join {title}": "Sumali sa {title}",
+  "Join and record {title}": "Sumali sa {title} at mag-record"
 }

@@ -1261,5 +1261,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Schimbă pictogramele ferestrelor și barei de activități cât Yogurt este deschis.",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Alte pictograme schimbă doar Dock-ul. Finder și Launchpad afișează pictograma dinamică.",
   "Upcoming in {time}": "Următoarea peste {time}",
-  "Join {provider} meeting": "Participă la întâlnirea {provider}"
+  "Join {provider} meeting": "Participă la întâlnirea {provider}",
+  "Join {title}": "Participă la {title}",
+  "Join and record {title}": "Participă la {title} și înregistrează"
 }

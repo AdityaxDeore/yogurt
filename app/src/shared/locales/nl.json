@@ -1235,5 +1235,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Wijzigt venster- en taakbalkiconen zolang Yogurt open is.",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Andere iconen wijzigen alleen het Dock. Finder en Launchpad tonen Dynamisch.",
   "Upcoming in {time}": "Volgende over {time}",
-  "Join {provider} meeting": "Deelnemen aan {provider}-vergadering"
+  "Join {provider} meeting": "Deelnemen aan {provider}-vergadering",
+  "Join {title}": "Deelnemen aan {title}",
+  "Join and record {title}": "Deelnemen aan {title} en opnemen"
 }

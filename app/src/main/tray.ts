@@ -105,7 +105,7 @@ export function createTray(d: { show: boolean; visible?: boolean; showNextMeetin
     const m = activeMeeting(), at = now()
     const next = showNextMeeting ? nextTrayEvent(events, at, m) : undefined
     const l = look(m, next, at)
-    const name = l.color ?? themedIcon(l.icon)
+    const name = themedIcon(l.icon)
     if (name !== iconName) { tray.setImage(image(name)); iconName = name }
     if (l.title !== null && l.title !== lastTitle) { tray.setTitle(l.title, { fontType: 'monospacedDigit' }); lastTitle = l.title }
     if (l.tooltip !== lastTooltip) { tray.setToolTip(l.tooltip); lastTooltip = l.tooltip }

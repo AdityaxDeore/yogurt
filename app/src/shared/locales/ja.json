@@ -1157,5 +1157,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Yogurtの起動中にウインドウとタスクバーのアイコンを変更します。",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "ほかのアイコンはDockだけに適用されます。FinderとLaunchpadにはダイナミックが表示されます。",
   "Upcoming in {time}": "{time}後に開始",
-  "Join {provider} meeting": "{provider}の会議に参加"
+  "Join {provider} meeting": "{provider}の会議に参加",
+  "Join {title}": "{title}に参加",
+  "Join and record {title}": "{title}に参加して録音"
 }

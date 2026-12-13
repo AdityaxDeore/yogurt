@@ -1290,5 +1290,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Mění ikony oken a hlavního panelu, dokud je Yogurt otevřený.",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Jiné ikony mění pouze Dock. Finder a Launchpad zobrazují dynamickou ikonu.",
   "Upcoming in {time}": "Za {time}",
-  "Join {provider} meeting": "Připojit se ke schůzce přes {provider}"
+  "Join {provider} meeting": "Připojit se ke schůzce přes {provider}",
+  "Join {title}": "Připojit se k {title}",
+  "Join and record {title}": "Připojit se k {title} a nahrávat"
 }

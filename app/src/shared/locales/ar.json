@@ -1310,5 +1310,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "يغيّر أيقونات النوافذ وشريط المهام ما دام Yogurt مفتوحًا.",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "تغيّر الأيقونات الأخرى أيقونة Dock فقط. ويعرض Finder وLaunchpad الأيقونة الديناميكية.",
   "Upcoming in {time}": "القادم بعد {time}",
-  "Join {provider} meeting": "الانضمام إلى اجتماع {provider}"
+  "Join {provider} meeting": "الانضمام إلى اجتماع {provider}",
+  "Join {title}": "الانضمام إلى {title}",
+  "Join and record {title}": "الانضمام إلى {title} والتسجيل"
 }

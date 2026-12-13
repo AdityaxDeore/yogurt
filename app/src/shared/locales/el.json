@@ -1238,5 +1238,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Αλλάζει τα εικονίδια παραθύρων και γραμμής εργασιών όσο το Yogurt είναι ανοιχτό.",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Τα άλλα εικονίδια αλλάζουν μόνο το Dock. Το Finder και το Launchpad εμφανίζουν το δυναμικό εικονίδιο.",
   "Upcoming in {time}": "Επόμενη σε {time}",
-  "Join {provider} meeting": "Συμμετοχή στη σύσκεψη {provider}"
+  "Join {provider} meeting": "Συμμετοχή στη σύσκεψη {provider}",
+  "Join {title}": "Συμμετοχή στο {title}",
+  "Join and record {title}": "Συμμετοχή στο {title} και εγγραφή"
 }

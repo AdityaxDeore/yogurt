@@ -1283,5 +1283,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Меняет значки окон и панели задач, пока Yogurt открыт.",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Другие значки меняются только в Dock. Finder и Launchpad показывают динамический значок.",
   "Upcoming in {time}": "Следующая через {time}",
-  "Join {provider} meeting": "Присоединиться к встрече в {provider}"
+  "Join {provider} meeting": "Присоединиться к встрече в {provider}",
+  "Join {title}": "Присоединиться к {title}",
+  "Join and record {title}": "Присоединиться к {title} и записать"
 }

@@ -1157,5 +1157,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Yogurt 開啟時更改視窗和工作列圖像。",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "其他圖像只會變更 Dock。Finder 和啟動台會顯示動態圖像。",
   "Upcoming in {time}": "{time}後開始",
-  "Join {provider} meeting": "加入{provider}會議"
+  "Join {provider} meeting": "加入{provider}會議",
+  "Join {title}": "加入{title}",
+  "Join and record {title}": "加入{title}並錄音"
 }

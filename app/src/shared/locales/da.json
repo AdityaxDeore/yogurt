@@ -1232,5 +1232,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Ændrer vindues- og proceslinjeikoner, mens Yogurt er åben.",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "Andre ikoner ændrer kun Dock. Finder og Launchpad viser Dynamisk.",
   "Upcoming in {time}": "Næste om {time}",
-  "Join {provider} meeting": "Deltag i {provider}-møde"
+  "Join {provider} meeting": "Deltag i {provider}-møde",
+  "Join {title}": "Deltag i {title}",
+  "Join and record {title}": "Deltag i {title} og optag"
 }

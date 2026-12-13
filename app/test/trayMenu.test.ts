@@ -5,6 +5,49 @@ const now = new Date(2026, 10, 9, 13).getTime()
 const event = { id: 'event', title: 'Launch planning', start: now + 3600000, end: now + 7200000, attendees: [], url: 'https://example.com/call' }
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(now); setLanguage('en') })
 afterEach(() => vi.useRealTimers())
+it('shows join-and-record then join-only shortcuts from ten minutes before start until the meeting ends', () => {
+  for (const offset of [-600_001, -600_000, -480_000, 0, 1_200_000, 3_599_999, 3_600_000]) {
+    const at = event.start + offset
+    const menu = trayItems(null, [event], at)
+    expect(menu.filter(i => i.id === 'join' || i.id === 'join-only')).toEqual(offset >= -600_000 && offset < 3_600_000 ? [
+      { id: 'join', label: 'Join and record Launch planning', enabled: true, eventId: event.id },
+      { id: 'join-only', label: 'Join Launch planning', enabled: true, eventId: event.id },
+    ] : [])
+    expect(menu.some(i => i.id === 'record')).toBe(false)
+    if (offset >= -600_000 && offset < 3_600_000) expect(menu.slice(0, 4).map(i => i.id)).toEqual(['join', 'join-only', 'sep', 'day'])
+  }
+})
+it('keeps overlapping rows chronological while both shortcuts follow the title’s selected meeting', () => {
+  const early = { ...event, id: 'early', start: now - 30 * 60_000 }
+  const late = { ...event, id: 'late', start: now - 10 * 60_000 }
+  const menu = trayItems(null, [late, early], now)
+  expect(menu.filter(i => i.id === 'next').map(i => i.eventId)).toEqual(['early', 'late'])
+  expect(menu.filter(i => i.id === 'join' || i.id === 'join-only').map(i => i.eventId)).toEqual(Array(2).fill(nextTrayEvent([early, late], now)!.id))
+  expect(menu.filter(i => i.id === 'day').map(i => i.label)).toEqual(['Today'])
+})
+it('keeps linkless meetings and solo blocks in their submenus without a top shortcut', () => {
+  for (const meeting of [
+    { ...event, start: now, url: null, attendees: [{ name: 'Guest', email: null }] },
+    { ...event, start: now, url: '  ', attendees: [] },
+    { ...event, start: now, allDay: true },
+    { ...event, start: now, declined: true },
+  ]) expect(trayItems(null, [meeting], now).some(i => ['join', 'join-only', 'record'].includes(i.id))).toBe(false)
+})
+it('localizes both shortcuts in every language and shortens their titles like an event row', () => {
+  const title = '👩🏽‍💻'.repeat(41), meeting = { ...event, title, start: now }
+  for (const { id } of LOCALES) {
+    setLanguage(id)
+    const shortcuts = trayItems(null, [meeting], now).slice(0, 2)
+    expect(shortcuts.map(i => i.label)).toEqual(['Join and record {title}', 'Join {title}'].map(key => t(key, { title: '👩🏽‍💻'.repeat(39) + '…' })))
+    for (const shortcut of shortcuts) {
+      expect(shortcut.label).not.toContain('{title}')
+      if (id !== 'en') expect(shortcut.label).not.toMatch(/^Join /)
+    }
+  }
+  setLanguage('en')
+  expect(trayItems(null, [{ ...meeting, title: '  Weekly\n sync  ' }], now).slice(0, 2).map(i => i.label)).toEqual(['Join and record Weekly sync', 'Join Weekly sync'])
+  expect(trayItems(null, [{ ...meeting, title: '  ' }], now).slice(0, 2).map(i => i.label)).toEqual(['Join and record Meeting', 'Join Meeting'])
+})
 it('keeps only recording, Ask and app navigation while idle', () => {
   const items = trayItems(null)
   expect(items.map(i => i.id)).toEqual(['new', 'ask', 'sep', 'open', 'settings', 'sep', 'quit'])
@@ -18,8 +61,8 @@ it('includes solo blocks and puts each timed event’s call actions in its own s
   expect(nextTrayEvent([{ ...event, end: now }], now)).toBeUndefined()
   expect(nextTrayEvent([event, { ...event, id: 'live', start: now - 1000 }], now)?.id).toBe('live')
   const menu = trayItems(null, [event])
-  expect(menu.slice(0, 6).map(i => i.id)).toEqual(['day', 'next', 'join-only', 'record', 'sep', 'new'])
-  expect(menu[0]).toMatchObject({ label: 'Upcoming in 1 h', enabled: false })
+  expect(menu.slice(0, 4).map(i => i.id)).toEqual(['day', 'next', 'sep', 'new'])
+  expect(menu[0]).toMatchObject({ label: 'Today', enabled: false })
   expect(menu[1]).toMatchObject({ label: '2:00 PM · Launch planning', enabled: true })
   expect(menu[1].submenu?.filter(i => i.id === 'join' || i.id === 'record')).toEqual([
     { id: 'join', label: 'Join and record', enabled: true, eventId: event.id },
@@ -56,7 +99,7 @@ it('prefers a linked ongoing meeting, then the later start, with a stable tie an
   const future = { ...event, id: 'sooner', start: now + 60_000, end: now + 30 * 60_000, url: null, attendees: noLink.attendees }
   expect(nextTrayEvent([event, future], now)).toBe(future)
   expect(trayItems(null, [earlier, later, future], now).filter(i => i.id === 'next').map(i => i.label)).toEqual([
-    '12:50 PM · Later · 15m left', '12:30 PM · Earlier · 8m left', '1:01 PM · Launch planning',
+    '12:30 PM · Earlier · 8m left', '12:50 PM · Later · 15m left', '1:01 PM · Launch planning',
   ])
 })
 it('localizes remaining time with and without a title in all interface languages', () => {
@@ -71,7 +114,7 @@ it('localizes remaining time with and without a title in all interface languages
     expect(trayItems(null, [live], now).find(i => i.id === 'next')?.label).toBe(`${formatTrayTime(now, false)} · ${title}`)
   }
 })
-it('keeps solo blocks in the day list while the next real meeting leads', () => {
+it('keeps solo blocks chronological while the title selects the next real meeting', () => {
   const at = (h: number, m: number, s = 0) => new Date(2026, 11, 11, h, m, s).getTime()
   const block = { ...event, id: 'block', title: 'Focus time', start: at(12, 45), end: at(14, 15), url: null }
   const call = { ...event, id: 'call', title: 'Design review', start: at(13, 15), end: at(13, 45) }
@@ -85,7 +128,7 @@ it('keeps solo blocks in the day list while the next real meeting leads', () => 
     expect(nextTrayEvent([call, block], time)).toBe(next)
     expect(trayTitle(null, nextTrayEvent([call, block], time), time)).toBe(title)
     for (const active of [null, { eventId: call.id, title: call.title, elapsedMs: 1000, paused: false }, { eventId: call.id, title: call.title, elapsedMs: 1000, paused: true }]) {
-      expect(trayItems(active, [call, block], time).filter(i => i.id === 'next').map(i => i.eventId)).toEqual(time === at(13, 45) ? ['block'] : ['call', 'block'])
+      expect(trayItems(active, [call, block], time).filter(i => i.id === 'next').map(i => i.eventId)).toEqual(time === at(13, 45) ? ['block'] : active ? ['call', 'block'] : ['block', 'call'])
     }
   }
 })
@@ -137,9 +180,9 @@ it('keeps remaining events chronological, including overnight blocks, and rolls 
   const events = [meeting('Earlier', 8, 9), meeting('Overnight', 8, 23), meeting('Tomorrow', 9, 9)]
   events[1].end += 3600000
   const menu = trayItems(null, [...events].reverse(), at)
-  expect(menu.filter(i => i.id === 'next').map(i => i.label)).toEqual(['11:00 PM · Overnight · 1h 30m left', '9:00 AM · Tomorrow'])
-  expect(menu[1].enabled).toBe(true)
-  expect(menu[1].submenu?.find(i => i.id === 'record')).toMatchObject({ eventId: 'Overnight', enabled: true })
+  expect(menu.filter(i => i.id === 'next').map(i => i.label)).toEqual(['11:00 PM · Overnight · 1h 30m left'])
+  expect(menu.find(i => i.id === 'next')?.enabled).toBe(true)
+  expect(menu.find(i => i.id === 'next')?.submenu?.find(i => i.id === 'record')).toMatchObject({ eventId: 'Overnight', enabled: true })
   const midnight = new Date(2026, 11, 9).getTime()
   expect(trayItems(null, events, midnight).filter(i => i.id === 'next').map(i => i.label)).toEqual(['11:00 PM · Overnight · 1h left', '9:00 AM · Tomorrow'])
 })
@@ -159,7 +202,7 @@ it('uses the supplied regional clock for meeting rows and the interface language
   const events = [event, { ...event, id: 'later', start: tomorrow, end: tomorrow + 60_000 }]
   const menu = trayItems(null, events, now, 'darwin', (ms, dated) => formatTrayTime(ms, dated, 'en-GB'))
   expect(menu[1].label).toBe('14:00 · Launch planning')
-  expect(menu.find(i => i.id === 'day')?.label).toBe(t('Upcoming in {time}', { time: '1 h' }))
+  expect(menu.find(i => i.id === 'day')?.label).toBe(t('Today'))
 })
 it('hides all-day events in every interface language', () => {
   for (const { id } of LOCALES) {
@@ -269,9 +312,9 @@ describe('idle meeting title', () => {
       expect(look.title ?? look.tooltip).toBe('Quarterly review · in 15 h 45 m')
     }
     const menu = trayItems(null, next ? [next] : [], at)
-    expect(menu[0]).toMatchObject({ id: 'day', label: 'Upcoming in 15 h 45 m', enabled: false })
+    expect(menu[0]).toMatchObject({ id: 'day', label: 'Fri, Nov 20', enabled: false })
     expect(menu[1]).toMatchObject({ id: 'next', label: '9:00 AM · Quarterly review', enabled: true })
-    expect(menu.slice(0, 6).map(i => i.id)).toEqual(['day', 'next', 'join-only', 'record', 'sep', 'new'])
+    expect(menu.slice(0, 4).map(i => i.id)).toEqual(['day', 'next', 'sep', 'new'])
     expect(trayTitle(null, { ...monday, title: 'W'.repeat(40) }, at)).toBe('W'.repeat(21) + '… · Nov 23 2:00 PM')
   })
 
@@ -279,7 +322,7 @@ describe('idle meeting title', () => {
     const at = new Date(2026, 10, 20, 0, 5).getTime()
     const overnight = { ...event, start: at - 15 * min, end: at + 5 * min }
     expect(trayTitle(null, nextTrayEvent([overnight], at), at)).toBe('Launch planning · 5m left')
-    expect(trayItems(null, [overnight], at)[1].submenu?.find(i => i.id === 'join')).toMatchObject({ id: 'join', enabled: true })
+    expect(trayItems(null, [overnight], at).find(i => i.id === 'next')?.submenu?.find(i => i.id === 'join')).toMatchObject({ id: 'join', enabled: true })
   })
 
   it('uses regional date order and a 24-hour clock', () => {
@@ -339,7 +382,7 @@ it('picks a noon 1:1 over solo blocks and leaves the idle title empty after it e
   expect(trayTitle(null, nextTrayEvent(events, at(12, 52)), at(12, 52))).toBe('Weekly sync · 8m left')
   expect(trayTitle(null, nextTrayEvent(events, at(13, 30)), at(13, 30))).toBe('')
   expect(trayItems(null, events, at(12, 52)).filter(i => i.id === 'next').map(i => i.label)).toEqual([
-    '12:00 PM · Weekly sync · 8m left', '3:45 AM · Travel day · 4h 23m left', '12:00 PM · Lunch block · 8m left',
+    '3:45 AM · Travel day · 4h 23m left', '12:00 PM · Lunch block · 8m left', '12:00 PM · Weekly sync · 8m left',
   ])
   const call = { ...lunch, id: 'call', url: 'https://example.com/call' }
   expect(nextTrayEvent([...events, call], at(12, 52))).toBe(call)
@@ -439,11 +482,12 @@ it('uses each event’s calendar color and a neutral fallback for missing or inv
     calendar: { id: String(i), name: 'Calendar', source: 'Account', color } }))
   expect(trayItems(null, events, now).filter(i => i.id === 'next').map(i => i.color)).toEqual(['#3157ab', '#c75428', '#8e8e93', '#8e8e93'])
   for (const next of events) {
-    expect(trayLook('darwin', null, 0, next, now)).toMatchObject({ template: false, color: /^#/.test(next.calendar.color ?? '') ? next.calendar.color : '#8e8e93' })
-    for (const paused of [false, true]) expect(trayLook('darwin', { paused }, 123000, next, now).color).toBeUndefined()
-    for (const os of ['linux', 'win32']) expect(trayLook(os, null, 0, next, now).color).toBeUndefined()
+    expect(trayLook('darwin', null, 0, next, now)).toMatchObject({ icon: 'tray-titled', template: true })
+    expect(trayLook('darwin', null, 0, next, now)).not.toHaveProperty('color')
+    for (const paused of [false, true]) expect(trayLook('darwin', { paused }, 123000, next, now)).not.toHaveProperty('color')
+    for (const os of ['linux', 'win32']) expect(trayLook(os, null, 0, next, now)).not.toHaveProperty('color')
   }
-  expect(trayLook('darwin', null, 0).color).toBeUndefined()
+  expect(trayLook('darwin', null, 0)).not.toHaveProperty('color')
 })
 
 it('at the end of the day shows the next occupied date, including its solo blocks, in chronological order', () => {
@@ -459,8 +503,8 @@ it('at the end of the day shows the next occupied date, including its solo block
   for (const { id } of LOCALES) {
     setLanguage(id)
     const menu = trayItems(null, events, time)
-    expect(menu.filter(i => i.id === 'day').slice(1).map(i => i.label)).toEqual([block].map(e => new Date(e.start).toLocaleDateString(id, { weekday: 'short', month: 'short', day: 'numeric' })))
-    expect(menu.filter(i => i.id === 'next').map(i => i.eventId)).toEqual(['call', 'block'])
+    expect(menu.filter(i => i.id === 'day').map(i => i.label)).toEqual([block].map(e => new Date(e.start).toLocaleDateString(id, { weekday: 'short', month: 'short', day: 'numeric' })))
+    expect(menu.filter(i => i.id === 'next').map(i => i.eventId)).toEqual(['block', 'call'])
     expect(nextTrayEvent(events, time)).toBe(call)
   }
 })
@@ -470,20 +514,19 @@ it('keeps live events ahead of later dates and removes them when they end', () =
   const live = { ...event, id: 'live', start: now - 60_000, end }
   const tomorrow = { ...event, id: 'tomorrow', start: now + 86_400_000, end: now + 86_400_000 + 60_000 }
   const events = [tomorrow, live, { ...event, id: 'past', start: now - 3600_000, end: now }]
-  expect(trayItems(null, events, now).filter(i => i.id === 'next').map(i => i.label)).toEqual(['12:59 PM · Launch planning · 1m left', '1:00 PM · Launch planning'])
+  expect(trayItems(null, events, now).filter(i => i.id === 'next').map(i => i.label)).toEqual(['12:59 PM · Launch planning · 1m left'])
   expect(trayItems(null, events, end).filter(i => i.id === 'next').map(i => i.eventId)).toEqual(['tomorrow'])
   expect(trayItems(null, [{ ...tomorrow, start: now + 9 * 86_400_000, end: now + 10 * 86_400_000 }], now).slice(0, 2).map(i => i.label)).toEqual(['Today', 'No events'])
 })
 
-it('leads with tomorrow’s real meeting above today’s solo blocks and keeps the recording title unchanged', () => {
+it('keeps today’s solo blocks in the menu and tomorrow’s real meeting in the idle title', () => {
   const block = { ...event, id: 'block', url: null, start: now - 60_000 }
   const self = { ...block, id: 'self', ownEmail: 'self@example.test', attendees: [{ name: 'Self', email: 'SELF@example.test' }] }
   const tomorrow = { ...event, id: 'tomorrow', start: now + 35 * 3_600_000 + 22 * 60_000, end: now + 36 * 3_600_000, url: 'https://us02.zoom.us/j/demo' }
   const menu = trayItems(null, [self, block, tomorrow, { ...event, allDay: true }], now)
-  expect(menu.slice(0, 4).map(i => [i.id, i.label])).toEqual([
-    ['day', 'Upcoming in 1 d 11 h 22 m'], ['next', '12:22 AM · Launch planning'], ['join-only', 'Join Zoom meeting'], ['record', 'Record'],
-  ])
-  expect(menu.filter(i => i.id === 'next').map(i => i.eventId)).toEqual(['tomorrow', 'block', 'self'])
+  expect(menu[0]).toMatchObject({ id: 'day', label: 'Today' })
+  expect(menu.some(i => ['join', 'join-only', 'record'].includes(i.id))).toBe(false)
+  expect(menu.filter(i => i.id === 'next').map(i => i.eventId)).toEqual(['block', 'self'])
   expect(nextTrayEvent([self, block, tomorrow], now)).toBe(tomorrow)
   expect(trayTitle(null, block, now)).toBe('')
   const active = { eventId: block.id, paused: false }
@@ -500,13 +543,15 @@ it.each([
   ['https://discord.gg/demo', 'Discord'], ['https://around.co/demo', 'Around'], ['https://gotomeeting.com/demo', 'GoTo Meeting'],
   ['https://zoom.us.example.test/demo', ''], ['invalid', ''],
 ])('names the join provider only for its own domain (%s)', (url, provider) => {
-  const items = trayItems(null, [{ ...event, url }], now)
-  expect(items[2]).toMatchObject({ id: 'join-only', label: provider ? `Join ${provider} meeting` : 'Join meeting', eventId: event.id })
+  const items = trayItems({ title: 'Notes', elapsedMs: 1000 }, [{ ...event, url }], now)
+  expect(items.find(i => i.id === 'join-only')).toMatchObject({ id: 'join-only', label: provider ? `Join ${provider} meeting` : 'Join meeting', eventId: event.id })
 })
 
-it('leads with an in-person meeting and offers only Record directly below it', () => {
+it('keeps an in-person meeting’s Record action in its submenu', () => {
   const meeting = { ...event, start: now, url: null, attendees: [{ name: 'Guest', email: null }] }
-  expect(trayItems(null, [meeting], now).slice(0, 4).map(i => [i.id, i.label])).toEqual([
-    ['day', 'Now'], ['next', '1:00 PM · Launch planning · 2h left'], ['record', 'Record'], ['sep', ''],
+  const menu = trayItems(null, [meeting], now)
+  expect(menu.slice(0, 3).map(i => [i.id, i.label])).toEqual([
+    ['day', 'Today'], ['next', '1:00 PM · Launch planning · 2h left'], ['sep', ''],
   ])
+  expect(menu[1].submenu?.find(i => i.id === 'record')).toMatchObject({ enabled: true, eventId: meeting.id })
 })

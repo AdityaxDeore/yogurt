@@ -1208,5 +1208,7 @@
   "Changes window and taskbar icons while Yogurt is open.": "Yogurt खुला रहने पर विंडो और टास्कबार के आइकन बदलता है।",
   "Other icons change only the Dock. Finder and Launchpad show Dynamic.": "दूसरे आइकन सिर्फ़ Dock में बदलते हैं। Finder और Launchpad डायनैमिक आइकन दिखाते हैं।",
   "Upcoming in {time}": "अगली मीटिंग {time} में",
-  "Join {provider} meeting": "{provider} मीटिंग में शामिल हों"
+  "Join {provider} meeting": "{provider} मीटिंग में शामिल हों",
+  "Join {title}": "{title} में शामिल हों",
+  "Join and record {title}": "{title} में शामिल हों और रिकॉर्ड करें"
 }
