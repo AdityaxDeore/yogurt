@@ -48,7 +48,7 @@ export function App() {
   const echoes = useRef<string[]>([])
   const routeRef = useRef('')
   const setRoute = (r: string, agendaDate?: number) => {
-    if (isSettingsRoute(r)) { setSettingsFocus(r.slice('/settings/'.length)); return }
+    if (isSettingsRoute(r)) { dismissDialogs(); setSettingsFocus(r.slice('/settings/'.length)); return }
     setSettingsFocus(undefined)
     // A fresh request lets the same date reset a day changed with the arrows.
     setAgendaJump(agendaDate === undefined ? undefined : { at: agendaDate })
@@ -188,6 +188,8 @@ export function App() {
       }
       if (key === 'KeyK') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) setSearching((s) => s ? undefined : { from: routeRef.current }); return }
       if (key === 'Slash') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) openShortcuts(); return }
+      // The Mac app menu owns Command+, even with no visible window.
+      if (mac && key === 'Comma') return
       const destinations: Record<string, string> = { Digit1: '', Digit2: '/chat', Digit3: '/trash', Comma: '/settings' }
       if (key in destinations && !document.querySelector('[aria-modal="true"]:not([data-testid="search"])')) {
         e.preventDefault(); e.stopPropagation()

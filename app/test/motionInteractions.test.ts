@@ -2224,6 +2224,56 @@ it('hands the same shell from the Mac launch to a read error, checking and the r
   expect(workspace.props.route).toBe('')
 })
 
+it.each(['darwin', 'win32', 'linux'])('opens Settings once through its shortcut owner on %s and preserves the current note', async os => {
+  vi.useFakeTimers()
+  const listeners = new Map<string, (event: unknown) => void>()
+  let onGo!: (route: string) => void
+  const go = vi.fn((route: string) => onGo(route))
+  vi.stubGlobal('document', { querySelector: () => null, querySelectorAll: () => [] })
+  vi.stubGlobal('window', { innerWidth: 800,
+    addEventListener: (name: string, listener: (event: unknown) => void) => listeners.set(name, listener), removeEventListener() {},
+    yogurt: { os,
+      nav: { go, current: async () => '', onGo: (listener: typeof onGo) => { onGo = listener; return () => {} } },
+      setup: { state: async () => ({ phase: 'ready' }), onState: vi.fn() },
+      onboarding: { plan: async () => ({ steps: [], intro: false }) },
+    },
+  })
+  const draw = renderer(App)
+  draw()
+  const [navigation, setup, plan] = vi.mocked(useEffect).mock.calls.slice(1, 4)
+  navigation[0](); setup[0](); plan[0](); await Promise.resolve()
+  draw(); vi.mocked(useEffect).mock.calls[4][0](); vi.runAllTimers()
+  draw(); vi.mocked(useEffect).mock.calls[9][0]() // The ready workspace's keyboard handler.
+  const workspace = () => find(draw(), 'Workspace').props
+  workspace().go('/note/standup'); go.mockClear()
+  workspace().search()
+  expect(find(draw(), 'Search')).toBeDefined()
+  const event = { key: ',', code: 'Comma', metaKey: os === 'darwin', ctrlKey: os !== 'darwin',
+    altKey: false, shiftKey: false, repeat: false, isComposing: false, preventDefault: vi.fn(), stopPropagation: vi.fn() }
+  listeners.get('keydown')!(event)
+  if (os === 'darwin') {
+    expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(() => find(draw(), 'SettingsModal')).toThrow('Missing SettingsModal')
+    expect(go).not.toHaveBeenCalled()
+    onGo('/settings') // The native menu uses the same navigation event as the tray.
+    expect(go).toHaveBeenCalledExactlyOnceWith('/note/standup')
+  } else {
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    expect(go).not.toHaveBeenCalled()
+  }
+  expect(find(draw(), 'SettingsModal').props.focus).toBe('')
+  expect(() => find(draw(), 'Search')).toThrow('Missing Search')
+  expect(workspace().route).toBe('/note/standup')
+  expect(workspace().collapsed).toBe(true)
+  find(draw(), 'SettingsModal').props.onClose()
+  workspace().shortcuts()
+  onGo('/settings')
+  expect(() => find(draw(), 'Shortcuts')).toThrow('Missing Shortcuts')
+  find(draw(), 'SettingsModal').props.onClose()
+  workspace().back(); expect(workspace().route).toBe('')
+  workspace().forward(); expect(workspace().route).toBe('/note/standup')
+})
+
 it.each([false, true])('Settings preserves its note, history and sidebar (collapsed: %s)', async collapsed => {
   vi.useFakeTimers()
   const go = vi.fn()

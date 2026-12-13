@@ -383,6 +383,7 @@ function goTo(next: string, resume = false) {
   // The card and widget never take focus, so their explicit navigation brings Yogurt forward.
   presentMain(true)
 }
+function openSettings() { goTo('/settings') }
 /** how many times the window was asked to come forward (tests run it hidden, so they check this) */
 let presented = 0
 /** fake mode: how many times the Mac's Calendar settings would have opened */
@@ -691,7 +692,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     newNote: () => { if (!activeMeeting()) begin({ title: '', event: null, app: null }) },
     stop: (id) => { stopMeeting(id, 'menu') },
     pause: pauseRecording,
-    ask: askFromMenu, settings: () => goTo('/settings'),
+    ask: askFromMenu, settings: openSettings,
     events: () => {
       const at = now()
       const from = new Date(at); from.setHours(0, 0, 0, 0)
@@ -806,7 +807,7 @@ app.whenReady().then(() => {
   setLanguage(localeOf(settings, systemLocale()))
   updateMainMenu = installAppMenu(() => win, showMain, process.platform, () => hideYogurt({
     pill: () => pillInBackground(), windows: () => BrowserWindow.getAllWindows(), isPill: (w) => isPillWindow(w), appHide: () => app.hide(),
-  }))
+  }), openSettings)
   // the interface language's generic titles, so one Yogurt gave in that language is known as generic
   const generic = () => setGenericTitles({ meeting: t('Meeting'), appCall: t('{app} call', { app: '\u0000' }) })
   generic()
