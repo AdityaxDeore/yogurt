@@ -67,12 +67,12 @@ export function Trash({ open }: { open: (id: string) => void }) {
         {cards?.map((c) => <li key={c.id} data-row-id={c.id} data-testid="trash-row" className="native-meeting-row trash-row row-swap" tabIndex={0} title={dayLabel(c.startedAt)}>
           <PastCard c={c} onOpen={open} me={me} fixed showFolders={false} when={c.trashedAt == null ? undefined : deletionLabel(c.trashedAt, now)} />
           <div className="trash-actions row-swap-actions" title=""><Tooltip.Root>
-            <Tooltip.Trigger data-testid="trash-restore" className="ghost-btn workspace-icon" onClick={() => void restore(c.id)} aria-label={t('Restore')} delay={1000}>
+            <Tooltip.Trigger data-testid="trash-restore" className="ghost-btn workspace-icon" onClick={() => void restore(c.id)} aria-label={t('Restore')}>
               <RotateCcw size={14} aria-hidden="true" />
             </Tooltip.Trigger>
             <ActionTooltipPopup label={t('Restore')} />
           </Tooltip.Root><Tooltip.Root>
-            <Tooltip.Trigger data-testid="trash-delete" className="ghost-btn workspace-icon meeting-delete" onClick={() => setDeleting(c)} aria-label={t('Delete now')} delay={1000}>
+            <Tooltip.Trigger data-testid="trash-delete" className="ghost-btn workspace-icon meeting-delete" onClick={() => setDeleting(c)} aria-label={t('Delete now')}>
               <Trash2 size={14} aria-hidden="true" />
             </Tooltip.Trigger>
             <ActionTooltipPopup label={t('Delete now')} />

@@ -1,3 +1,4 @@
+import { ActionTooltip } from '../components/ActionTooltip'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { Folder, MeetingSearch as SearchRequest, MeetingSearchPage, Person, SearchField } from '../../../shared/types'
 import { language, t } from '../../../shared/i18n'
@@ -90,7 +91,7 @@ export function MeetingSearch({ state, change, position, folders, open }: {
         <Search size={16} aria-hidden="true" />
         <input ref={input} autoFocus maxLength={200} aria-label={t('Search all meetings')} placeholder={t('Search meetings')} value={state.text}
           onChange={e => set({ text: e.target.value })} onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) commitWords() }} />
-        {state.text && <button aria-label={t('Clear search')} onClick={() => { set({ text: '' }); input.current?.focus() }}><X size={16} /></button>}
+        {state.text && <ActionTooltip><button aria-label={t('Clear search')} onClick={() => { set({ text: '' }); input.current?.focus() }}><X size={16} /></button></ActionTooltip>}
       </div>
       <div className="result-filters">
         <SearchFilter label={t('People')} multiple values={selected.map(searchPersonKey)}

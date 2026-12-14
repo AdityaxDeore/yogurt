@@ -135,11 +135,11 @@ it('keeps the shared busy button box and label, without the extra inset edge',()
  expect(busy).not.toMatch(/box-shadow|gradient/)
  for(const state of ['preparing','transcribing'] as const) {
   const onStop=vi.fn()
-  const control=TranscriptionControl({state,onStop})
+  const control=TranscriptionControl({state,onStop}).props.children
   expect(control.props.className).toBe('ghost-btn note-resume-action meeting-status')
   expect(control.props['data-testid']).toBe('transcription-stop')
   expect(control.props['aria-label']).toBe(state==='preparing'?'Cancel':'Stop transcription')
-  expect(control.props.title).toBe(control.props['aria-label'])
+  expect(control.props.title).toBeUndefined()
   expect(control.props['data-processing']).toBe('true')
   expect(control.props['aria-busy']).toBe('true')
   const children=elements(control)

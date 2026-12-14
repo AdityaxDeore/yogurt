@@ -6,8 +6,8 @@ import { LOCALES, type Entry } from '../src/shared/i18n'
 import { i18nKeys } from '../scripts/i18n-keys.mjs'
 
 const keys: string[] = i18nKeys()
-// Keep the previous search and recording-indicator translations alongside their replacements.
-const retainedLabels = ['Meetings with {name}', 'Show Yogurt in the menu bar to hide the pill.', 'Show floating recording pill']
+// Keep the previous search, recording-indicator and microphone tooltip translations alongside their replacements.
+const retainedLabels = ['Meetings with {name}', 'Mute', 'Mute my mic in Yogurt', 'Show Yogurt in the menu bar to hide the pill.', 'Show floating recording pill', 'Unmute', 'Unmute my mic in Yogurt']
 const dir = join(__dirname, '../src/shared/locales')
 const load = (id: string): Record<string, Entry> => JSON.parse(readFileSync(join(dir, `${id}.json`), 'utf8'))
 const blanks = (s: string) => [...new Set(s.match(/\{\w+\}/g) ?? [])].sort()

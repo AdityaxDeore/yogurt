@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { WorkspaceAgenda } from './WorkspaceAgenda'
 import { WorkspaceFolders } from '../folders'
 import { AudioUploadHost } from './AudioUpload'
@@ -108,10 +109,10 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
             onClick={e => { peek.cancel(); toggleSidebar(e.detail > 0) }}
             onKeyDown={e => { if (collapsed && e.key === 'ArrowDown') { e.preventDefault(); peek.keyboard() } }}
             aria-expanded={sidebarVisible} aria-controls="workspace-sidebar" aria-keyshortcuts={onMac() ? 'Control+Meta+S' : 'Control+Shift+S'}
-            aria-label={sidebarLabel} delay={1000}>
+            aria-label={sidebarLabel}>
             <SidebarToggle className="flex-none sidebar-toggle-glyph rtl:-scale-x-100" size={16} aria-hidden="true" />
           </Tooltip.Trigger>
-          <ActionTooltipPopup label={`${sidebarLabel} (${keys('⌃⌘S')})`} />
+          <ActionTooltipPopup label={sidebarLabel} />
         </Tooltip.Root>
       </div>
       <div ref={peek.panel} id="workspace-sidebar" className="workspace-sidebar" role="complementary" aria-label={t('Main navigation')}
@@ -137,8 +138,8 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
       <header className="workspace-toolbar" data-note={note}>
         <div className="workspace-breadcrumb drag">
           <span className="workspace-history">
-            <button data-testid="nav-back" className="ghost-btn workspace-icon no-drag" disabled={!back && !note} onClick={back ?? (() => go(''))} aria-label={t('Back')} title={`${t('Back')} (${keys('⌘[')})`}><ChevronLeft size={14} className="rtl:-scale-x-100" aria-hidden="true" /></button>
-            <button data-testid="nav-forward" className="ghost-btn workspace-icon no-drag" disabled={!forward} onClick={forward} aria-label={t('Forward')} title={`${t('Forward')} (${keys('⌘]')})`}><ChevronRight size={14} className="rtl:-scale-x-100" aria-hidden="true" /></button>
+            <ActionTooltip><button data-testid="nav-back" className="ghost-btn workspace-icon no-drag" disabled={!back && !note} onClick={back ?? (() => go(''))} aria-label={t('Back')}><ChevronLeft size={14} className="rtl:-scale-x-100" aria-hidden="true" /></button></ActionTooltip>
+            <ActionTooltip><button data-testid="nav-forward" className="ghost-btn workspace-icon no-drag" disabled={!forward} onClick={forward} aria-label={t('Forward')}><ChevronRight size={14} className="rtl:-scale-x-100" aria-hidden="true" /></button></ActionTooltip>
           </span>
         </div>
       <NotesSetup go={go} />

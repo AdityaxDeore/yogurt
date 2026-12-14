@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { usePopoverPresence } from '../motion'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -62,8 +63,8 @@ export function NoteMenu({ recordingActions, onResume, resumeDisabled, transcrip
   const row = 'workspace-menu-row'
   return (
     <div ref={root} className="relative">
-      <button ref={button} data-testid="note-menu-button" aria-haspopup={rewriteOpen ? "dialog" : "menu"} aria-expanded={!!open || rewriteOpen} aria-label={t('More')} title={t('More')}
-        onClick={(e) => { if (rewriteOpen) close(); else setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard') }} className="ghost-btn workspace-icon"><Ellipsis size={17} aria-hidden="true" /></button>
+      <ActionTooltip><button ref={button} data-testid="note-menu-button" aria-haspopup={rewriteOpen ? "dialog" : "menu"} aria-expanded={!!open || rewriteOpen} aria-label={t('More')}
+        onClick={(e) => { if (rewriteOpen) close(); else setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard') }} className="ghost-btn workspace-icon"><Ellipsis size={17} aria-hidden="true" /></button></ActionTooltip>
       {presence.value === 'rewrite' ? (
         <PopupLayer anchor={button}>
         <div ref={mountMenu} key="rewrite" role="dialog" data-testid="note-regenerate" aria-label={hasSummary ? t('Regenerate summary') : t('Generate summary')}
@@ -92,8 +93,8 @@ export function NoteMenu({ recordingActions, onResume, resumeDisabled, transcrip
           {onResume && <button role="menuitem" disabled={resumeDisabled} onClick={() => { close(); onResume() }} className={row}>
             <Mic size={15} aria-hidden="true" className="text-muted" />{t('Resume recording')}
           </button>}
-          {transcription&&<Tooltip.Root disabled={!transcription.reason}><Tooltip.Trigger delay={180} closeOnClick={false} role="menuitem" data-testid="note-transcribe-again" aria-disabled={!!transcription.reason} aria-description={transcription.reason} onClick={()=>{if(!transcription.reason)run(transcription.run)}} className={`${row} whitespace-nowrap`}><AudioLines size={15} className="text-muted" aria-hidden="true"/>{t('Transcribe again')}</Tooltip.Trigger><Tooltip.Portal><Tooltip.Positioner side="left" sideOffset={6} className="z-[80]"><Tooltip.Popup role="tooltip" className="rounded-md border border-line bg-float px-2 py-1 text-xs text-ink shadow-[var(--shadow)]">{transcription.reason}</Tooltip.Popup></Tooltip.Positioner></Tooltip.Portal></Tooltip.Root>}
-          {generation && <Tooltip.Root disabled={!generation.reason}><Tooltip.Trigger delay={180} closeOnClick={false} role="menuitem" data-testid="note-write-again" aria-disabled={!!generation.reason}
+          {transcription&&<Tooltip.Root disabled={!transcription.reason}><Tooltip.Trigger closeOnClick={false} role="menuitem" data-testid="note-transcribe-again" aria-disabled={!!transcription.reason} aria-description={transcription.reason} onClick={()=>{if(!transcription.reason)run(transcription.run)}} className={`${row} whitespace-nowrap`}><AudioLines size={15} className="text-muted" aria-hidden="true"/>{t('Transcribe again')}</Tooltip.Trigger><Tooltip.Portal><Tooltip.Positioner side="left" sideOffset={6} className="z-[80]"><Tooltip.Popup role="tooltip" className="rounded-md border border-line bg-float px-2 py-1 text-xs text-ink shadow-[var(--shadow)]">{transcription.reason}</Tooltip.Popup></Tooltip.Positioner></Tooltip.Portal></Tooltip.Root>}
+          {generation && <Tooltip.Root disabled={!generation.reason}><Tooltip.Trigger closeOnClick={false} role="menuitem" data-testid="note-write-again" aria-disabled={!!generation.reason}
             aria-description={generation.reason}
             onClick={() => { if (generation.reason) return; setOpen(false); setRewriteOpen(true) }}
             className={`${row} whitespace-nowrap`}>

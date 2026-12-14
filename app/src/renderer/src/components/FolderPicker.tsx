@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { FolderGlyph, FolderStack } from './FolderAppearance'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, Minus, Plus, X } from './Icons'
@@ -174,8 +175,8 @@ export function FolderChip({ meetingId, onNew, suggestion: manualSuggestion, row
           <span data-testid="note-folders-summary" className="flex min-w-0 items-center gap-1.5"><span className="truncate">{proposed.name}</span></span>
         </button>
         <div className="note-folder-actions" inert={accepted || held?.phase === 'dismissed'}>
-          <button data-testid="folder-suggestion-cancel" className="ghost-btn workspace-icon" disabled={adding || !!held} onClick={() => void dismissSuggestion()} aria-label={t('Dismiss suggestion')} title={t('Dismiss suggestion')}><X size={row ? 12 : 14} aria-hidden="true" /></button>
-          <button data-testid="folder-suggestion-confirm" className="ghost-btn workspace-icon" disabled={adding || !!held} onClick={() => void confirmSuggestion()} aria-label={t('Add to folder')} title={t('Add to folder')}><Check size={row ? 12 : 14} aria-hidden="true" /></button>
+          <ActionTooltip><button data-testid="folder-suggestion-cancel" className="ghost-btn workspace-icon" disabled={adding || !!held} onClick={() => void dismissSuggestion()} aria-label={t('Dismiss suggestion')}><X size={row ? 12 : 14} aria-hidden="true" /></button></ActionTooltip>
+          <ActionTooltip><button data-testid="folder-suggestion-confirm" className="ghost-btn workspace-icon" disabled={adding || !!held} onClick={() => void confirmSuggestion()} aria-label={t('Add to folder')}><Check size={row ? 12 : 14} aria-hidden="true" /></button></ActionTooltip>
         </div>
       </div> : <FolderStack {...picker} data-testid="note-folders" folders={folders ?? []} reduced={reduced} />}
       {presence.value && <PopupLayer anchor={root} align="end"><div ref={menu} data-testid="folder-menu" {...presence.props} data-anchor="end" role="menu" aria-label={t('Add to folder')} onKeyDown={key}

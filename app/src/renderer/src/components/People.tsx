@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { PopupLayer } from './PopupLayer'
 import { attendeeSuggestions, searchPersonKey } from '../../../shared/searchPeople'
 import { usePopoverPresence } from '../motion'
@@ -212,12 +213,12 @@ function Row({ person, index, mine, onEdit, onRemove }: { person: Person; index:
           : <span className="block truncate">{name}{mine && <span className="text-muted"> {t('(me)')}</span>}</span>}
         {person.email && <span data-testid="people-email" className="block truncate text-xs leading-[17px] text-muted">{person.email}</span>}
       </div>
-      {onEdit && <button disabled={removing} data-person-key={searchPersonKey(person)} data-index={index} data-testid="people-edit" aria-label={t('Edit attendee')} title={t('Edit attendee')} onClick={onEdit} className="ghost-btn workspace-icon person-action"><Pencil size={14} aria-hidden="true" /></button>}
-      {onRemove && <button disabled={removing} data-testid="people-remove" aria-label={t('Remove from meeting')} title={t('Remove from meeting')}
+      {onEdit && <ActionTooltip><button disabled={removing} data-person-key={searchPersonKey(person)} data-index={index} data-testid="people-edit" aria-label={t('Edit attendee')} onClick={onEdit} className="ghost-btn workspace-icon person-action"><Pencil size={14} aria-hidden="true" /></button></ActionTooltip>}
+      {onRemove && <ActionTooltip><button disabled={removing} data-testid="people-remove" aria-label={t('Remove from meeting')}
         className="ghost-btn workspace-icon person-action" onClick={async () => {
           setRemoving(true)
           try { await onRemove() } finally { setRemoving(false) }
-        }}><Trash2 size={14} aria-hidden="true" /></button>}
+        }}><Trash2 size={14} aria-hidden="true" /></button></ActionTooltip>}
     </li>
   )
 }

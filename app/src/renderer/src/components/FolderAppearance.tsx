@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactElement } from 'react'
 import { Folder, Star, Heart, Flag, Bookmark, BriefcaseBusiness, FolderPeople, Handshake, FolderChat, Video, CalendarDays, Clock, Target, Lightbulb, Rocket, Code, Palette, Megaphone, GraduationCap, BookOpen, FlaskConical, Coffee, House, Plane } from './Icons'
 import { FOLDER_ICONS, FOLDER_COLORS, type FolderAppearance, type FolderIconId, type FolderColor } from '../../../shared/folderAppearance'
@@ -67,7 +68,7 @@ export function FolderStack({ folders, reduced, ...picker }: ComponentProps<'but
   useEffect(() => {
     if (!expanded) return
     const dismiss = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || document.querySelector('[role="tooltip"]:not([aria-hidden="true"])')) return
       event.preventDefault(); event.stopPropagation()
       setExpanded(false)
     }
@@ -114,17 +115,17 @@ export function FolderChoices({ value, onChange, disabled }: { value: FolderAppe
   return <div className="folder-choices">
     <div className="folder-choice-label">{t('Icon')}</div>
     <div className="folder-icon-grid" data-folder-color={value.color} role="radiogroup" aria-label={t('Icon')} onKeyDown={(e) => arrowChoice(e, 6)}>
-      {(Object.keys(FOLDER_ICONS) as FolderIconId[]).map((icon) => <button key={icon} type="button" role="radio" aria-checked={icon === value.icon}
-        data-dialog-focus={icon === value.icon ? true : undefined} aria-label={t(FOLDER_ICONS[icon])} title={t(FOLDER_ICONS[icon])} tabIndex={icon === value.icon ? 0 : -1} disabled={disabled}
+      {(Object.keys(FOLDER_ICONS) as FolderIconId[]).map((icon) => <ActionTooltip key={icon}><button type="button" role="radio" aria-checked={icon === value.icon}
+        data-dialog-focus={icon === value.icon ? true : undefined} aria-label={t(FOLDER_ICONS[icon])} tabIndex={icon === value.icon ? 0 : -1} disabled={disabled}
         data-testid={`folder-icon-${icon}`} onClick={() => onChange({ ...value, icon })}>
         <FolderGlyph appearance={{ icon, color: value.color }} size={20} />
-      </button>)}
+      </button></ActionTooltip>)}
     </div>
     <div className="folder-choice-label">{t('Color')}</div>
     <div className="folder-color-grid" role="radiogroup" aria-label={t('Color')} onKeyDown={(e) => arrowChoice(e, 1)}>
-      {(Object.keys(FOLDER_COLORS) as FolderColor[]).map((color) => <button key={color} type="button" role="radio" aria-checked={color === value.color}
-        aria-label={t(FOLDER_COLORS[color])} title={t(FOLDER_COLORS[color])} tabIndex={color === value.color ? 0 : -1} disabled={disabled}
-        data-testid={`folder-color-${color}`} data-folder-color={color} onClick={() => onChange({ ...value, color })}><span /></button>)}
+      {(Object.keys(FOLDER_COLORS) as FolderColor[]).map((color) => <ActionTooltip key={color}><button type="button" role="radio" aria-checked={color === value.color}
+        aria-label={t(FOLDER_COLORS[color])} tabIndex={color === value.color ? 0 : -1} disabled={disabled}
+        data-testid={`folder-color-${color}`} data-folder-color={color} onClick={() => onChange({ ...value, color })}><span /></button></ActionTooltip>)}
     </div>
   </div>
 }

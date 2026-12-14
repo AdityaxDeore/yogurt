@@ -80,7 +80,7 @@ it.each([false, true].flatMap(paused => [false, true].map(here => ({ paused, her
   expect(markup).toContain('workspace-recorder no-drag')
   expect(markup).toContain(`data-paused="${paused}"`)
   expect(markup).toContain(`aria-label="${paused ? 'Paused' : 'Recording'}, 0:37"`)
-  expect(markup.includes('title="Open Planning"')).toBe(!here)
+  expect(markup).not.toContain('title="Open Planning"')
   expect(markup.includes('aria-current="page"')).toBe(here)
   const opener = markup.match(/<button[^>]*data-testid="recording-return"[^>]*>(.*?)<\/button>/)![1]
   expect(opener).toContain('class="recording-return-icon" aria-hidden="true"')

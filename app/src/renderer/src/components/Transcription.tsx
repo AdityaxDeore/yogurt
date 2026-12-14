@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { AudioLines, Loader } from './Icons'
 import { InlineError } from './InlineError'
 import { t } from '../../../shared/i18n'
@@ -15,10 +16,10 @@ export function TranscriptionControl({state,onStop,summarizing=false,arriving=fa
     <SwapText text={t('Transcribing…')}/>
   </span>
   const title=summarizing?t('Stop summarizing'):state==='preparing'?t('Cancel'):t('Stop transcription')
-  return <button {...guard} className="ghost-btn note-resume-action meeting-status" data-processing="true" aria-busy="true" data-arriving={arriving || undefined} data-leaving={leaving || undefined} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid={summarizing?'summary-stop':'transcription-stop'} aria-label={title} title={title} onClick={onStop}>
+  return <ActionTooltip visibleText=".swap-text"><button {...guard} className="ghost-btn note-resume-action meeting-status" data-processing="true" aria-busy="true" data-arriving={arriving || undefined} data-leaving={leaving || undefined} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid={summarizing?'summary-stop':'transcription-stop'} aria-label={title} onClick={onStop}>
     <StopIcon />
     <SwapText text={summaryActivityLabel(summarizing ? 'summarizing' : 'transcribing')!}/>
-  </button>
+  </button></ActionTooltip>
 }
 
 export type TranscriptNotice =

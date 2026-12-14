@@ -32,8 +32,7 @@ export function SettingsInfo({ children, id }: { children: string; id?: string }
     if (!next) clicked.current = false
     setOpen(next)
   }}>
-    <Tooltip.Trigger id={triggerId} className="settings-info" aria-label={t('Learn more')} aria-describedby={descriptionId}
-      delay={150} closeDelay={0} closeOnClick={false} onClick={() => { clicked.current = true; setOpen(true) }} onMouseLeave={() => { clicked.current = false; setOpen(false) }}>
+    <Tooltip.Trigger id={triggerId} className="settings-info" aria-label={t('Learn more')} aria-describedby={descriptionId} closeDelay={0} closeOnClick={false} onClick={() => { clicked.current = true; setOpen(true) }} onMouseLeave={() => { clicked.current = false; setOpen(false) }}>
       <Info size={14} aria-hidden="true" />
     </Tooltip.Trigger>
     <ActionTooltipPopup label={children} multiline />

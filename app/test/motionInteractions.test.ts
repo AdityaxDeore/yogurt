@@ -1,10 +1,12 @@
 import { SettingsSelect, SettingsLabel } from '../src/renderer/src/components/SettingsKit'
 import { Menu } from '@base-ui/react/menu'
+import { Tooltip } from '@base-ui/react/tooltip'
+import { ActionTooltip } from '../src/renderer/src/components/ActionTooltip'
 import { Check, ICON_STROKE_WIDTH } from '../src/renderer/src/components/Icons'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { App } from '../src/renderer/src/App'
 import { afterEach, expect, it, vi } from 'vitest'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { createElement, useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { useDialogFocus } from '../src/renderer/src/useDialogFocus'
 import { useMeetingDateJump } from '../src/renderer/src/meetingDateJump'
 import { useSearchRecents } from '../src/renderer/src/useSearchRecents'
@@ -28,6 +30,8 @@ import { FinishSetup } from '../src/renderer/src/components/FinishSetup'
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(), useState: vi.fn(), useRef: vi.fn(), useEffect: vi.fn(), useLayoutEffect: vi.fn(),
   useCallback: (callback: unknown) => callback, useContext: vi.fn(), useId: () => 'fixture-menu',
+  useMemo: (factory: () => unknown) => factory(),
+  useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) => snapshot(),
 }))
 vi.mock('motion/react', async original => ({ ...await original<typeof import('motion/react')>(), useDragControls: () => ({ start: vi.fn() }) }))
 vi.mock('react-dom', async original => ({ ...await original<typeof import('react-dom')>(), createPortal: (children: ReactNode) => children }))
@@ -439,7 +443,7 @@ it.each(['edge', 'button'])('keeps a %s peek open across the titlebar and docks 
   expect(find(render(), 'sidebar-collapse').props.onPointerEnter).toBeUndefined()
 })
 
-it('opens a keyboard peek, respects a child menu and returns Escape focus to its opener', () => {
+it('opens a keyboard peek, respects child menus and labels, and returns Escape focus to its opener', () => {
   const opener = { isConnected: true, focus: vi.fn() }
   const search = { focus: vi.fn() }, listeners = new Map<string, Function>()
   const querySelector = vi.fn()
@@ -453,10 +457,13 @@ it('opens a keyboard peek, respects a child menu and returns Escape focus to its
   panel.ref.current = { querySelector: () => search, contains: () => false }
   const cleanup = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.includes('keyboard'))![0]() as () => void
   expect(search.focus).toHaveBeenCalledWith({ preventScroll: true })
-  querySelector.mockReturnValueOnce({})
   const escape = { key: 'Escape', preventDefault: vi.fn(), stopPropagation: vi.fn() }
-  listeners.get('keydown')!(escape)
-  expect(escape.preventDefault).not.toHaveBeenCalled()
+  for (const popup of ['[role="menu"]', '[role="tooltip"]']) {
+    querySelector.mockImplementation(selector => selector.includes(popup) ? {} : null)
+    listeners.get('keydown')!(escape)
+    expect(escape.preventDefault).not.toHaveBeenCalled()
+  }
+  querySelector.mockReset()
   listeners.get('keydown')!(escape)
   expect(find(render(), 'workspace-sidebar').props.inert).toBe(true)
   expect(opener.focus).toHaveBeenCalledWith({ preventScroll: true })
@@ -1088,7 +1095,8 @@ it('warms the palette before it opens and refreshes scoped recents without accep
 })
 
 it('opens complete after a cold read, and Escape cancels even before that read finishes', async () => {
-  vi.stubGlobal('document', { activeElement: null })
+  const querySelector = vi.fn()
+  vi.stubGlobal('document', { activeElement: null, querySelector })
   for (const cancelled of [false, true]) {
     let finish!: (rows: SearchResult[]) => void
     let key!: (event: { key: string; preventDefault(): void }) => void
@@ -1099,7 +1107,14 @@ it('opens complete after a cold read, and Escape cancels even before that read f
     expect((draw() as ReactElement<any>).props.open).toBe(false)
     vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 7)![0]()
     const cleanup = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 2 && deps[0] === undefined && deps[1] === false)![0]()
-    if (cancelled) key({ key: 'Escape', preventDefault() {} })
+    if (cancelled) {
+      querySelector.mockReturnValueOnce({})
+      const preventDefault = vi.fn()
+      key({ key: 'Escape', preventDefault })
+      expect(preventDefault).not.toHaveBeenCalled()
+      key({ key: 'Escape', preventDefault })
+      expect(preventDefault).toHaveBeenCalledOnce()
+    }
     finish([{ meetingId: 'm1', title: 'Sample meeting', startedAt: 1, attendees: [], parts: [], preview: 'Sample preview' }])
     await Promise.resolve()
     const tree = draw() as ReactElement<any>
@@ -1900,7 +1915,8 @@ it('keeps one Share menu button in the existing group', async () => {
   const { ShareMenu } = await import('../src/renderer/src/components/ShareMenu')
   const group = find(renderer(() => ShareMenu({ hasNotes: true, hasTranscript: true, trashed: false, id: 'note', shown: 'mine', status: 'idle', hasEnhanced: true, beforeUse: async () => true }))(), 'share-group')
   const menu = [group.props.children].flat().find(child => child?.type === Menu.Root)!
-  expect([menu.props.children].flat().flatMap(child => child?.props?.['data-testid'] ?? [])).toEqual(['share-button'])
+  const triggers = [menu.props.children].flat().map(child => child?.type === ActionTooltip ? child.props.children : child).filter(child => child?.type === Menu.Trigger)
+  expect(triggers.map(child => child.props['data-testid'])).toEqual(['share-button'])
 })
 
 it('shows the first summary line in the link preview without its list marker', async () => {
@@ -2955,6 +2971,109 @@ it('gives both Trash row actions matching styled and accessible labels without n
       expect(find(tooltip, 'ActionTooltipPopup').props.label).toBe(label)
     }
   } finally { cleanup?.() }
+})
+
+it('gives icon-only controls across mounted screens styled labels matching their accessible names', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  const { Trash } = await import('../src/renderer/src/screens/Trash')
+  const { TranscriptFind } = await import('../src/renderer/src/components/TranscriptFind')
+  const { FolderChoices } = await import('../src/renderer/src/components/FolderAppearance')
+  const { SettingsModal } = await import('../src/renderer/src/components/SettingsModal')
+  const { AnnouncementCard } = await import('../src/renderer/src/components/Announcements')
+  const { RegenerateForm } = await import('../src/renderer/src/components/RegenerateForm')
+  const { SpokenPicker } = await import('../src/renderer/src/components/SpokenMenu')
+  const checked: string[] = []
+  const walk = (node: ReactNode, label?: string) => {
+    if (Array.isArray(node)) { node.forEach(child => walk(child, label)); return }
+    if (!node || typeof node !== 'object' || !('props' in node)) return
+    const element = node as ReactElement<any>, props = element.props
+    if (element.type === ActionTooltip) {
+      const tooltip = renderer(() => ActionTooltip(props))()
+      const text = find(tooltip, 'ActionTooltipPopup').props.label
+      expect(text).toBe(props.children.props['aria-label'])
+      expect(props.children.props.title).toBeUndefined()
+      checked.push(text)
+      walk(props.children, text)
+      return
+    }
+    if (element.type === Tooltip.Root) {
+      try { label = find(element, 'ActionTooltipPopup').props.label } catch { label = undefined }
+    }
+    const button = element.type === 'button' || element.type === Menu.Trigger || element.type === Tooltip.Trigger && (!props.render || props.render.type === 'button')
+    if (button && !props.role?.startsWith('menuitem')) {
+      const content = renderToStaticMarkup(props.children).replace(/<svg\b[^]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').trim()
+      if (!content) {
+        expect(props['aria-label']).toBeTruthy()
+        expect(label, props['aria-label']).toBe(props['aria-label'])
+        expect(props.title).toBeUndefined()
+        checked.push(label!)
+      }
+    }
+    walk([props.children, props.content], label)
+  }
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: [{ word: 'Quillpad', heardAs: [] }, { word: 'Zimora', heardAs: ['simora'] }] }), onDictionary: () => () => {} } } })
+  const dictionary = renderer(Dictionary)
+  dictionary(); const stopDictionary = vi.mocked(useEffect).mock.calls[0][0]()
+  await Promise.resolve()
+  walk(dictionary())
+  find(dictionary(), 'Edit Zimora').props.onClick()
+  walk(dictionary())
+  stopDictionary?.()
+
+  vi.stubGlobal('window', { yogurt: { meetings: { trashed: async () => [{ id: 'note', title: 'Planning', startedAt: 1, attendees: [] }], onChange: () => () => {} } } })
+  const trash = renderer(() => Trash({ open() {} }))
+  trash(); const stopTrash = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 1 && typeof deps[0] === 'function')![0]()
+  for (let n = 0; n < 8; n++) await Promise.resolve()
+  walk(trash()); stopTrash?.()
+
+  vi.stubGlobal('window', { yogurt: { capabilities: {}, os: 'darwin' } })
+  walk(renderer(() => Workspace({ route: '/trash', go() {}, search() {}, shortcuts() {}, dismissDialogs() {}, collapsed: false, sidebarMotion: false, toggleSidebar() {}, children: null }))())
+  const transcript = renderer(() => TranscriptFind({ lines: [], list: { current: null }, active: true, playbackInset: 0, onFinding() {}, onClose() {} }))
+  walk(transcript())
+  find(transcript(), 'transcript-find-open').props.onClick()
+  walk(transcript())
+  walk(renderer(() => FolderChoices({ value: { icon: 'folder', color: 'default' }, onChange() {}, disabled: false }))())
+  walk(renderer(() => SettingsModal({ focus: 'dictionary', revision: 0, go() {}, onClose() {} }))())
+  walk(AnnouncementCard({ item: { id: 'feature', title: 'Dictation', body: 'Try dictation', action: 'Play', layout: 'media', open() {}, dismiss() {} }, dismiss() {} }))
+  walk(renderer(() => RegenerateForm({ active: true, edited: false, disabled: false, hasSummary: true, onClose() {}, onSubmit() {} }))())
+  walk(renderer(() => SpokenPicker({ state: ['en', () => {}] }))())
+  const ask = mentionComposer(true)
+  walk(renderer(() => AskConversation({ id: ask.initial.id, initial: ask.initial, panel: true, onSelect() {}, onDeleted() {}, onSource() {}, onClose() {}, onExpand() {} }))())
+  for (const name of ['Edit Zimora', 'Remove Zimora', 'Save', 'Cancel', 'Restore', 'Delete now', 'Hide sidebar', 'Search the transcript', 'Previous match', 'Next match', 'Ask', 'Close']) expect(checked).toContain(name)
+})
+
+it('only labels a responsive button while its text is hidden and preserves its action', () => {
+  let measure!: () => void, visible = true
+  const disconnect = vi.fn(), click = vi.fn(), child = createElement('button', { 'aria-label': 'Copy', onClick: click }, createElement('span', null, 'Copy'))
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { measure = callback }
+    observe() {}
+    disconnect = disconnect
+  })
+  const draw = renderer(() => ActionTooltip({ children: child, visibleText: 'span' }))
+  const tree = draw() as ReactElement<any>
+  tree.props.children[0].props.ref({ querySelector: () => ({ getBoundingClientRect: () => ({ width: visible ? 60 : 1, height: visible ? 20 : 1 }) }) })
+  const cleanup = vi.mocked(useLayoutEffect).mock.calls[0][0]()
+  expect((draw() as ReactElement<any>).props.disabled).toBe(true)
+  visible = false; measure()
+  expect((draw() as ReactElement<any>).props.disabled).toBe(false)
+  expect(find(draw(), 'ActionTooltipPopup').props.label).toBe('Copy')
+  ;(draw() as ReactElement<any>).props.children[0].props.render.props.onClick()
+  expect(click).toHaveBeenCalledOnce()
+  visible = true; measure()
+  expect((draw() as ReactElement<any>).props.disabled).toBe(true)
+  cleanup?.(); expect(disconnect).toHaveBeenCalledOnce()
+})
+
+it('uses the default tooltip portal outside a native dialog and keeps dialog labels inside it', () => {
+  const draw = renderer(() => ActionTooltip({ children: createElement('button', { 'aria-label': 'Close' }) }))
+  expect(find(draw(), 'ActionTooltipPopup').props.container).toBeUndefined()
+  const dialog = { tagName: 'DIALOG' }
+  for (const container of [dialog, null]) {
+    ;(draw() as ReactElement<any>).props.onOpenChange(true, { trigger: { closest: () => container } })
+    const popup = find(draw(), 'ActionTooltipPopup')
+    expect(popup.props.container).toBe(container ?? undefined)
+  }
 })
 
 it('keeps folder controls out of Trash rows and their loading placeholders', async () => {

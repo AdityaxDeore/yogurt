@@ -109,7 +109,7 @@ export function CornerMenu({ visible, section, recording, go, shortcuts }: { vis
         <Tooltip.Root disabled={open}>
           <Menu.Trigger ref={button} data-testid="corner-menu-button" className="workspace-icon ghost-btn corner-trigger no-drag"
             aria-label={t('Help and settings')} aria-description={showRestart ? t('Update ready') : undefined}
-            render={<Tooltip.Trigger delay={180} />}>
+            render={<Tooltip.Trigger />}>
             <span aria-hidden="true"><CornerMark size={18} className="corner-brand" /></span>
             {showRestart && <span className="corner-badge" data-testid="corner-notice-dot" aria-hidden="true" />}
           </Menu.Trigger>

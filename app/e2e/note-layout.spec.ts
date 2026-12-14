@@ -228,7 +228,9 @@ test('edited summaries can dismiss an attendee change until membership changes a
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('people-card')).toHaveCount(0)
     const close = banner.getByRole('button', { name: 'Close', exact: true })
-    await expect(close).toHaveAttribute('title', 'Close')
+    await expect(close).not.toHaveAttribute('title')
+    await close.hover()
+    await expect(page.getByRole('tooltip')).toHaveText('Close')
     await page.emulateMedia({ colorScheme: null }) // Let the window follow Yogurt's appearance setting.
     for (const theme of ['light', 'dark'] as const) {
       await page.evaluate(theme => window.yogurt.settings.setTheme(theme), theme)

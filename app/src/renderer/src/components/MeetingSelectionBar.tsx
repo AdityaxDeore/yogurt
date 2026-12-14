@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { usePopoverPresence } from '../motion'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
@@ -68,7 +69,7 @@ export function MeetingSelectionBar({ ids, memberships, list, busy, clear, trash
       <button className="workspace-button meeting-selection-delete" disabled={busy} onClick={trash}>
         <Trash2 size={14} aria-hidden="true" /><span className="truncate" title={t('Delete')}>{t('Delete')}</span>
       </button>
-      <button className="ghost-btn workspace-icon" aria-label={t('Clear selection')} onClick={e => { clear(); if (!e.detail) list.current?.querySelector<HTMLButtonElement>('.native-meeting-link')?.focus() }}><X size={16} aria-hidden="true" /></button>
+      <ActionTooltip><button className="ghost-btn workspace-icon" aria-label={t('Clear selection')} onClick={e => { clear(); if (!e.detail) list.current?.querySelector<HTMLButtonElement>('.native-meeting-link')?.focus() }}><X size={16} aria-hidden="true" /></button></ActionTooltip>
     </div>
     {naming && <FolderName onDone={made => {
       setNaming(false); trigger.current?.focus()

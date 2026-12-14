@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { createPortal } from 'react-dom'
 import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { Menu } from '@base-ui/react/menu'
@@ -136,9 +137,9 @@ export function ShareMenu({ copySlot, id, shown, status, summaryLabel, hasEnhanc
   return (
     <DirectionProvider direction={dirOf(language())}><div data-testid="share-group" className="share-group relative flex items-center gap-0.5">
       {copySlot && (shown === 'enhanced' ? hasEnhanced && !summaryWriting : hasNotes) && createPortal(
-        <button type="button" className="ghost-btn note-copy" aria-label={copyLabel} title={copyLabel} onClick={() => void copy('notes')}>
+        <ActionTooltip visibleText=":scope > span"><button type="button" className="ghost-btn note-copy" aria-label={copyLabel} onClick={() => void copy('notes')}>
           <Copy size={14} /><span>{copyLabel}</span>
-        </button>, copySlot)}
+        </button></ActionTooltip>, copySlot)}
       {/* Feedback does not resize the titlebar controls or compete with the centered wordmark. */}
       <PopupLayer anchor={button}>
       <span data-testid="share-said" data-tone={said?.kind} role="status" aria-live="polite" aria-atomic="true"
@@ -154,9 +155,9 @@ export function ShareMenu({ copySlot, id, shown, status, summaryLabel, hasEnhanc
         setOpen(next); setEntering(next)
         if (next) destination.current = false
       }}>
-      <Menu.Trigger ref={button} data-testid="share-button" data-state={copied ? 'copied' : 'idle'} aria-haspopup="menu" aria-expanded={open} title={t('Share')} className="ghost-btn">
+      <ActionTooltip visibleText=":scope > span"><Menu.Trigger aria-label={t('Share')} ref={button} data-testid="share-button" data-state={copied ? 'copied' : 'idle'} aria-haspopup="menu" aria-expanded={open} className="ghost-btn">
         <Lock size={14} aria-hidden="true" /><span>{t('Share')}</span>
-      </Menu.Trigger>
+      </Menu.Trigger></ActionTooltip>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={8} collisionPadding={12} positionMethod="fixed" className="z-[80] no-drag">
         <Menu.Popup data-testid="share-menu" aria-label={t('Share')} className="menu-entry workspace-menu share-menu"

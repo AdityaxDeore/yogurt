@@ -1,3 +1,4 @@
+import { ActionTooltip } from '../components/ActionTooltip'
 import { PreparedRecording, usePreCall } from '../components/PreparedRecording'
 import { InlineError, ReadError } from '../components/InlineError'
 import { noteTranscriptNotice, TranscriptionControl } from '../components/Transcription'
@@ -536,11 +537,11 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
                 <span>{t('The attendee list has changed.')}</span>
                 <button data-testid="note-people-write-again" onClick={requestRewrite} className="workspace-button primary">{t('Regenerate summary')}</button>
               </div>
-              <button type="button" className="ghost-btn workspace-icon shrink-0" aria-label={t('Close')} title={t('Close')} onClick={() => {
+              <ActionTooltip><button type="button" className="ghost-btn workspace-icon shrink-0" aria-label={t('Close')} onClick={() => {
                 void window.yogurt.notes.dismissPeopleChange(id, attendeeMembership(m.attendees)).catch(() => {
                   toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") })
                 })
-              }}><X size={14} aria-hidden="true" /></button>
+              }}><X size={14} aria-hidden="true" /></button></ActionTooltip>
             </div>
           )}
           {saveStatus === 'failed' && (

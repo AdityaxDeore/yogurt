@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { openAudioUpload } from './AudioUpload'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -106,7 +107,7 @@ export function RecordingButton({ folderId, onUploaded, onGone, emptyActions, te
     </button>, emptyActions)}
     <div ref={root} className="recording-split no-drag" data-split={true}>
       <button {...button} type="button" onClick={() => { if (!busy) { if (onPrimary) onPrimary(); else void start(event?.id ?? null) } }}>{content}</button>
-      <Menu.Trigger data-testid="recording-choices" disabled={busy} className="workspace-button primary recording-chevron no-drag" aria-label={t('More for “{name}”', { name: label })} title={t('More')}><ChevronDown size={13} aria-hidden="true" /></Menu.Trigger>
+      <ActionTooltip><Menu.Trigger data-testid="recording-choices" disabled={busy} className="workspace-button primary recording-chevron no-drag" aria-label={t('More for “{name}”', { name: label })}><ChevronDown size={13} aria-hidden="true" /></Menu.Trigger></ActionTooltip>
     </div>
     <Menu.Portal>
       <Menu.Positioner anchor={root} side="bottom" align="end" sideOffset={8} className="ask-menu-positioner">

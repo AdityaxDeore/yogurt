@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { useCallback, useEffect, useState } from 'react'
 import { type Dictation, type DictationSettings as Settings } from '../../../shared/dictation'
 import { t } from '../../../shared/i18n'
@@ -150,8 +151,8 @@ export function DictationSettings({ page = 'main' }: { page?: 'main' | 'options'
           </div>
           <div className="dictation-actions">
             <time className="dictation-time" dateTime={new Date(d.at).toISOString()}>{when(d.at)}</time>
-            <button className="ghost-btn" aria-label={t('Copy')} title={t('Copy')} onClick={() => copy(d)}>{copied === d.id ? <Check size={14} /> : <Copy size={14} />}</button>
-            <button className="ghost-btn" aria-label={t('Delete')} title={t('Delete')} onClick={() => { void window.yogurt.dictation.remove(d.id).then(setItems) }}><Trash2 size={14} /></button>
+            <ActionTooltip><button className="ghost-btn" aria-label={t('Copy')} onClick={() => copy(d)}>{copied === d.id ? <Check size={14} /> : <Copy size={14} />}</button></ActionTooltip>
+            <ActionTooltip><button className="ghost-btn" aria-label={t('Delete')} onClick={() => { void window.yogurt.dictation.remove(d.id).then(setItems) }}><Trash2 size={14} /></button></ActionTooltip>
           </div>
         </li>)}
     </ul>

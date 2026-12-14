@@ -1,3 +1,4 @@
+import { ActionTooltip } from './ActionTooltip'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { language, t } from '../../../shared/i18n'
@@ -98,7 +99,7 @@ export function SettingsSidebar({ focus, go, onFilter }: {
           if (first.items.length && normalize(sections[first.id].label()) !== term) pick(first.items[0])
           else go(settingsRoute(first.id))
         }} />
-      {query && <button className="ghost-btn settings-filter-clear" aria-label={t('Clear')} onClick={clear}><X size={13} aria-hidden="true" /></button>}
+      {query && <ActionTooltip><button className="ghost-btn settings-filter-clear" aria-label={t('Clear')} onClick={clear}><X size={13} aria-hidden="true" /></button></ActionTooltip>}
     </div>
     <div id="settings-nav-results" className="settings-nav-list">
       {settingsGroups.map(group => {

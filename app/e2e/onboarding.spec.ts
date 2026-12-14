@@ -253,7 +253,9 @@ test('"Not now" everywhere: home lists what is missing, essentials first, and ca
       await expect(detail).toBeVisible()
       expect(await detail.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
     }
-    await expect(page.getByTestId('finish-setup-close')).toHaveAttribute('title', 'Close')
+    await expect(page.getByTestId('finish-setup-close')).not.toHaveAttribute('title')
+    await page.getByTestId('finish-setup-close').hover()
+    await expect(page.getByRole('tooltip')).toHaveText('Close')
     expect(await page.locator('.finish-setup-controls button').evaluateAll(buttons => buttons.map(b => b.getAttribute('aria-label')))).toEqual(['More', 'Close'])
     await page.getByTestId('finish-setup-close').focus()
     expect(await page.getByTestId('finish-setup').evaluate(el => el.getBoundingClientRect().height)).toBe(originalHeight)
