@@ -135,7 +135,10 @@ test('a prepared calendar note keeps its notes without recording; Start recordin
     await page.keyboard.type('Check the pricing page with Ann')
     await expect.poll(async () => (await page.evaluate((id) => window.yogurt.notes.get(id), id)).mine, { timeout: 5000 }).toContain('pricing')
     await page.getByTestId('nav-home').click()
-    await expect(page.getByTestId('past-note-preview')).toContainText('Check the pricing page with Ann')
+    const card = page.getByTestId('past-note').filter({ hasText: 'Team standup' })
+    await expect(card).toBeVisible()
+    await expect(card.getByTestId('past-note-preview')).toHaveCount(0)
+    await expect(card).not.toContainText('Check the pricing page with Ann')
     await expect(standup.getByRole('img', { name: 'Has notes' })).toBeVisible()
     await standup.getByTestId('event-details').click()
     await details.getByRole('button', { name: 'Open note', exact: true }).click()
@@ -153,7 +156,6 @@ test('a prepared calendar note keeps its notes without recording; Start recordin
 
     await page.getByTestId('nav-home').click()
     await expect(page.getByTestId('home')).toBeVisible()
-    const card = page.getByTestId('past-note').filter({ hasText: 'Team standup' })
     await expect(card).toBeVisible()
     // the two invited, and Cy Dao, whom the fake Zoom call shows too (names from the call join the attendees)
     await expect(card.getByTestId('past-note-attendees')).toHaveText('Ann, Bo, Cy')
@@ -645,18 +647,28 @@ test('search: from any screen, as you type, arrows and Enter, Esc closes; a slow
   } finally { await app.close() }
 })
 
-test('markup in a note stays plain text in Meetings and search results', async () => {
+test('markup stays plain text in summary previews and matching personal note snippets', async () => {
   const { app, page } = await launch()
   try {
     await fake(app, 'manyMeetings', 3)
+    await page.evaluate(async () => {
+      const [budget] = await window.yogurt.meetings.cards({ limit: 1 })
+      await window.yogurt.notes.setEnhanced(budget.id, 'Summary <img src=x onerror="window.pwned=true">', 1)
+    })
     await page.reload()
-    const preview = page.getByTestId('past-note').filter({ hasText: 'Weekly sync' }).getByTestId('past-note-preview')
-    await expect(preview).toContainText('<img')
+    const rows = page.getByTestId('past-note')
+    const preview = rows.filter({ hasText: 'Budget review' }).getByTestId('past-note-preview')
+    await expect(preview).toContainText('Summary <img')
     await expect(preview.locator('img')).toHaveCount(0)
+    const weekly = rows.filter({ hasText: 'Weekly sync' })
+    await expect(weekly).toBeVisible()
+    await expect(weekly.getByTestId('past-note-preview')).toHaveCount(0)
     await page.keyboard.press('Meta+k')
     await expect(page.getByTestId('search')).toBeVisible()
     await page.keyboard.type('script')
-    await expect(page.getByTestId('search-result').first()).toContainText('<img')
+    const hit = page.getByTestId('search-result').filter({ hasText: 'Weekly sync' })
+    await expect(hit).toContainText('<img')
+    await expect(hit.locator('img')).toHaveCount(0)
     expect(await page.evaluate(() => (window as unknown as { pwned?: boolean }).pwned)).toBeUndefined()
   } finally { await app.close() }
 })

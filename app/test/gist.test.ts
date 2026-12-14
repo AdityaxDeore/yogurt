@@ -229,8 +229,8 @@ it('exposes short lines only on list cards, preserving notes, search and the fal
 it.each(['**Landing page and sharing**', '__Landing page and sharing__', '  **Landing page and sharing**  '])('omits a bold-only heading from the fallback: %s', heading => {
   const s = setup(), m = s.meeting(1, `${heading}\nThe project detail page is ready.`)
   expect(s.store.preview(m.id)).toBe('The project detail page is ready.')
-  s.store.setNotes(m.id, { enhanced: null, mine: `${heading}\nPersonal notes stay visible.` })
-  expect(s.store.meetingCards({ limit: 1 })[0].preview).toBe('Personal notes stay visible.')
+  s.store.setNotes(m.id, { enhanced: null, mine: `${heading}\nPersonal notes stay off the row.` })
+  expect(s.store.meetingCards({ limit: 1 })[0].preview).toBe('')
   s.store.setNotes(m.id, { enhanced: '**Keep** the **important details**' })
   expect(s.store.preview(m.id)).toBe('Keep the important details')
   s.store.setNotes(m.id, { enhanced: heading })

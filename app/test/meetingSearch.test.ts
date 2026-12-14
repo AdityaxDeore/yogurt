@@ -19,6 +19,19 @@ const search = (query: string, folder?: string) => store.search(query, 30, folde
 const ids = (query: string, folder?: string) => search(query, folder).map(h => h.meetingId)
 
 describe('meeting search', () => {
+  it('returns the AI line ahead of a summary and never uses private notes as a result preview', () => {
+    const m = make('Review')
+    store.setNotes(m.id, { mine: 'Ask the client about the discount.' })
+    const preview = () => resultCards(store, undefined, search('review'))[0].preview
+    expect(preview()).toBe('')
+    store.setNotes(m.id, { enhanced: '## Decisions\nThe team reviewed the schedule.' })
+    expect(preview()).toBe('The team reviewed the schedule.')
+    // A library with a saved short line supplies it on the meeting itself.
+    if (!store.db.prepare("SELECT 1 FROM pragma_table_info('meetings') WHERE name = 'gist'").get()) store.db.exec('ALTER TABLE meetings ADD COLUMN gist TEXT')
+    store.db.prepare('UPDATE meetings SET gist = ? WHERE id = ?').run('Launch moved to Friday.', m.id)
+    expect(preview()).toBe('Launch moved to Friday.')
+  })
+
   it('uses the linked day for browsing, text matches and the search result time', () => {
     const linked = make('Planning', 12), other = make('Planning', 10)
     store.updateMeeting(linked.id, { eventId: 'event', eventStartedAt: at(10, 9) })

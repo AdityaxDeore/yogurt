@@ -247,7 +247,24 @@ describe('store', () => {
     expect(s.meetingCards({ limit: 1 })[0].id).toBe(late.id)
   })
 
-  it('lists past meetings as cards a page at a time, with the first words of their notes', () => {
+  it('keeps prep searchable without using it as a subtitle in Meetings, folders or search', () => {
+    const s = fresh()
+    const folder = s.createFolder('Studio')
+    const m = s.createMeeting({ ...base, state: 'prepared', startedAt: 30, eventId: 'event', eventStartedAt: 30 })
+    s.addToFolder(folder.id, m.id)
+    s.setNotes(m.id, { mine: 'Ask about lighthouse funding.' })
+    const previews = () => [s.meetingCards({ limit: 1 }), s.meetingCards({ folder: folder.id, limit: 1 }),
+      s.meetingCards({ ids: [m.id], limit: 1 })].map(cards => cards[0].preview)
+    expect(previews()).toEqual(['', '', ''])
+    expect(s.search('lighthouse', 1)[0].snippet).toContain('lighthouse')
+    s.setNotes(m.id, { enhanced: '  ' })
+    expect(previews()).toEqual(['', '', ''])
+    s.setNotes(m.id, { enhanced: '## Next steps\n- **Send** the schedule.' })
+    expect(previews()).toEqual(['Send the schedule.', 'Send the schedule.', 'Send the schedule.'])
+    expect(s.notes(m.id).mine).toBe('Ask about lighthouse funding.')
+  })
+
+  it('lists past meetings a page at a time with summary previews and no personal notes', () => {
     const s = fresh()
     const ms = [1, 2, 2, 3].map((at, i) => s.createMeeting({ ...base, title: `M${i}`, startedAt: at, state: 'done' }))
     s.setNotes(ms[3].id, { mine: 'my own line', enhanced: '## Launch plan\n- The site goes **live** on <mine>Tuesday</mine>.\n- Email after' })
@@ -260,7 +277,7 @@ describe('store', () => {
     // the meeting at the same moment is not lost between pages
     expect([...page1, ...page2].map((c) => c.title).sort()).toEqual(['M0', 'M1', 'M2', 'M3'])
     const all = [...page1, ...page2]
-    expect(all.find((c) => c.title === 'M0')!.preview).toBe('just mine second')
+    expect(all.find((c) => c.title === 'M0')!.preview).toBe('')
     expect(all.find((c) => c.title === 'M1')!.preview).toBe('')
   })
 

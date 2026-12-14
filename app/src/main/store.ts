@@ -119,7 +119,7 @@ const FOLDER_COLS = `sp.*, (SELECT count(*) FROM folder_meetings x WHERE x.folde
 /** a folder name: one line, trimmed, at most 200 characters; blank is no name */
 const folderName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, 200)
 
-export type MeetingCard = Meeting & { /** the first words of the notes, plain text; empty with none yet */ preview: string; /** a local-model short line, only for the Meetings list */ gist?: string; folders?: Array<Pick<Folder, 'id' | 'name' | 'icon' | 'color'>> }
+export type MeetingCard = Meeting & { /** Summary text only. Personal notes stay off list rows. */ preview: string; /** a local-model short line, only for the Meetings list */ gist?: string; folders?: Array<Pick<Folder, 'id' | 'name' | 'icon' | 'color'>> }
 export type SnippetPart = { text: string; hit: boolean }
 export type SearchHit = { meetingId: string; snippet: string; parts: SnippetPart[]; confident?: boolean; snippetField?: SearchResult['snippetField'] }
 
@@ -154,8 +154,9 @@ const plain = (md: string) => md.split('\n').map(l => {
 }).join(' ').replace(/\s+/g, ' ').replace(/\s*·\s*$/, '').trim()
 
 /** the first lines of the notes, headings left out (they say little on their own) */
-function previewOf(enhanced: string | null, mine: string): string {
-  const md = enhanced?.trim() ? enhanced : mine
+function previewOf(enhanced: string | null, fallback = ''): string {
+  const md = enhanced?.trim() ? enhanced : fallback
+  if (!md) return ''
   const body = md.split('\n').filter((l) => !HEADING_LINE.test(l) && !BOLD_HEADING_LINE.test(l)).join('\n')
   const text = plain(body.trim() ? body : md)
   return text.length > 240 ? text.slice(0, 240).replace(/\s+\S*$/, '') + '…' : text
@@ -802,7 +803,7 @@ export class Store {
 
   /** Past meetings for the home screen, newest first, a page at a time: before is the last card of the page before */
   meetingCards({ before, limit, folder, ids }: { ids?: string[]; before?: { at: number; id: string }; limit: number; /** only the meetings in this folder */ folder?: string }): MeetingCard[] {
-    const cols = `m.*, substr(n.mine, 1, 600) AS n_mine, substr(n.enhanced, 1, 600) AS n_enhanced,
+    const cols = `m.*, substr(n.enhanced, 1, 600) AS n_enhanced,
       (SELECT json_group_array(json_object('id', id, 'name', name, 'icon', icon, 'color', color)) FROM
         (SELECT f.id, f.name, f.icon, f.color FROM folders f JOIN folder_meetings fm ON fm.folder_id = f.id
           WHERE fm.meeting_id = m.id ORDER BY f.name COLLATE NOCASE, f.created_at)) AS card_folders`
@@ -816,7 +817,8 @@ export class Store {
       ...this.readMeeting(r),
       ...(r.gist == null ? {} : { gist: String(r.gist) }),
       folders: (JSON.parse(String(r.card_folders)) as Row[]).map(f => ({ id: String(f.id), name: String(f.name), ...folderAppearance(f.icon, f.color) })),
-      preview: previewOf(r.n_enhanced == null ? null : String(r.n_enhanced), r.n_mine == null ? '' : String(r.n_mine)),
+      ...(r.gist == null ? {} : { gist: String(r.gist) }),
+      preview: previewOf(r.n_enhanced == null ? null : String(r.n_enhanced)),
     }))
   }
   /** The first words of a meeting's notes as plain text (enhanced when written, else the person's own) */

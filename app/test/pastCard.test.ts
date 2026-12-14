@@ -27,6 +27,15 @@ it('uses the event day and time for a late recording and the recording start wit
   }
 })
 
+it('uses the short AI line ahead of a summary and leaves a note without either on one line', () => {
+  const c = { ...meeting, gist: 'Ship on Friday.', preview: 'The team agreed to release this week.' }
+  const text = render({ c }).replace(/<[^>]+>/g, '')
+  expect(text).toContain(c.gist)
+  expect(text).not.toContain(c.preview)
+  expect(render({ c: { ...c, preview: '' } }).replace(/<[^>]+>/g, '')).toContain(c.gist)
+  expect(render({ c: { ...meeting, state: 'prepared' } })).not.toContain('past-note-preview')
+})
+
 it('shows an empty prepared note with Personal notes and no recording duration', () => {
   const html = render({ c: { ...meeting, state: 'prepared', endedAt: null } })
   expect(html).toContain('data-meeting-id="meeting"')

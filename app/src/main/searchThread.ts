@@ -25,7 +25,7 @@ export function resultCards(store: Store, folder?: string, hits?: SearchHit[]): 
     if (!card) return []
     return [{ meetingId: card.id, title: card.title, startedAt: meetingListTime(card), attendees: card.attendees,
       folder: card.folders?.find(f => f.id === folder) ?? card.folders?.[0],
-      preview: card.preview, parts: hit.parts, confident: hit.confident, snippetField: hit.snippetField }]
+      preview: card.gist ?? card.preview, parts: hit.parts, confident: hit.confident, snippetField: hit.snippetField }]
   })
 }
 

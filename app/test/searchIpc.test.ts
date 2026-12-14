@@ -20,12 +20,14 @@ it('returns three recent cards without scanning attendees, with folder scope and
   const meetings = Array.from({ length: 6 }, (_, i) => make(i))
   store.trashMeeting(meetings[5].id)
   store.addToFolder(folder.id, meetings[0].id)
-  store.setNotes(meetings[0].id, { mine: 'Sample preview' })
+  store.setNotes(meetings[0].id, { mine: 'Private prep' })
   const people = vi.spyOn(peopleStore, 'searchPeopleIndex')
   const search = vi.spyOn(store, 'search')
   for (const q of ['', '   ']) {
     expect(await call('search:query', q, undefined, [])).toMatchObject([4, 3, 2].map(i => ({ meetingId: meetings[i].id, parts: [] })))
   }
+  expect(await call('search:query', '', folder.id)).toMatchObject([{ meetingId: meetings[0].id, preview: '' }])
+  store.setNotes(meetings[0].id, { enhanced: 'Sample preview' })
   expect(await call('search:query', '', folder.id)).toEqual([expect.objectContaining({ meetingId: meetings[0].id,
     attendees: [person], preview: 'Sample preview', folder: expect.objectContaining({ id: folder.id, color: 'teal' }), parts: [] })])
   expect(await call('search:query', '', 'missing')).toEqual([])
