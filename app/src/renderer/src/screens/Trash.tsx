@@ -4,7 +4,9 @@ import { LoadingContent } from '../components/LoadingContent'
 import { LibraryEmpty, MeetingListLoading } from './Home'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Tooltip } from '@base-ui/react/tooltip'
 import { RotateCcw, Trash2 } from '../components/Icons'
+import { ActionTooltipPopup } from '../components/ActionTooltipPopup'
 import type { MeetingCard } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { osWords } from '../keys'
@@ -64,12 +66,17 @@ export function Trash({ open }: { open: (id: string) => void }) {
       <LoadingContent pending={!cards && !failed} testId="meetings-loading" skeleton={<MeetingListLoading grouped={false} showFolders={false} />} className="library-load">{!cards?.length ? <LibraryEmpty testId="trash-none" icon={<Trash2 size={28} aria-hidden="true" />} title={t('The Trash is empty')} description={t('Deleted meetings stay here for a while, so you can bring them back.')} retry={failed ? reload : undefined} /> : <ul aria-label={t('Deleted meetings')}>
         {cards?.map((c) => <li key={c.id} data-row-id={c.id} data-testid="trash-row" className="native-meeting-row trash-row row-swap" tabIndex={0} title={dayLabel(c.startedAt)}>
           <PastCard c={c} onOpen={open} me={me} fixed showFolders={false} when={c.trashedAt == null ? undefined : deletionLabel(c.trashedAt, now)} />
-          <div className="trash-actions row-swap-actions"><button data-testid="trash-restore" title={t('Restore')} className="ghost-btn workspace-icon" onClick={() => void restore(c.id)} aria-label={t('Restore')}>
-            <RotateCcw size={14} aria-hidden="true" />
-          </button>
-          <button data-testid="trash-delete" className="ghost-btn workspace-icon meeting-delete" onClick={() => setDeleting(c)} aria-label={t('Delete now')} title={t('Delete now')}>
-            <Trash2 size={14} aria-hidden="true" />
-          </button></div>
+          <div className="trash-actions row-swap-actions" title=""><Tooltip.Root>
+            <Tooltip.Trigger data-testid="trash-restore" className="ghost-btn workspace-icon" onClick={() => void restore(c.id)} aria-label={t('Restore')} delay={1000}>
+              <RotateCcw size={14} aria-hidden="true" />
+            </Tooltip.Trigger>
+            <ActionTooltipPopup label={t('Restore')} />
+          </Tooltip.Root><Tooltip.Root>
+            <Tooltip.Trigger data-testid="trash-delete" className="ghost-btn workspace-icon meeting-delete" onClick={() => setDeleting(c)} aria-label={t('Delete now')} delay={1000}>
+              <Trash2 size={14} aria-hidden="true" />
+            </Tooltip.Trigger>
+            <ActionTooltipPopup label={t('Delete now')} />
+          </Tooltip.Root></div>
         </li>)}
       </ul>}</LoadingContent>
     </div>

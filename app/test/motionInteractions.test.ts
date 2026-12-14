@@ -2919,6 +2919,23 @@ it('keeps a failed Trash restore available and retries that meeting', async () =
   cleanup?.(); close.mockRestore()
 })
 
+it('gives both Trash row actions matching styled and accessible labels without native title labels', async () => {
+  const { Trash } = await import('../src/renderer/src/screens/Trash')
+  vi.stubGlobal('window', { yogurt: { meetings: { trashed: async () => [{ id: 'trashed-note', title: 'Planning', startedAt: 1, attendees: [] }], onChange: () => () => {} } } })
+  const draw = renderer(() => Trash({ open() {} }))
+  draw(); const cleanup = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 1 && typeof deps[0] === 'function')![0]()
+  try {
+    for (let n = 0; n < 8; n++) await Promise.resolve()
+    const actions = find(draw(), 'trash-actions row-swap-actions')
+    expect(actions.props.title).toBe('') // The row's native date title must not be inherited by its actions.
+    for (const [index, id, label] of [[0, 'trash-restore', 'Restore'], [1, 'trash-delete', 'Delete now']] as const) {
+      const tooltip = actions.props.children[index], trigger = find(tooltip, id)
+      expect(trigger.props['aria-label']).toBe(label)
+      expect(trigger.props.title).toBeUndefined()
+      expect(find(tooltip, 'ActionTooltipPopup').props.label).toBe(label)
+    }
+  } finally { cleanup?.() }
+})
 
 it('keeps folder controls out of Trash rows and their loading placeholders', async () => {
   const { Trash } = await import('../src/renderer/src/screens/Trash')
