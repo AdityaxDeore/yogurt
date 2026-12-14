@@ -1,6 +1,6 @@
 import { FolderGlyph, FolderStack } from './FolderAppearance'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Check, Folder as FolderIcon, Minus, Plus, X } from './Icons'
+import { Check, Minus, Plus, X } from './Icons'
 import type { Folder, MeetingCard } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { useNoteGlyphAlignment } from '../useNotePopover'
@@ -159,32 +159,26 @@ export function FolderChip({ meetingId, onNew, suggestion: manualSuggestion, row
   useNoteGlyphAlignment(chip, proposed ?? folders)
   if (row && !proposed) return children
   if (!row && !mine && !failed) return null
-  const label = proposed?.name ?? t('Add to folder')
   const picker = {
     ref: chip, 'aria-haspopup': 'menu' as const, 'aria-expanded': onChoose ? undefined : !!open,
     onClick: (e: React.MouseEvent) => {
       if (onChoose && proposed) onChoose(proposed.id)
       else setOpen(o => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')
     },
-    className: proposed ? 'note-folder-name' : 'note-chip flex max-w-64 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-muted',
   }
-  const trigger = !proposed && folders?.length ? <FolderStack folders={folders} picker={picker} />
-    : <button {...picker} data-testid="note-folders" data-empty={!proposed || undefined} aria-label={label} title={label}>
-      {proposed ? <span className="meeting-folder-dot" data-folder-color={proposed.color} aria-hidden="true" /> : <FolderIcon size={14} aria-hidden="true" className="folder-glyph" />}
-      <span data-testid="note-folders-summary" className="flex min-w-0 items-center gap-1.5"><span className="truncate">{label}</span></span>
-    </button>
   return (
-    <div ref={root} className={row ? 'meeting-folder-suggestion' : 'relative'} onClick={row ? e => e.stopPropagation() : undefined}>
+    <div ref={root} className={row ? 'meeting-folder-suggestion' : 'note-folder-control'} onClick={row ? e => e.stopPropagation() : undefined}>
       {proposed ? <div data-testid="folder-suggestion" role="group" aria-label={accepted ? t('Folders') : t('Suggested')} inert={held?.phase === 'dismissed'} data-phase={held?.phase} className={row ? 'meeting-folder-pill meeting-folder-proposal' : 'note-chip note-folder-proposal flex items-center rounded-md border border-line text-[13px] text-muted'}>
-        {trigger}
+        <button {...picker} className="note-folder-name" data-testid="note-folders" aria-label={proposed.name} title={proposed.name}>
+          <span className="meeting-folder-dot" data-folder-color={proposed.color} aria-hidden="true" />
+          <span data-testid="note-folders-summary" className="flex min-w-0 items-center gap-1.5"><span className="truncate">{proposed.name}</span></span>
+        </button>
         <div className="note-folder-actions" inert={accepted || held?.phase === 'dismissed'}>
           <button data-testid="folder-suggestion-cancel" className="ghost-btn workspace-icon" disabled={adding || !!held} onClick={() => void dismissSuggestion()} aria-label={t('Dismiss suggestion')} title={t('Dismiss suggestion')}><X size={row ? 12 : 14} aria-hidden="true" /></button>
           <button data-testid="folder-suggestion-confirm" className="ghost-btn workspace-icon" disabled={adding || !!held} onClick={() => void confirmSuggestion()} aria-label={t('Add to folder')} title={t('Add to folder')}><Check size={row ? 12 : 14} aria-hidden="true" /></button>
         </div>
-      </div> : trigger}
-      {/* The button can change when the first folder is added or the last is removed.
-          Keep the open picker anchored to the stable wrapper through both changes. */}
-      {presence.value && <PopupLayer anchor={root} align="start"><div ref={menu} data-testid="folder-menu" {...presence.props} data-anchor="start" role="menu" aria-label={t('Add to folder')} onKeyDown={key}
+      </div> : <FolderStack {...picker} data-testid="note-folders" folders={folders ?? []} reduced={reduced} />}
+      {presence.value && <PopupLayer anchor={root} align="end"><div ref={menu} data-testid="folder-menu" {...presence.props} data-anchor="end" role="menu" aria-label={t('Add to folder')} onKeyDown={key}
         className="menu-entry folder-chip-menu">
         <FolderPicker autoFocus testId="folder-chip-list" meetingId={meetingId} suggestedId={proposed?.id} onNew={() => { setOpen(false); onNew?.() }} />
       </div></PopupLayer>}

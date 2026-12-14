@@ -7,7 +7,7 @@ import { RecorderContext } from '../recorder'
 import { burst } from '../burst'
 import { keys, onMac } from '../keys'
 import { Agenda } from './Agenda'
-import { CalendarDays } from './Icons'
+import { SidebarToggle } from './Icons'
 import { toasts } from './TrashToast'
 
 /** Notes start with room to read. Opening the calendar in a note leaves the library preference alone. */
@@ -117,7 +117,7 @@ export function WorkspaceAgenda({ open, agendaJump, makeRoomForAgenda, revision 
     {calendar && toolbar && createPortal(<button ref={toggle} id="home-agenda-toggle" className="ghost-btn workspace-icon agenda-toggle no-drag"
       aria-label={label} aria-expanded={agendaOpen} aria-controls="home-agenda" aria-keyshortcuts={onMac() ? 'Control+Meta+A' : 'Control+Shift+A'}
       title={`${label} (${keys('⌃⌘A')})`} data-agenda-motion={agendaMotion} onClick={e => toggleAgenda(e.detail > 0)}>
-      <CalendarDays className="flex-none" size={17} aria-hidden="true" />
+      <SidebarToggle className="flex-none -scale-x-100 rtl:scale-x-100" size={16} aria-hidden="true" />
     </button>, toolbar)}
     <div className="workspace-page">{children}</div>
     {calendar && <div ref={panel} id="home-agenda" className="home-agenda-panel" inert={!agendaOpen}>

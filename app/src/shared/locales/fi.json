@@ -561,7 +561,6 @@
   "You can restart once the recording stops.": "Voit käynnistää uudelleen, kun tallennus päättyy.",
   "Check now": "Tarkista nyt",
   "{count} selected": "{count} valittu",
-  "Click meetings to add more": "Lisää kokouksia napsauttamalla niitä",
   "Clear selection": "Tyhjennä valinta",
   "Add {count} meetings to folder": {
     "one": "Lisää {count} kokous kansioon",

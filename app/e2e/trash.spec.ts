@@ -25,8 +25,7 @@ async function withMeetings(app: ElectronApplication, page: Page) {
 }
 const row = (page: Page, title: string) => page.locator('.native-meeting-row').filter({ hasText: title })
 const del = async (page: Page, title: string) => {
-  await row(page, title).hover()
-  await row(page, title).getByTestId('past-note-more').click()
+  await row(page, title).click({ button: 'right' })
   await page.getByTestId('past-note-trash').click()
   // The previous toast can still be visible while the asynchronous list refresh is pending.
   await expect(row(page, title)).toHaveCount(0)
@@ -49,8 +48,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) test(`a moving
         return animation
       }
     })
-    await row(page, 'Budget review').hover()
-    await row(page, 'Budget review').getByTestId('past-note-more').click()
+    await row(page, 'Budget review').click({ button: 'right' })
     await page.getByTestId('past-note-trash').click()
     await expect(page.getByTestId('past-note')).toHaveCount(3)
     await expect(page.getByTestId('trash-undo')).toBeVisible()
@@ -72,13 +70,12 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) test(`a moving
   } finally { await app.close() }
 })
 
-test('meeting rows keep the time in place when More appears and share pointer and keyboard actions', async () => {
+test('meeting rows keep the time in place on hover and share pointer and keyboard context actions', async () => {
   const { app, page } = await launch()
   try {
     await withMeetings(app, page)
-    const card = row(page, 'Budget review'), link = card.locator('.native-meeting-link'), more = card.getByTestId('past-note-more')
+    const card = row(page, 'Budget review'), link = card.locator('.native-meeting-link')
     await page.mouse.move(0, 0)
-    await expect(more).toHaveCSS('opacity', '0')
     const time = link.locator('time')
     await expect(time).toBeVisible()
     await expect(time).not.toBeEmpty()
@@ -86,23 +83,19 @@ test('meeting rows keep the time in place when More appears and share pointer an
     const stamp = await time.innerText()
     const before = await link.boundingBox()
     await card.hover()
-    await expect(more).toHaveCSS('opacity', '1')
-    await expect(more).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(card.getByRole('button')).toHaveCount(1)
+    await expect(card.getByRole('checkbox')).toHaveCount(0)
     await expect(time).toBeVisible()
     await expect(time).toHaveText(stamp)
     expect(await link.boundingBox()).toEqual(before)
-    await more.hover()
-    expect(await more.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await more.evaluate(el => {
-      const probe = document.createElement('span'); probe.style.backgroundColor = 'var(--control-hover)'; el.append(probe)
-      const color = getComputedStyle(probe).backgroundColor; probe.remove(); return color
-    }))
     await page.mouse.move(0, 0)
     await link.focus()
     await page.keyboard.press('Tab')
-    await expect(more).toBeFocused()
-    await expect(more).toHaveCSS('opacity', '1')
+    await expect(row(page, 'Weekly sync').locator('.native-meeting-link')).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(link).toBeFocused()
     await expect(time).toHaveText(stamp)
-    await page.keyboard.press('Space')
+    await page.keyboard.press('Shift+F10')
     const menu = page.getByTestId('meeting-row-menu')
     await expect(menu.getByRole('menuitem')).toHaveText(['Select', 'Add to folder', 'Move to Trash'])
     await expect(menu.getByRole('menuitem', { name: 'Select', exact: true })).toBeFocused()

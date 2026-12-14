@@ -86,8 +86,7 @@ test('the same Undo toast clears docked controls across pages and stays reachabl
     await page.getByTestId('nav-home').click()
     await page.evaluate(id => window.yogurt.meetings.rename(id, 'Toast test removal'), ids[1])
     const removal = page.locator('.native-meeting-row').filter({ hasText: 'Toast test removal' })
-    await removal.hover()
-    await removal.getByTestId('past-note-more').click()
+    await removal.click({ button: 'right' })
     await page.getByTestId('past-note-trash').click()
     const toast = page.getByTestId('trash-toast')
     const expectPosition = (bar?: string) => expect.poll(() => toast.evaluate((el, selector) => {

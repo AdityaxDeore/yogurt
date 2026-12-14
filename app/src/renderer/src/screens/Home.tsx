@@ -203,7 +203,7 @@ export function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, show
             e.preventDefault(); e.stopPropagation(); select({ type: e.shiftKey ? 'range' : 'toggle', id: meeting.id, visible })
           }
         }}>
-        {(openFolders, more) => <PastCard more={more} c={meeting} onOpen={onOpen} openFolder={openFolder} openFolders={openFolders} me={me} selected={selected.includes(meeting.id)} dragIds={meetingTargets(selected, meeting.id)} showFolders={showFolders} />}
+        {openFolders => <PastCard c={meeting} onOpen={onOpen} openFolder={openFolder} openFolders={openFolders} me={me} selected={selected.includes(meeting.id)} dragIds={meetingTargets(selected, meeting.id)} showFolders={showFolders} />}
       </MeetingRow>)}</ul>
     </div>)}
     {more && <div data-testid="past-more" ref={sentinel} className="h-8" aria-hidden="true" />}
@@ -219,7 +219,7 @@ const Preview = memo(function Preview({ text }: { text: string }) {
 })
 
 /** when: a trailing label in place of time; fixed: not dragged onto folders */
-export function PastCard({ c, onOpen, openFolder, openFolders, more, when, fixed, me, selected, dragIds, showFolders = true, loading = false }: { more?: ReactNode; selected?: boolean; dragIds?: string[]; loading?: boolean; c: MeetingCard; onOpen: (id: string) => void; openFolder?: (id: string) => void; openFolders?: (suggestedId: string) => void; when?: string; fixed?: boolean; me: string; showFolders?: boolean }) {
+export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, selected, dragIds, showFolders = true, loading = false }: { selected?: boolean; dragIds?: string[]; loading?: boolean; c: MeetingCard; onOpen: (id: string) => void; openFolder?: (id: string) => void; openFolders?: (suggestedId: string) => void; when?: string; fixed?: boolean; me: string; showFolders?: boolean }) {
   const recording = c.state === 'recording'
   const status = loading ? undefined : meetingStatus(c)
   const preview = c.gist ?? c.preview
@@ -243,7 +243,7 @@ export function PastCard({ c, onOpen, openFolder, openFolders, more, when, fixed
     // The native drag keeps its snapshot after this frame; no duplicate row stays in the page.
     requestAnimationFrame(() => preview.remove())
   }}>
-    <button data-meeting-id={c.id} disabled={loading} onClick={() => onOpen(c.id)} aria-pressed={selected} className="native-meeting-link">
+    <button data-meeting-id={c.id} aria-keyshortcuts={fixed || loading ? undefined : 'Shift+F10'} disabled={loading} onClick={() => onOpen(c.id)} aria-pressed={selected} className="native-meeting-link">
       <span className="meeting-content">
         <span className={`meeting-identity ${recording ? 'recording' : ''}`}>
           {selected && <Check size={16} data-testid="meeting-selected" aria-hidden="true" />}
@@ -269,7 +269,6 @@ export function PastCard({ c, onOpen, openFolder, openFolders, more, when, fixed
       </span>}
       {!loading && !fixed && !status && preview && <Preview text={preview} />}
     </button>
-    {more}
     {showFolders && <div className="meeting-folders" data-testid={loading ? undefined : "past-note-folders"}>
       {fixed || loading ? filed : <FolderChip meetingId={c.id} row rowFolders={c.folders ?? []} onChoose={openFolders ?? (() => onOpen(c.id))}>{filed}</FolderChip>}
     </div>}

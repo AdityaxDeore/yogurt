@@ -2897,12 +2897,12 @@ it('toggles the meeting row folder disclosure and excludes its opener from outsi
   const target = {}, folder = { contains: (node: unknown) => node === target, focus: vi.fn() }
   vi.stubGlobal('document', { addEventListener: (_: string, fn: typeof away) => { away = fn }, removeEventListener() {} })
   vi.stubGlobal('window', { yogurt: {} })
-  const draw = renderer(() => MeetingRow({ id: 'm', recording: false, selected: false, targets: ['m'], memberships: { folders: [], byMeeting: new Map() } as any, busy: false, onSelect() {}, onClick() {}, onTrash() {}, children: (open, more) => { choose = open; return more } }))
+  const draw = renderer(() => MeetingRow({ id: 'm', recording: false, selected: false, targets: ['m'], memberships: { folders: [], byMeeting: new Map() } as any, busy: false, onSelect() {}, onClick() {}, onTrash() {}, children: open => { choose = open; return null } }))
   let tree = draw() as ReactElement<any>
   tree.props.ref.current = { querySelector: () => folder }
   choose('f'); tree = draw() as ReactElement<any>
   expect(tree.props['data-menu-open']).toBe(true)
-  vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.[0] === 'button')![0]()
+  vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.[0] === 'suggestion')![0]()
   away({ target }); expect((draw() as ReactElement<any>).props['data-menu-open']).toBe(true)
   choose('f'); expect((draw() as ReactElement<any>).props['data-menu-open']).toBe(false)
   expect(folder.focus).toHaveBeenCalledOnce()

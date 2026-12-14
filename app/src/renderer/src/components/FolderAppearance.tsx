@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactElement } from 'react'
 import { Folder, Star, Heart, Flag, Bookmark, BriefcaseBusiness, FolderPeople, Handshake, FolderChat, Video, CalendarDays, Clock, Target, Lightbulb, Rocket, Code, Palette, Megaphone, GraduationCap, BookOpen, FlaskConical, Coffee, House, Plane } from './Icons'
 import { FOLDER_ICONS, FOLDER_COLORS, type FolderAppearance, type FolderIconId, type FolderColor } from '../../../shared/folderAppearance'
 import { t } from '../../../shared/i18n'
@@ -19,27 +19,43 @@ export function FolderPill({ folder, loading = false, ...button }: { folder: Fol
   return button.onClick ? <button {...button} {...props} disabled={loading}>{content}</button> : <span {...props}>{content}</span>
 }
 
-/** The note has one picker button. Preview its memberships outside the clipped header. */
-export function FolderStack({ folders, picker }: { folders: (FolderAppearance & { id: string; name: string })[]; picker: ComponentProps<'button'> }) {
+/** Only the label fades. The picker button, focus and popover anchor stay put. */
+function FolderValue({ children, reduced }: { children: ReactElement; reduced: boolean }) {
+  const last = useRef(children)
+  const [leaving, setLeaving] = useState<ReactElement>()
+  useLayoutEffect(() => {
+    if (reduced) setLeaving(undefined)
+    else if (last.current.key !== children.key) setLeaving(last.current)
+    last.current = children
+  }, [children, reduced])
+  return <>
+    <span data-testid="note-folders-summary">{children}</span>
+    {leaving && <span key={leaving.key} className="note-folder-leaving" aria-hidden="true" inert onAnimationEnd={() => setLeaving(undefined)}>{leaving}</span>}
+  </>
+}
+
+/** Preview memberships outside the clipped header, with one trigger even when empty. */
+export function FolderStack({ folders, reduced, ...picker }: ComponentProps<'button'> & { folders: (FolderAppearance & { id: string; name: string })[]; reduced: boolean }) {
   const group = useRef<HTMLSpanElement>(null)
   const fan = useRef<HTMLSpanElement>(null)
   const [expanded, setExpanded] = useState(false)
   const [crowded, setCrowded] = useState(false)
-  const multiple = folders.length > 1
-  const reveal = multiple || crowded
-  const label = folders.map(f => f.name).reduce((a, b) => t('{a}, {b}', { a, b }))
+  const empty = folders.length === 0, multiple = folders.length > 1
+  const reveal = !empty && (multiple || crowded)
+  const label = empty ? t('Add to folder') : folders.map(f => f.name).reduce((a, b) => t('{a}, {b}', { a, b }))
+  const membership = folders.map(f => f.id).join(',')
   // Measure the actual localized name. The hidden single pill keeps its layout
   // when replaced by a count, so resizing can also restore it without flicker.
   useLayoutEffect(() => {
-    if (multiple) return
-    const name = group.current?.querySelector<HTMLElement>('.meeting-folder-name')
+    if (empty || multiple) return
+    const name = group.current?.querySelector<HTMLElement>('[data-testid=note-folders-summary] .meeting-folder-name')
     if (!name) return
     const measure = () => setCrowded(name.scrollWidth > name.clientWidth)
     const observer = new ResizeObserver(measure)
     observer.observe(name)
     measure()
     return () => observer.disconnect()
-  }, [multiple, label])
+  }, [empty, multiple, membership, label])
   const editing = picker['aria-expanded'] === true
   useLayoutEffect(() => {
     if (expanded && reveal && !editing) fan.current?.showPopover()
@@ -67,11 +83,14 @@ export function FolderStack({ folders, picker }: { folders: (FolderAppearance & 
     onPointerLeave={e => { if (!e.currentTarget.matches(':focus-within')) setExpanded(false) }}
     onFocus={() => { if (reveal && !editing) setExpanded(true) }}
     onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setExpanded(false) }}>
-    <button {...picker} data-pills data-testid="note-folders" aria-label={label}>
-      <span data-testid="note-folders-summary" data-crowded={crowded && !multiple || undefined}>
-        {!multiple && <FolderPill folder={folders[0]} />}
-        {reveal && count}
-      </span>
+    <button {...picker} className="note-chip" data-empty={empty || undefined} data-pills={!empty || undefined} aria-label={label} title={empty ? label : undefined}>
+      <FolderValue reduced={reduced}>
+        <span key={membership} className="note-folder-value" data-crowded={crowded && !multiple && !empty || undefined}>
+          {empty ? <><Folder size={14} aria-hidden="true" className="folder-glyph" /><span className="truncate">{label}</span></>
+            : !multiple && <FolderPill folder={folders[0]} />}
+          {reveal && count}
+        </span>
+      </FolderValue>
       {reveal && <span ref={fan} popover="manual" className="folder-fan" aria-hidden="true">
         {folders.map(f => <FolderPill key={f.id} folder={f} />)}
       </span>}
