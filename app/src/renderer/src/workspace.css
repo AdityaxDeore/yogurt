@@ -327,7 +327,10 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 :is(.native-home,.native-folder)>.native-library>* { inline-size:min(100%,var(--reading-width));margin-inline:0 auto; }
 .native-library>h1 { font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.55px;margin-bottom:9px; }
 .native-meeting-day { margin-top:20px; }
-.native-meeting-day>h2,.meeting-day-exit { display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:19px;font-weight:600;color:var(--ink);margin-bottom:3px;padding-bottom:7px;border-bottom:1px solid var(--line); }
+.native-meeting-day>h2,.meeting-day-exit { display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:19px;font-weight:600;color:var(--ink);margin-bottom:3px;padding-bottom:7px;border-bottom:1px solid color-mix(in srgb,var(--line) 45%,transparent); }
+@media (prefers-color-scheme:dark) {
+  .native-meeting-day>h2,.meeting-day-exit { border-bottom-color:color-mix(in srgb,var(--line) 60%,transparent); }
+}
 .native-meeting-day>h2 span,.meeting-day-exit span { font-size:12px;font-weight:400;color:var(--muted); }
 .native-home :is(h1, [data-row-heading])[tabindex="-1"]:focus { outline:none; }
 .native-meeting-row { position:relative;display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;column-gap:12px;margin-inline:calc(-1 * var(--column-box-inset));padding-inline-end:var(--column-box-inset);border-radius:7px;overflow:hidden; }

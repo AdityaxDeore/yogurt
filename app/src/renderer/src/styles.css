@@ -760,22 +760,22 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-properties :is(.note-chip,.note-folder-name)>:is(.note-date-chip-icon,.note-people-icon,.folder-glyph) { position:absolute;inset-inline-start:6px;top:50%;transform:translateY(-50%); }
 .note-properties .note-chip:not([data-empty]) :is(.note-date-chip-name,[data-testid=note-attendees-summary]>span,[data-testid=note-folders-summary]) { font-weight:500;color:var(--note-name); }
 .note-properties .note-chip:hover { background:var(--control-hover); }
-/* The control ends at the tabs' divider. Only its noninteractive contents crossfade. */
-.note-folder-control { display:flex;justify-content:flex-end;margin-inline-end:6px; }
-.note-folder-control .folder-stack { flex:1; }
-.note-properties .folder-stack>.note-chip { display:grid;grid-template-columns:minmax(0,1fr);place-items:center end;width:100%;padding:0; }
-.note-properties .folder-stack [data-testid=note-folders-summary],.note-folder-leaving { grid-area:1/1;display:flex;min-width:0;max-width:100%; }
+/* The picker and label end at the divider. Let the button's padding
+   extend into the same gutter as the other note controls. */
+.note-folder-control { position:relative;display:flex;justify-content:flex-end;margin-inline-end:6px; }
+.note-folder-control .folder-stack { margin-inline-end:-6px;max-width:calc(100% + 6px); }
+.note-properties .folder-stack>.note-chip { position:static;padding-inline:6px; }
+.note-folder-control .folder-fan { margin-inline-end:6px; }
 .note-folder-value { display:flex;align-items:center;gap:6px;min-width:0; }
 .note-folder-value:has(.folder-glyph) { font-weight:400;color:var(--note-label); }
-.note-folder-leaving { pointer-events:none;opacity:0; }
+/* Size the outgoing label against the slot, even when the new label is shorter. */
+.note-folder-leaving { position:absolute;inset-inline-end:0;inset-block:0;display:flex;align-items:center;max-width:calc(100% - 6px);pointer-events:none;opacity:0; }
 @media (prefers-reduced-motion:no-preference) {
   .folder-stack:has(.note-folder-leaving) [data-testid=note-folders-summary]>.note-folder-value { animation:motion-fade var(--dur-base) ease-in-out both; }
   .note-folder-leaving { animation:motion-fade var(--dur-base) ease-in-out reverse both; }
 }
-/* Keep the full single name when it fits. Preserve its measured width under the count. */
-.note-properties [data-crowded] { position:relative; }
-.note-properties [data-crowded]>:first-child { visibility:hidden; }
-.note-properties [data-crowded] .folder-count { position:absolute;inset-inline-end:0; }
+/* Measure a long name against the slot without widening the count's hit area. */
+.note-properties [data-crowded]>:first-child { position:absolute;inset-inline-end:0;max-width:min(140px,100% - 6px);visibility:hidden; }
 .note-properties .note-folder-name>.meeting-folder-dot { position:absolute;inset-inline-start:9px;top:50%;transform:translateY(-50%); }
 .note-properties [data-testid=note-folders-summary] { display:flex;align-items:center;gap:6px;min-width:0; }
 .note-properties .note-chip[data-pills]:hover { background:transparent; }
