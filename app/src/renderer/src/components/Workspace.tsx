@@ -9,7 +9,7 @@ import { useSidebarPeek } from '../useSidebarPeek'
 import * as Sidebar from '@animate-ui/react/primitives/sidebar'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { SIDEBAR_WIDTH, useSidebarWidth } from '../sidebarWidth'
-import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, Search, SidebarToggle, Link, Trash2, Settings } from './Icons'
+import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, Search, SidebarToggle } from './Icons'
 import type { MeetingView, Folder } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { command, keys, onMac } from '../keys'
@@ -123,11 +123,6 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
             <FoldersNav folders={folders} route={route} go={navigate} />
           </div>
           <div className="workspace-sidebar-footer">
-            <nav className="links-nav" aria-label={t('Main navigation')}>
-              <button className="workspace-nav no-drag" data-testid="nav-shared-links" aria-current={route === '/shared-links' ? 'page' : undefined} onClick={() => navigate('/shared-links')}><Link size={16} aria-hidden="true" /><span>{t('Shared links')}</span></button>
-              <button className="workspace-nav no-drag" data-testid="sidebar-trash" aria-current={route === '/trash' ? 'page' : undefined} onClick={() => navigate('/trash')}><Trash2 size={16} aria-hidden="true" /><span>{t('Trash')}</span></button>
-              <button className="workspace-nav no-drag" data-testid="sidebar-settings" aria-haspopup="dialog" onClick={() => navigate('/settings')}><Settings size={16} aria-hidden="true" /><span>{t('Settings')}</span></button>
-            </nav>
             <Announcements covered={setupOpen || recording?.kind === 'recording'} />
             <FinishSetup onOpenChange={setSetupOpen} />
             <CornerMenu visible={sidebarVisible} section={section} recording={recording?.kind === 'recording'} go={navigate} shortcuts={shortcuts} />

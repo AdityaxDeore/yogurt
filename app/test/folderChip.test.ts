@@ -33,19 +33,23 @@ it('keeps empty People and Folder values as named, keyboard-accessible picker bu
   }
 })
 
-it('renders the folder name and real glyph, then dismiss and confirm inside the suggestion chip', () => {
-  const html = chip()
+it.each(['note', 'row'])('names the suggested folder and keeps its picker, dismiss and confirm actions accessible on the %s', surface => {
+  const html = chip(surface === 'row')
   expect(html).toContain(`>${suggested.name}</span>`)
-  expect(html).toContain('data-folder-icon="rocket"')
-  expect(html).toContain('data-folder-color="violet"')
+  expect(html).toContain('role="group" aria-label="Suggested"')
+  expect(html).toContain('class="meeting-folder-dot" data-folder-color="violet" aria-hidden="true"')
+  expect(html).not.toContain('data-folder-icon=')
   expect(html).not.toContain('planning?')
-  expect([...html.matchAll(/<button[^>]*data-testid="([^"]+)"/g)].map(match => match[1]))
-    .toEqual(['note-folders', 'folder-suggestion-cancel', 'folder-suggestion-confirm'])
-  expect(html).toContain('aria-haspopup="menu"')
-  expect(html).toContain('class="note-folder-actions"')
-  expect(html).toContain('class="note-chip note-folder-proposal ')
-  expect(html).not.toContain('meeting-folder-pill')
-  expect(html.match(/width="14" height="14"/g)).toHaveLength(3)
+  const buttons = html.match(/<button\b[^>]*>/g) ?? []
+  expect(buttons).toHaveLength(3)
+  expect(buttons[0]).toContain('data-testid="note-folders"')
+  expect(buttons[0]).toContain('aria-haspopup="menu"')
+  expect(buttons[0]).toContain(`aria-label="${suggested.name}"`)
+  expect(buttons[1]).toContain('data-testid="folder-suggestion-cancel"')
+  expect(buttons[1]).toContain('aria-label="Dismiss suggestion"')
+  expect(buttons[2]).toContain('data-testid="folder-suggestion-confirm"')
+  expect(buttons[2]).toContain('aria-label="Add to folder"')
+  for (const button of buttons) expect(button).not.toMatch(/disabled|tabindex="-1"/)
 })
 
 it('shows the filed chip when another folder was chosen', () => {
@@ -55,7 +59,7 @@ it('shows the filed chip when another folder was chosen', () => {
   expect(html).toContain('>Alpha</span>')
 })
 
-it.each([1, 3, 6])('lists up to three folder pills in one picker button with accessible overflow (%i folders)', count => {
+it.each([1, 2, 3, 6])('keeps every folder name in a single note picker and counts stacked folders (%i folders)', count => {
   state.mine = [
     { ...alpha, icon: 'star' as const, color: 'amber' as const },
     suggested,
@@ -63,15 +67,22 @@ it.each([1, 3, 6])('lists up to three folder pills in one picker button with acc
     { ...alpha, id: 'fourth', name: 'Fourth' }, { ...alpha, id: 'fifth', name: 'Fifth' }, { ...alpha, id: 'sixth', name: 'Sixth' },
   ].slice(0, count)
   const html = chip()
-  const names = state.mine.slice(0, 3).map(folder => folder.name).join(', ')
-  expect(html.replace(/<[^>]*>/g, '')).toBe(state.mine.slice(0, 3).map(folder => folder.name).join('') + (count > 3 ? ' +3' : ''))
-  expect(html.match(/class="meeting-folder-name"/g)).toHaveLength(Math.min(3, count))
-  expect([...html.matchAll(/class="meeting-folder-pill" data-folder-color="([^"]+)"/g)].map(match => match[1])).toEqual(['amber', 'violet', 'teal'].slice(0, count))
-  expect([...html.matchAll(/data-folder-icon="([^"]+)"/g)].map(match => match[1])).toEqual(['star', 'rocket', 'flag'].slice(0, count))
-  expect(html).not.toContain('class="meeting-folder-dot"')
-  expect(html.match(/<button\b/g)).toHaveLength(1)
-  expect(html).toContain('aria-haspopup="menu"')
-  expect(html).toContain(`aria-label="${names}${count > 3 ? ' and 3 more' : ''}"`)
+  const names = state.mine.map(folder => folder.name)
+  const buttons = html.match(/<button\b[^>]*>/g) ?? []
+  expect(buttons).toHaveLength(1)
+  expect(buttons[0]).toContain('aria-haspopup="menu"')
+  expect(buttons[0]).toContain('aria-expanded="false"')
+  expect(buttons[0]).toContain(`aria-label="${names.join(', ')}"`)
+  expect(buttons[0]).not.toMatch(/disabled|tabindex="-1"/)
+  expect(html).not.toContain('data-folder-icon=')
+  expect([...html.matchAll(/class="meeting-folder-name">([^<]+)</g)].map(match => match[1])).toEqual(names)
+  expect([...html.matchAll(/class="meeting-folder-pill" data-folder-color="([^"]+)"/g)].map(match => match[1])).toEqual(state.mine.map(folder => folder.color))
+  if (count === 1) {
+    expect(html).not.toContain('popover=')
+  } else {
+    expect(html).toContain(`<bdi>${count}</bdi>`)
+    expect(html).toMatch(/popover="manual"[^>]*aria-hidden="true"/)
+  }
 })
 
 it('shares folder labels without nesting buttons, and retains Home navigation and loading behavior', () => {
@@ -84,29 +95,12 @@ it('shares folder labels without nesting buttons, and retains Home navigation an
   expect(FolderPill({ folder, onClick, loading: true }).props.disabled).toBe(true)
   expect(renderToStaticMarkup(home)).toContain('class="meeting-folder-dot"')
   expect(renderToStaticMarkup(home)).not.toContain('data-folder-icon=')
-  const note = FolderPill({ folder, showIcon: true })
+  const note = FolderPill({ folder })
   expect(note.type).toBe('span')
   expect(note.props.title).toBe(folder.name)
   expect(renderToStaticMarkup(note)).toContain(`>${folder.name}</span>`)
-  expect(renderToStaticMarkup(note)).toContain(`data-folder-icon="${folder.icon}"`)
-  expect(renderToStaticMarkup(note)).not.toContain('class="meeting-folder-dot"')
-})
-
-it('renders the row suggestion as a folder pill with three keyboard controls and smaller action icons', () => {
-  const html = chip(true)
-  expect(html).toContain('class="meeting-folder-pill meeting-folder-proposal"')
-  expect(html).not.toContain('note-chip')
-  expect(html).not.toContain('note-folder-proposal')
-  expect(html).toContain('role="group" aria-label="Suggested"')
-  expect(html).toContain('class="meeting-folder-dot" data-folder-color="violet"')
-  expect(html).not.toContain('data-folder-icon=')
-  expect([...html.matchAll(/<button[^>]*data-testid="([^"]+)"/g)].map(match => match[1]))
-    .toEqual(['note-folders', 'folder-suggestion-cancel', 'folder-suggestion-confirm'])
-  expect(html).toContain('aria-haspopup="menu"')
-  expect(html).toContain('aria-label="Dismiss suggestion"')
-  expect(html).toContain('aria-label="Add to folder"')
-  expect(html).not.toMatch(/disabled|tabindex="-1"/)
-  expect(html.match(/width="12" height="12"/g)).toHaveLength(2)
+  expect(renderToStaticMarkup(note)).toContain('class="meeting-folder-dot" aria-hidden="true"')
+  expect(renderToStaticMarkup(note)).not.toContain('data-folder-icon=')
 })
 
 it('hides row suggestions for any existing membership', () => {
@@ -162,8 +156,13 @@ it('keeps the meeting link then More before any folder controls in DOM tab order
     const buttons = [...html.matchAll(/<button\b[^>]*>/g)].map(match => match[0])
     expect(buttons[0]).toContain('class="native-meeting-link"')
     expect(buttons[1]).toContain('data-testid="past-note-more"')
-    expect(buttons.slice(2)).toHaveLength(folders.length)
-    for (const button of buttons.slice(2)) expect(button).toContain('data-testid="past-note-folder"')
+    const controls = buttons.slice(2)
+    if (folders.length > 1) expect(controls.shift()).toContain('data-testid="folder-stack"')
+    expect(controls).toHaveLength(folders.length)
+    controls.forEach((button, index) => {
+      expect(button).toContain('data-testid="past-note-folder"')
+      expect(button).toContain(`title="${folders[index].name}"`)
+    })
     for (const button of buttons) expect(button).not.toMatch(/disabled|tabindex/)
   }
 })

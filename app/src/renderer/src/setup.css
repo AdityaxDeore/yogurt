@@ -587,27 +587,22 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 .settings-choices label:has(:checked) .settings-choice-preview { outline:2px solid var(--primary);outline-offset:1px; }
 .settings-choices label:has(:focus-visible) .settings-choice-preview { outline:2px solid var(--focus);outline-offset:1px; }
 .settings-choices:disabled label { cursor:default;opacity:.5; }
-/* Both themes use the same miniature window; System clips the two matching layers at its center. */
 .settings-profile { padding:16px var(--settings-row-inset) 14px; }
 .settings-personal { display:grid;grid-template-columns:minmax(0,1fr) minmax(216px,1fr);gap:18px; }
-.settings-screen :is(.settings-personal .settings-row,.settings-appearance) { display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:0;min-height:0; }
-.settings-screen :is(.settings-personal,.settings-appearance) .settings-row-copy { display:flex;align-items:center;flex:none;min-height:24px; }
+.settings-screen .settings-personal .settings-row { display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:0;min-height:0; }
+.settings-screen .settings-personal .settings-row-copy { display:flex;align-items:center;flex:none;min-height:24px; }
 .settings-personal .settings-row::before,.settings-appearance::before { display:none; }
 .settings-screen .settings-personal :is(.settings-name-field,.settings-select,.settings-select-wrap) { width:100%;min-width:0;max-width:none;margin:0; }
 .settings-screen .settings-personal :is(.settings-name-field,.settings-select) { height:36px;border-radius:8px;background-color:var(--bg);border:1px solid var(--line); }
 .settings-screen .settings-personal .settings-select:hover { background-color:var(--control); }
-.settings-screen .settings-row.settings-appearance { margin-top:16px;gap:10px;border-top:1px solid var(--line);padding-top:12px; }
-.settings-choices[data-preview=appearance] { width:100%;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px; }
-.settings-choices[data-preview=appearance] label { gap:10px;font-size:13px;text-align:center;overflow-wrap:anywhere; }
-.settings-choices[data-preview=appearance] .settings-choice-preview { font-weight:400;width:100%;height:auto;aspect-ratio:2/1;border-radius:8px;overflow:hidden;border-color:var(--line); }
-.settings-choices[data-preview=appearance] label:has(:checked) { color:var(--ink);font-weight:600; }
-.settings-choices[data-preview=appearance] label:has(:checked) .settings-choice-preview { outline-color:var(--accent);outline-offset:2px; }
-.settings-choices label:has(:focus-visible) .settings-choice-preview { box-shadow:0 0 0 5px var(--accent-soft); }
-.settings-appearance-window { position:absolute;inset:0;width:100%;height:100%;--preview-desktop:#E7E7E7;--preview-window:#FAFAFA;--preview-sidebar:#ECECEC;--preview-line:#D7D7D7;--preview-mark:#ADADAD;--preview-ink:#292929; }
-.settings-appearance-window[data-tone=dark] { --preview-desktop:#3A3A3D;--preview-window:#1B1B1D;--preview-sidebar:#242425;--preview-line:#454548;--preview-mark:#85828B;--preview-ink:#E7E6EB; }
+.settings-screen .settings-row.settings-appearance { margin-top:16px;gap:12px;border-top:1px solid var(--line);padding:14px 0 0;flex-wrap:nowrap; }
+.settings-choices[data-preview=appearance] { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;flex:none;min-width:0;width:min(274px,74%); }
+.settings-choices[data-preview=appearance] label { text-align:center;overflow-wrap:anywhere; }
+/* Both themes use the same miniature window; System clips the two matching layers at its center. */
+.settings-choices[data-preview=appearance] .settings-choice-preview { box-sizing:content-box;width:80px;max-width:calc(100% - 2px);height:auto;aspect-ratio:5/3;overflow:hidden; }
+.settings-appearance-window { position:absolute;inset:0;width:100%;height:100%;--preview-desktop:#ECECEC;--preview-window:#FFFFFF;--preview-sidebar:#F6F6F6;--preview-line:#E0E0E0;--preview-mark:#9C9C9C; }
+.settings-appearance-window[data-tone=dark] { --preview-desktop:#1B1B1D;--preview-window:#29292B;--preview-sidebar:#242425;--preview-line:#434347;--preview-mark:#85828B; }
 @container (max-width:540px) {
-  .settings-choices[data-preview=appearance] { gap:12px; }
-  .settings-choices[data-preview=appearance] label { font-size:12px; }
   .settings-personal { gap:12px; }
 }
 @container (max-width:370px) { .settings-personal { grid-template-columns:1fr; } }

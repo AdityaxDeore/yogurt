@@ -3,7 +3,7 @@ import { meetingStatus } from '../../../shared/meetingStatus'
 import { LoadingContent } from '../components/LoadingContent'
 import { StartRecording } from '../components/StartRecording'
 import { Mic, Search, Check, Circle, FileText } from '../components/Icons'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import type { MeetingCard } from '../../../shared/types'
 import { useScrollMemory } from '../useScrollMemory'
 import { loadUpTo } from '../paging'
@@ -16,7 +16,7 @@ import { moveMeetingsToTrash, toasts } from '../components/TrashToast'
 import { onMeetingPause, readMeetingRows, useMeetingRowMotion } from '../meetingRowMotion'
 import { MeetingRow } from '../components/MeetingRow'
 import { FolderChip } from '../components/FolderPicker'
-import { FolderPill } from '../components/FolderAppearance'
+import { FolderPill, FolderStack } from '../components/FolderAppearance'
 import { MEETING_DRAG } from '../folders'
 import { command, keys, onMac } from '../keys'
 import { emptySelection, meetingSelection, meetingTargets, selectsMeeting } from '../meetingSelection'
@@ -211,12 +211,21 @@ export function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, show
   </section>
 }
 
+// Treat ordinary words as whole units at the ellipsis. Leave unbroken text
+// (such as a URL or a Japanese sentence) to the browser's native truncation.
+const Preview = memo(function Preview({ text }: { text: string }) {
+  return <span className="meeting-excerpt" data-testid="past-note-preview"><bdi>{text.split(/(\s+)/).map((part, index) =>
+    index % 2 === 1 || part.length > 24 ? part : <span key={index}>{part}</span>)}</bdi></span>
+})
+
 /** when: a trailing label in place of time; fixed: not dragged onto folders */
 export function PastCard({ c, onOpen, openFolder, openFolders, more, when, fixed, me, selected, dragIds, showFolders = true, loading = false }: { more?: ReactNode; selected?: boolean; dragIds?: string[]; loading?: boolean; c: MeetingCard; onOpen: (id: string) => void; openFolder?: (id: string) => void; openFolders?: (suggestedId: string) => void; when?: string; fixed?: boolean; me: string; showFolders?: boolean }) {
   const recording = c.state === 'recording'
   const status = loading ? undefined : meetingStatus(c)
-  const filed = c.folders?.map(folder => <FolderPill folder={folder} loading={loading} data-testid={loading ? undefined : "past-note-folder"} data-opens={!!openFolder && !loading} key={folder.id}
-    onClick={e => { e.stopPropagation(); if (openFolder) openFolder(folder.id); else onOpen(c.id) }} />)
+  const filed = !loading && c.folders && c.folders.length > 1
+    ? <FolderStack folders={c.folders} navigate={id => openFolder ? openFolder(id) : onOpen(c.id)} />
+    : c.folders?.map(folder => <FolderPill folder={folder} loading={loading} data-testid={loading ? undefined : "past-note-folder"} data-opens={!!openFolder && !loading} key={folder.id}
+      onClick={e => { e.stopPropagation(); if (openFolder) openFolder(folder.id); else onOpen(c.id) }} />)
   // dragged onto a folder in the sidebar, it goes into that folder
   return <div data-testid={loading ? undefined : "past-note"} className="native-meeting-card" draggable={!fixed && !loading} onDragStart={fixed ? undefined : (e) => {
     if ((e.target as HTMLElement).closest('.meeting-folders')) { e.preventDefault(); return }
@@ -256,7 +265,7 @@ export function PastCard({ c, onOpen, openFolder, openFolders, more, when, fixed
           <span className={status.active ? 'chat-step' : undefined}>{status.label}</span>
         </span>}
       </span>}
-      {!loading && !fixed && !status && c.preview && <span className="meeting-excerpt" data-testid="past-note-preview"><bdi>{c.preview}</bdi></span>}
+      {!loading && !fixed && !status && c.preview && <Preview text={c.preview} />}
     </button>
     {more}
     {showFolders && <div className="meeting-folders" data-testid={loading ? undefined : "past-note-folders"}>

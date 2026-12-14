@@ -746,7 +746,7 @@ it.each(['', 'settings'])('keeps Settings sections out of workspace search for %
   expect(find(tree, 'command-settings')).toBeDefined()
 })
 
-it.each([false, true].flatMap(inSettings => ['Beta', 'Shared links'].map(label => ({ inSettings, label }))))('keeps $label out of search (inside Settings: $inSettings)', async ({ inSettings, label }) => {
+it.each([false, true].flatMap(inSettings => ['Beta', 'Shared links'].map(label => ({ inSettings, label }))))('never offers $label as a Settings section in the palette (inside Settings: $inSettings)', async ({ inSettings, label }) => {
   vi.useFakeTimers()
   vi.stubGlobal('document', { activeElement: null })
   vi.stubGlobal('window', { yogurt: { capabilities: {}, search: { query: async () => [] } } })
@@ -756,6 +756,21 @@ it.each([false, true].flatMap(inSettings => ['Beta', 'Shared links'].map(label =
   vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 7)![0]()
   await vi.runAllTimersAsync()
   expect(() => find(draw(), label === 'Beta' ? 'command-settings-beta' : 'command-settings-shared-links')).toThrow()
+})
+
+it.each([
+  ['Shared links', 'shared-links'], ['Trash', 'trash'], ['Settings', 'settings'],
+])('opens the corner destination %s from the command palette with Enter', async (label, id) => {
+  vi.stubGlobal('document', { activeElement: null })
+  vi.stubGlobal('HTMLButtonElement', class {})
+  vi.stubGlobal('window', { yogurt: { capabilities: {}, search: { query: async () => [] } } })
+  const onNavigate = vi.fn()
+  const draw = renderer(() => Search({ onSearchAll() {}, onOpen() {}, onNavigate, onSettingsChange() {}, onShortcuts() {}, onClose() {}, sidebarCollapsed: true }))
+  find(draw(), 'search-input').props.onChange({ target: { value: label } })
+  const tree = draw()
+  expect(find(tree, 'command-' + id).props['aria-selected']).toBe(true)
+  find(tree, 'search').props.onKeyDown({ key: 'Enter', nativeEvent: {}, preventDefault() {} })
+  await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledExactlyOnceWith('/' + id))
 })
 
 it.each([
@@ -2544,7 +2559,7 @@ it('focuses the committed calendar card after link and unlink, independent of th
 })
 
 
-it('keeps Shared links in the workspace sidebar and out of Settings navigation and search', async () => {
+it('routes Shared links through the corner menu and keeps it out of Settings navigation and search', async () => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')
   const { SettingsSidebar } = await import('../src/renderer/src/components/SettingsSidebar')
   const { sectionFor, settingsGroups } = await import('../src/renderer/src/settingsSections')
@@ -2562,7 +2577,9 @@ it('keeps Shared links in the workspace sidebar and out of Settings navigation a
   expect(find(sidebar(), 'settings-nav-empty').props.children).toBe('No settings match')
   expect(() => find(renderer(() => Settings({ focus: 'general', indexing: true }))(), 'SharedLinks')).toThrow('Missing')
   const workspace = renderer(() => Workspace({ route: '', go, search() {}, shortcuts() {}, dismissDialogs() {}, collapsed: false, sidebarMotion: false, toggleSidebar() {}, children: null }))
-  find(workspace(), 'nav-shared-links').props.onClick()
+  const tree = workspace()
+  for (const id of ['nav-shared-links', 'sidebar-trash', 'sidebar-settings']) expect(() => find(tree, id)).toThrow('Missing')
+  find(tree, 'CornerMenu').props.go('/shared-links')
   expect(go).toHaveBeenCalledExactlyOnceWith('/shared-links')
 })
 

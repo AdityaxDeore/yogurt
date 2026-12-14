@@ -192,6 +192,11 @@ test('the command palette opens pages and folders and changes appearance and set
     await page.getByTestId('search-input').fill('trash')
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('trash-page')).toBeVisible()
+    await expect(page.getByTestId('search')).toHaveCount(0)
+    await command('Shared links', 'shared-links')
+    await expect(page.getByTestId('shared-links-page')).toBeVisible()
+    await page.keyboard.press('ControlOrMeta+3')
+    await expect(page.getByTestId('trash-page')).toBeVisible()
   } finally { await app.close() }
 })
 

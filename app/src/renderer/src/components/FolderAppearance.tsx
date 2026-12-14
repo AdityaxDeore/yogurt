@@ -1,4 +1,4 @@
-import type { ComponentProps, KeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent } from 'react'
 import { Folder, Star, Heart, Flag, Bookmark, BriefcaseBusiness, FolderPeople, Handshake, FolderChat, Video, CalendarDays, Clock, Target, Lightbulb, Rocket, Code, Palette, Megaphone, GraduationCap, BookOpen, FlaskConical, Coffee, House, Plane } from './Icons'
 import { FOLDER_ICONS, FOLDER_COLORS, type FolderAppearance, type FolderIconId, type FolderColor } from '../../../shared/folderAppearance'
 import { t } from '../../../shared/i18n'
@@ -13,10 +13,88 @@ export function FolderGlyph({ appearance, size = 16 }: { appearance: FolderAppea
 }
 
 /** The same filed-folder label in the meeting list and the note's picker button. */
-export function FolderPill({ folder, loading = false, showIcon = false, ...button }: { folder: FolderAppearance & { name: string }; loading?: boolean; showIcon?: boolean } & ComponentProps<'button'>) {
+export function FolderPill({ folder, loading = false, ...button }: { folder: FolderAppearance & { name: string }; loading?: boolean } & ComponentProps<'button'>) {
   const props = { className: 'meeting-folder-pill', 'data-folder-color': folder.color, title: folder.name }
-  const content = <>{showIcon ? <FolderGlyph appearance={folder} size={12} /> : <span className="meeting-folder-dot" aria-hidden="true" />}<span className="meeting-folder-name">{loading ? <span className="loading-bar" style={{ width: 46 }} /> : folder.name}</span></>
+  const content = <><span className="meeting-folder-dot" aria-hidden="true" /><span className="meeting-folder-name">{loading ? <span className="loading-bar" style={{ width: 46 }} /> : folder.name}</span></>
   return button.onClick ? <button {...button} {...props} disabled={loading}>{content}</button> : <span {...props}>{content}</span>
+}
+
+type StackProps = { folders: (FolderAppearance & { id: string; name: string })[] } & (
+  | { picker: ComponentProps<'button'>; navigate?: never }
+  | { picker?: never; navigate: (id: string) => void }
+)
+
+/** Keep the label anchored while revealing every membership outside the clipped row.
+ * The note still has one picker button. In the list each revealed pill is a link. */
+export function FolderStack({ folders, picker, navigate }: StackProps) {
+  const group = useRef<HTMLSpanElement>(null)
+  const fan = useRef<HTMLSpanElement>(null)
+  const id = useId()
+  const [expanded, setExpanded] = useState(false)
+  const [crowded, setCrowded] = useState(false)
+  const multiple = folders.length > 1
+  const reveal = multiple || crowded
+  const label = folders.map(f => f.name).reduce((a, b) => t('{a}, {b}', { a, b }))
+  // Measure the actual localized name. The hidden single pill keeps its layout
+  // when replaced by a count, so resizing can also restore it without flicker.
+  useLayoutEffect(() => {
+    if (multiple) return
+    const name = group.current?.querySelector<HTMLElement>('.meeting-folder-name')
+    if (!name) return
+    const measure = () => setCrowded(name.scrollWidth > name.clientWidth)
+    const observer = new ResizeObserver(measure)
+    observer.observe(name)
+    measure()
+    return () => observer.disconnect()
+  }, [multiple, label])
+  const editing = picker?.['aria-expanded'] === true
+  useLayoutEffect(() => {
+    if (expanded && reveal && !editing) fan.current?.showPopover()
+    else {
+      fan.current?.hidePopover()
+      setExpanded(false)
+    }
+  }, [expanded, reveal, editing])
+  useEffect(() => {
+    if (!expanded) return
+    const dismiss = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault(); event.stopPropagation()
+      if (fan.current?.contains(document.activeElement)) group.current?.querySelector('button')?.focus({ preventScroll: true })
+      setExpanded(false)
+    }
+    document.addEventListener('keydown', dismiss, true)
+    return () => document.removeEventListener('keydown', dismiss, true)
+  }, [expanded])
+  const panel = reveal && <span ref={fan} id={id} popover="manual" className="folder-fan" aria-hidden={picker ? true : undefined}>
+    {folders.map(f => <FolderPill key={f.id} folder={f} data-testid={navigate ? 'past-note-folder' : undefined} data-opens={!!navigate}
+      onClick={navigate ? e => { e.stopPropagation(); navigate(f.id) } : undefined} />)}
+  </span>
+  const count = <span className="meeting-folder-pill folder-count" aria-hidden="true">
+    <span className="folder-dots">{folders.slice(0, 3).map(f => <span key={f.id} className="meeting-folder-dot" data-folder-color={f.color} />)}</span>
+    <bdi>{folders.length}</bdi>
+  </span>
+  return <span className="folder-stack" ref={group}
+    onPointerEnter={() => { if (reveal && !editing) setExpanded(true) }}
+    onPointerLeave={e => { if (!e.currentTarget.matches(':focus-within')) setExpanded(false) }}
+    onFocus={() => { if (reveal && !editing) setExpanded(true) }}
+    onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setExpanded(false) }}>
+    {picker ? <button {...picker} data-pills data-testid="note-folders" aria-label={label}>
+      <span data-testid="note-folders-summary" data-crowded={crowded && !multiple || undefined}>
+        {!multiple && <FolderPill folder={folders[0]} />}
+        {reveal && count}
+      </span>
+      {panel}
+    </button> : <>
+      <button data-testid="folder-stack" aria-label={label} aria-expanded={expanded} aria-controls={id}
+        onClick={e => {
+          e.stopPropagation()
+          setExpanded(true)
+          requestAnimationFrame(() => fan.current?.querySelector('button')?.focus({ preventScroll: true }))
+        }}>{count}</button>
+      {panel}
+    </>}
+  </span>
 }
 
 function arrowChoice(e: KeyboardEvent<HTMLDivElement>, columns: number) {

@@ -43,8 +43,8 @@ it('does not offer suggestions for filed meetings, trash, loading rows or lists 
 
 it('keeps private note text out of loading placeholders and trash rows', () => {
   const c = { ...meeting, preview: 'Unpublished draft' }
-  expect(render({ c, loading: true })).not.toContain(c.preview)
-  expect(render({ c, fixed: true })).not.toContain(c.preview)
+  expect(render({ c, loading: true }).replace(/<[^>]+>/g, '')).not.toContain(c.preview)
+  expect(render({ c, fixed: true }).replace(/<[^>]+>/g, '')).not.toContain(c.preview)
 })
 
 it('keeps people before every status in the accessible reading order, replacing the time', () => {
@@ -71,21 +71,45 @@ it.each([false, true])('keeps the start time and a preview without a duration (s
   const c = { ...meeting, durationMs: 42 * 60_000, preview: 'Review the proposal.' }
   const html = render({ c, selected })
   expect(html).toContain(`<time>${timeOf(c.startedAt)}</time>`)
-  expect(html).toContain(c.preview)
+  expect(html.replace(/<[^>]+>/g, '')).toContain(c.preview)
   expect(html).not.toContain('42 min')
   expect(html).not.toContain('past-note-duration')
-  expect(render({ c, fixed: true })).not.toContain(c.preview)
-  expect(render({ c: { ...c, state: 'recording' } })).not.toContain(c.preview)
+  expect(render({ c, fixed: true }).replace(/<[^>]+>/g, '')).not.toContain(c.preview)
+  expect(render({ c: { ...c, state: 'recording' } }).replace(/<[^>]+>/g, '')).not.toContain(c.preview)
 })
 
-it('keeps each filed folder independently named and available without its icon', () => {
-  const folders = ['Studio', 'Launch', 'Research'].map((name, i) => ({
+it('keeps the full preview text in reading order for short, long and mixed-script notes', () => {
+  for (const preview of ['Send the final draft by Friday.', '共有の設定を確認しました。 Review the access list.', 'Review the details. '.repeat(10)]) {
+    const html = render({ c: { ...meeting, preview } })
+    expect(html.match(/<bdi>(.*?)<\/bdi>/)?.[1].replace(/<[^>]+>/g, '')).toBe(preview)
+  }
+})
+
+it.each([1, 2, 5])('offers every folder by name and groups multiple links behind one reveal button (%i folders)', count => {
+  const names = ['Studio', 'Launch', 'Research', 'Customer interviews and follow-ups', '1:1'].slice(0, count)
+  const folders = names.map((name, i) => ({
     name, id: String(i), icon: 'star' as const, color: 'violet' as const,
   }))
   const html = render({ c: { ...meeting, folders }, openFolder() {} })
-  expect(html.match(/data-testid="past-note-folder"/g)).toHaveLength(folders.length)
-  for (const folder of folders) expect(html).toContain(`>${folder.name}</span></button>`)
+  const trigger = html.match(/<button\b[^>]*data-testid="folder-stack"[^>]*>/)?.[0]
+  if (count === 1) {
+    expect(trigger).toBeUndefined()
+  } else {
+    expect(trigger).toContain(`aria-label="${names.join(', ')}"`)
+    expect(trigger).toContain('aria-expanded="false"')
+    const panel = trigger?.match(/aria-controls="([^"]+)"/)?.[1]
+    expect(panel).toBeTruthy()
+    expect(html).toContain(`id="${panel}" popover="manual"`)
+    expect(html).toContain(`<bdi>${count}</bdi>`)
+  }
+  const links = html.match(/<button\b[^>]*data-testid="past-note-folder"[^>]*>.*?<\/button>/g) ?? []
+  expect(links.map(link => link.replace(/<[^>]*>/g, ''))).toEqual(names)
+  for (const link of links) {
+    expect(link).toContain('data-opens="true"')
+    expect(link).toContain('class="meeting-folder-dot" aria-hidden="true"')
+  }
   expect(html).not.toContain('data-folder-icon')
+  expect(render({ c: { ...meeting, folders }, loading: true })).not.toContain('data-testid="folder-stack"')
 })
 
 it('keeps statuses out of loading placeholders', () => {

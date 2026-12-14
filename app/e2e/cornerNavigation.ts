@@ -7,12 +7,17 @@ export async function revealSidebar(page: Page) {
   await expect(panel).toBeInViewport()
 }
 
-/** Settings from the corner menu, then a page in its sidebar, then one of that page's detail pages. */
-export async function openFromCorner(page: Page, item: 'settings-open', section?: SettingsSection, detail?: SettingsDetail) {
+/** Open a corner menu destination, optionally continuing to a section or detail in Settings. */
+export async function openFromCorner(page: Page, item: 'settings-open' | 'corner-trash' | 'corner-shared-links', section?: SettingsSection, detail?: SettingsDetail) {
   await revealSidebar(page)
   await page.getByTestId('corner-menu-button').click()
-  await page.getByTestId(item).click()
-  await expect(page.getByTestId('corner-menu')).toHaveCount(0)
+  const menu = page.getByTestId('corner-menu')
+  await menu.getByTestId(item).click()
+  await expect(menu).toHaveCount(0)
+  if (item !== 'settings-open') {
+    await expect(page.getByTestId(item === 'corner-trash' ? 'trash-page' : 'shared-links-page')).toBeVisible()
+    return
+  }
   await expect(page.getByTestId('settings')).toBeVisible()
   if (section) await page.getByTestId('settings-nav-' + section).click()
   if (section && detail) await openDetail(page, section, detail)
@@ -24,11 +29,8 @@ export async function openDetail(page: Page, section: SettingsSection, detail: S
   await expect(page.getByTestId(`settings-page-${section}-${detail}`)).toBeVisible()
 }
 
-/** Trash has one row, in the sidebar. */
 export async function openTrash(page: Page) {
-  await revealSidebar(page)
-  await page.getByTestId('sidebar-trash').click()
-  await expect(page.getByTestId('trash-page')).toBeVisible()
+  await openFromCorner(page, 'corner-trash')
 }
 
 /** Command+, belongs to the Mac app menu, which keys sent to the page never reach; elsewhere the page handles Control+, itself. */

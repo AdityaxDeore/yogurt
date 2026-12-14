@@ -2,7 +2,7 @@ import { PopupLayer } from './PopupLayer'
 import { usePopoverPresence } from '../motion'
 import { Component, createRef, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ScrollFade } from './ScrollFade'
-import { Plus, ChevronDown, ChevronLeft, ChevronRight, Clock, ExternalLink, Unlink } from './Icons'
+import { Plus, ChevronDown, ChevronLeft, ChevronRight, CalendarDays, Clock, ExternalLink, Unlink } from './Icons'
 import type { CalEvent, CalendarStatus, Meeting } from '../../../shared/types'
 import { language, t } from '../../../shared/i18n'
 import { timeOf } from '../dates'
@@ -28,17 +28,18 @@ export function NoteDate({ m }: { m: Meeting }) {
   const dateOptions: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }
   const when = eventTitle ? `${date.toLocaleDateString(language(), { ...dateOptions, weekday: 'short' })}, ${eventTimeRange(start, end)}`
     : t('Created {date}', { date: date.toLocaleString(language(), { ...dateOptions, hour: 'numeric', minute: '2-digit' }) })
-  const label = eventTitle ? `${eventTitle}, ${when}` : `${t('Link a calendar event')} · ${when}`
+  const canLink = window.yogurt.capabilities.calendar
+  const label = eventTitle ? `${eventTitle}, ${when}` : canLink ? `${t('Link a calendar event')} · ${when}` : when
   const repeat = !!eventTitle && eventTitle === m.title
   useNoteGlyphAlignment(chip, `${eventTitle}|${when}|${color}|${repeat}`)
   const close = useCallback(() => { setOpen(false); chip.current?.focus({ preventScroll: true }) }, [])
   return <div className="relative note-date-anchor">
-    <button ref={chip} title={eventTitle ?? label} data-testid="note-date" aria-label={label} aria-haspopup="dialog" aria-expanded={!!open} onClick={e => setOpen(o => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')}
+    <button ref={chip} title={eventTitle ?? label} data-testid="note-date" data-empty={!eventTitle || undefined} aria-label={label} aria-haspopup="dialog" aria-expanded={!!open} onClick={e => setOpen(o => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')}
       className="note-chip note-date-chip flex items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-muted">
-      <span className="note-date-chip-icon" aria-hidden="true">{eventTitle ? color && <span className="note-date-chip-dot" style={{ backgroundColor: color }} /> : <Clock size={14} aria-hidden="true" />}</span>
+      <span className="note-date-chip-icon" aria-hidden="true">{eventTitle ? color && <span className="note-date-chip-dot" style={{ backgroundColor: color }} /> : canLink ? <CalendarDays size={14} aria-hidden="true" /> : <Clock size={14} aria-hidden="true" />}</span>
       <span className="note-date-chip-label">
-        <span className="note-date-chip-name" dir="auto" hidden={repeat}>{eventTitle ?? t('Link a calendar event')}</span>
-        <span className="note-date-chip-time">{repeat ? '' : eventTitle ? ', ' : ' · '}{when}</span>
+        {eventTitle && <span className="note-date-chip-name" dir="auto" hidden={repeat}>{eventTitle}</span>}
+        <span className="note-date-chip-time">{eventTitle && !repeat ? ', ' : ''}{when}</span>
       </span>
     </button>
     {presence.value && <DateCard key={m.id} m={m} details={details} event={event} eventTitle={eventTitle} color={color} refreshLinked={refresh} chip={chip} motionProps={presence.props} onClose={close} />}
