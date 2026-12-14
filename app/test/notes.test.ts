@@ -5,13 +5,16 @@ import { join } from 'node:path'
 import { openStore, type Meeting, type Store } from '../src/main/store'
 import { hookNotes, NOTES_MAX } from '../src/main/notes'
 import { createQueue } from '../src/main/notes/queue'
+import { gistPrompt } from '../src/main/notes/gist'
 import { FOLLOW_UP_HEAD, type Llm } from '../src/main/notes/enhance'
 import type { NoteView } from '../src/shared/types'
 import { attendeeMembership, matchingEmailAttendee } from '../src/shared/people'
 
 const dirs: string[] = []
 const stores: Store[] = []
-afterEach(() => {
+const hooks: ReturnType<typeof hookNotes>[] = []
+afterEach(async () => {
+  await Promise.all(hooks.splice(0).map(notes => notes.stopGists()))
   stores.splice(0).forEach((s) => s.close())
   dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true }))
 })
@@ -43,10 +46,12 @@ function setup(o: { source?: string; summaryLanguage?: () => string; me?: string
   }
   const queue = createQueue({ recording: o.recording ?? (() => false), smallMac: o.smallMac ?? false })
   const notes = hookNotes({
-    store, queue, model: { llm: async (signal) => { if (signal) signals.push(signal); await o.load; return llm }, needsLoad: () => true }, showLoading: o.showLoading,
+    // Short lines have their own fake-engine coverage; this stand-in answers summaries and titles.
+    store, queue, model: { llm: async (signal) => { if (signal) signals.push(signal); await o.load; return { ...llm, chat: (prompt, token, options) => prompt.startsWith(gistPrompt) ? Promise.resolve('NONE') : llm.chat(prompt, token, options) } }, needsLoad: () => true }, showLoading: o.showLoading,
     transcribed: () => transcript, named: o.named, namesWaitMs: o.namesWaitMs, voiced: o.voiced, language: () => 'spanish', summaryLanguage: o.summaryLanguage,
     onStop: (fn) => stops.push(fn), send: (v) => sent.push(v), changed: (id) => changed.push(id), peopleRewriteMs: 30, me: () => o.me ?? '',
   })
+  hooks.push(notes)
   return { store, m, notes, sent, prompts, changed, queue, llm, signals, stop: () => stops.forEach((f) => f(m)), stopWith: (now: Meeting) => stops.forEach((f) => f(now)), transcribed }
 }
 

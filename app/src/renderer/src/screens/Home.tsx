@@ -222,6 +222,7 @@ const Preview = memo(function Preview({ text }: { text: string }) {
 export function PastCard({ c, onOpen, openFolder, openFolders, more, when, fixed, me, selected, dragIds, showFolders = true, loading = false }: { more?: ReactNode; selected?: boolean; dragIds?: string[]; loading?: boolean; c: MeetingCard; onOpen: (id: string) => void; openFolder?: (id: string) => void; openFolders?: (suggestedId: string) => void; when?: string; fixed?: boolean; me: string; showFolders?: boolean }) {
   const recording = c.state === 'recording'
   const status = loading ? undefined : meetingStatus(c)
+  const preview = c.gist ?? c.preview
   const filed = !loading && c.folders && c.folders.length > 1
     ? <FolderStack folders={c.folders} navigate={id => openFolder ? openFolder(id) : onOpen(c.id)} />
     : c.folders?.map(folder => <FolderPill folder={folder} loading={loading} data-testid={loading ? undefined : "past-note-folder"} data-opens={!!openFolder && !loading} key={folder.id}
@@ -265,7 +266,7 @@ export function PastCard({ c, onOpen, openFolder, openFolders, more, when, fixed
           <span className={status.active ? 'chat-step' : undefined}>{status.label}</span>
         </span>}
       </span>}
-      {!loading && !fixed && !status && c.preview && <Preview text={c.preview} />}
+      {!loading && !fixed && !status && preview && <Preview text={preview} />}
     </button>
     {more}
     {showFolders && <div className="meeting-folders" data-testid={loading ? undefined : "past-note-folders"}>

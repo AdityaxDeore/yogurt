@@ -117,7 +117,7 @@ const FOLDER_COLS = `sp.*, (SELECT count(*) FROM folder_meetings x WHERE x.folde
 /** a folder name: one line, trimmed, at most 200 characters; blank is no name */
 const folderName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, 200)
 
-export type MeetingCard = Meeting & { /** the first words of the notes, plain text; empty with none yet */ preview: string; folders?: Array<Pick<Folder, 'id' | 'name' | 'icon' | 'color'>> }
+export type MeetingCard = Meeting & { /** the first words of the notes, plain text; empty with none yet */ preview: string; /** a local-model short line, only for the Meetings list */ gist?: string; folders?: Array<Pick<Folder, 'id' | 'name' | 'icon' | 'color'>> }
 export type SnippetPart = { text: string; hit: boolean }
 export type SearchHit = { meetingId: string; snippet: string; parts: SnippetPart[]; confident?: boolean; snippetField?: SearchResult['snippetField'] }
 
@@ -144,6 +144,7 @@ function plainLine(line: string): string {
   return decodeEntities(nodeText(mdToDoc(body, { inlineCode: true })))
 }
 const HEADING_LINE = /^\s*#{1,6}\s+/
+const BOLD_HEADING_LINE = /^\s*(?:\*\*(?:(?!\*\*).)+\*\*|__(?:(?!__).)+__)\s*$/
 /** a heading ends with a dot between it and what follows, so "Budget" and "The Q3 budget…" don't run together */
 const plain = (md: string) => md.split('\n').map(l => {
   const text = plainLine(l)
@@ -153,7 +154,7 @@ const plain = (md: string) => md.split('\n').map(l => {
 /** the first lines of the notes, headings left out (they say little on their own) */
 function previewOf(enhanced: string | null, mine: string): string {
   const md = enhanced?.trim() ? enhanced : mine
-  const body = md.split('\n').filter((l) => !HEADING_LINE.test(l)).join('\n')
+  const body = md.split('\n').filter((l) => !HEADING_LINE.test(l) && !BOLD_HEADING_LINE.test(l)).join('\n')
   const text = plain(body.trim() ? body : md)
   return text.length > 240 ? text.slice(0, 240).replace(/\s+\S*$/, '') + '…' : text
 }
@@ -304,6 +305,7 @@ export class Store {
     const cols = (this.db.prepare('PRAGMA table_info(notes)').all() as Row[]).map((r) => String(r.name))
     if (!cols.includes('edited')) this.db.exec('ALTER TABLE notes ADD COLUMN edited INTEGER NOT NULL DEFAULT 0')
     const meetingCols = (this.db.prepare('PRAGMA table_info(meetings)').all() as Row[]).map((r) => String(r.name))
+    if (!meetingCols.includes('gist')) this.db.exec('ALTER TABLE meetings ADD COLUMN gist TEXT')
     if (!meetingCols.includes('created_at')) this.db.exec('ALTER TABLE meetings ADD COLUMN created_at INTEGER; UPDATE meetings SET created_at = started_at')
     if (!meetingCols.includes('dismissed_attendees')) this.db.exec('ALTER TABLE meetings ADD COLUMN dismissed_attendees TEXT')
     for (const [name, type] of [['suggested_folder_id', 'TEXT'], ['suggestion_state', 'TEXT'], ['suggestion_confidence', 'REAL'], ['suggestion_attempt', 'TEXT']]) {
@@ -780,6 +782,21 @@ export class Store {
       AND NOT EXISTS (SELECT 1 FROM notes n WHERE n.meeting_id = m.id AND n.enhanced IS NOT NULL) ORDER BY started_at`).all() as Row[]).map(r => this.readMeeting(r))
   }
 
+  gist(meetingId: string): string | null {
+    const r = this.db.prepare('SELECT gist FROM meetings WHERE id = ?').get(meetingId)
+    return r?.gist == null ? null : String(r.gist)
+  }
+  setGist(meetingId: string, gist: string | null) {
+    this.db.prepare('UPDATE meetings SET gist = ? WHERE id = ?').run(gist, meetingId)
+  }
+  /** Newest notes without a short line; recording and trashed meetings are never candidates. */
+  meetingsWithoutGist(limit: number): string[] {
+    return this.db.prepare(`SELECT m.id FROM meetings m JOIN notes n ON n.meeting_id = m.id
+      WHERE m.gist IS NULL AND m.trashed_at IS NULL AND m.state != 'recording'
+      AND trim(coalesce(n.enhanced, '') || n.mine, char(9) || char(10) || char(13) || ' ') != ''
+      ORDER BY m.started_at DESC, m.id DESC LIMIT ?`).all(limit).map(r => String(r.id))
+  }
+
   /** Past meetings for the home screen, newest first, a page at a time: before is the last card of the page before */
   meetingCards({ before, limit, folder, ids }: { ids?: string[]; before?: { at: number; id: string }; limit: number; /** only the meetings in this folder */ folder?: string }): MeetingCard[] {
     const cols = `m.*, substr(n.mine, 1, 600) AS n_mine, substr(n.enhanced, 1, 600) AS n_enhanced,
@@ -795,6 +812,7 @@ export class Store {
         .all(...sp, before.at, before.at, before.id, limit)
     return (rows as Row[]).map((r) => ({
       ...this.readMeeting(r),
+      ...(r.gist == null ? {} : { gist: String(r.gist) }),
       folders: (JSON.parse(String(r.card_folders)) as Row[]).map(f => ({ id: String(f.id), name: String(f.name), ...folderAppearance(f.icon, f.color) })),
       preview: previewOf(r.n_enhanced == null ? null : String(r.n_enhanced), r.n_mine == null ? '' : String(r.n_mine)),
     }))

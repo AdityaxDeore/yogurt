@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { Meeting } from '../src/shared/types'
 import { seedAgendaAtNoon, selectUpcomingAgendaDay } from './agendaDate'
+import { openStore } from '../src/main/store'
 
 const main = join(import.meta.dirname, '../out/main/index.js')
 
@@ -19,6 +20,28 @@ const fake = <T>(app: ElectronApplication, fn: string, arg?: unknown): Promise<T
   app.evaluate((_e, [fn, arg]) => (globalThis as unknown as Record<string, Record<string, (a?: unknown) => unknown>>).__fake__[fn as string](arg), [fn, arg] as const) as Promise<T>
 const routeOf = (page: Page) => page.evaluate(() => window.yogurt.nav.current())
 const meetingOf = (page: Page, id: string) => page.evaluate((id) => window.yogurt.meetings.get(id), id) as Promise<Meeting>
+
+test('a new short line replaces the Meetings preview without a reload and keeps the full summary in the note', async () => {
+  const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-gist-'))
+  const store = openStore(join(userData, 'yogurt.db'))
+  let id: string
+  try {
+    id = store.createMeeting({ title: 'Release planning', startedAt: Date.now() - 60000, endedAt: Date.now(), state: 'done', attendees: [], app: null, eventId: null }).id
+    store.setNotes(id, { mine: 'The site goes live Tuesday; the release draft is due Friday.', enhanced: '## Earlier plan\nThe release date still needs agreement.' })
+    store.setGist(id, 'Release date still waiting for agreement')
+  } finally { store.close() }
+  const { app, page } = await launch({ YOGURT_FAKE_LLM_MS: '0' }, userData)
+  try {
+    const row = page.getByTestId('past-note').filter({ hasText: 'Release planning' })
+    const preview = row.getByTestId('past-note-preview')
+    await expect(preview).toHaveText('Release date still waiting for agreement')
+    await page.evaluate(id => window.yogurt.notes.writeAgain(id), id)
+    await expect(preview).toHaveText('Tuesday launch agreed, release notes draft due Friday')
+    await row.locator('.native-meeting-link').click()
+    await expect(page.getByTestId('note-enhanced-editor')).toContainText('The site goes live on Tuesday')
+    await expect(page.getByTestId('note-enhanced-editor')).not.toContainText('Tuesday launch agreed, release notes draft due Friday')
+  } finally { await app.close() }
+})
 
 // Seed prepared notes for calendar events outside the next-meeting card.
 async function prepareCalendarNote(page: Page, title: string) {
