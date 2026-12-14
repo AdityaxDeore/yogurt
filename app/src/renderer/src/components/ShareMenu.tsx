@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { Menu } from '@base-ui/react/menu'
 import { retryToast, toasts } from './TrashToast'
@@ -21,7 +22,7 @@ let linkDialogFor: string | undefined
 export function openWithLinkDialog(id: string) { linkDialogFor = id; window.yogurt.nav.go(`/note/${id}`) }
 
 /** Link, copy and export share one entry. Saving before use protects the latest edits. */
-export function ShareMenu({ id, shown, status, summaryLabel, hasEnhanced, hasNotes, hasTranscript, trashed, beforeUse }: { id: string; shown: 'mine' | 'enhanced'; status: NoteStatus; summaryLabel?: string; hasEnhanced: boolean; hasNotes: boolean; hasTranscript: boolean; trashed: boolean; beforeUse: () => Promise<boolean> }) {
+export function ShareMenu({ copySlot, id, shown, status, summaryLabel, hasEnhanced, hasNotes, hasTranscript, trashed, beforeUse }: { copySlot?: HTMLElement | null; id: string; shown: 'mine' | 'enhanced'; status: NoteStatus; summaryLabel?: string; hasEnhanced: boolean; hasNotes: boolean; hasTranscript: boolean; trashed: boolean; beforeUse: () => Promise<boolean> }) {
   const [sharing, setSharing] = useState(() => linkDialogFor === id)
   const [open, setOpen] = useState(false)
   const [said, setSaid] = useState<Feedback>()
@@ -130,9 +131,14 @@ export function ShareMenu({ id, shown, status, summaryLabel, hasEnhanced, hasNot
     return () => window.removeEventListener('keydown', key)
   }, [copy])
 
+  const copyLabel = shown === 'enhanced' ? t('Copy summary') : t('Copy my notes')
   const copied = said?.kind === 'copied'
   return (
     <DirectionProvider direction={dirOf(language())}><div data-testid="share-group" className="share-group relative flex items-center gap-0.5">
+      {copySlot && (shown === 'enhanced' ? hasEnhanced && !summaryWriting : hasNotes) && createPortal(
+        <button type="button" className="ghost-btn note-copy" aria-label={copyLabel} title={copyLabel} onClick={() => void copy('notes')}>
+          <Copy size={14} /><span>{copyLabel}</span>
+        </button>, copySlot)}
       {/* Feedback does not resize the titlebar controls or compete with the centered wordmark. */}
       <PopupLayer anchor={button}>
       <span data-testid="share-said" data-tone={said?.kind} role="status" aria-live="polite" aria-atomic="true"

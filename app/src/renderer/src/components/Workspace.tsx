@@ -153,7 +153,7 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
       </div>
       </header>
       <div id="workspace-agenda-actions" className="workspace-toolbar-actions" />
-      <WorkspaceAgenda offered open={id => go(`/note/${id}`)} agendaJump={agendaJump} makeRoomForAgenda={makeRoomForAgenda} revision={calendarRevision}>
+      <WorkspaceAgenda offered reading={note} open={id => go(`/note/${id}`)} agendaJump={agendaJump} makeRoomForAgenda={makeRoomForAgenda} revision={calendarRevision}>
         <WorkspaceFolders value={folders}>{children}</WorkspaceFolders>
       </WorkspaceAgenda>
       {!note && route !== '' && route !== '/meetings' && section !== '/chat' && !route.startsWith('/folder/') && <StartRecording />}

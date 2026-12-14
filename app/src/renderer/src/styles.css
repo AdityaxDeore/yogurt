@@ -428,7 +428,16 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .note-prose .selectedCell ::selection { background: transparent; }
 .note-prose p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--muted); font-size: 14px; font-weight: 400; float: inline-start; height: 0; pointer-events: none; }
 /* enhanced: Yogurt's words a shade lighter, the person's own (and headings, names) in full ink */
-.note-prose.enhanced { color: var(--written); }
+.note-prose.enhanced { color:color-mix(in srgb,var(--written) 62%,var(--ink));line-height:1.62; }
+.note-prose.enhanced :is(h1,h2,h3) { letter-spacing:-.02em;line-height:1.3; }
+.note-prose.enhanced h2 { font-size:17px; }
+.note-prose.enhanced h1 { font-size:21px; }
+.note-prose.enhanced li::marker { color:var(--muted); }
+/* A blank line in saved Markdown is a real, editable paragraph. Count it in section spacing. */
+.note-prose.enhanced>p:has(>br:only-child) { line-height:12px;margin-block:0; }
+.note-prose.enhanced>p:has(>br:only-child)+:is(h1,h2,h3) { margin-block-start:12px; }
+.note-prose.enhanced>p:has(>br:only-child)+:is(ul,ol,p) { margin-block-start:0; }
+.note-prose.enhanced>p:has(>br:only-child)+:is(ul,ol)>li:first-child { margin-block-start:0; }
 .note-prose.enhanced h1, .note-prose.enhanced h2, .note-prose.enhanced h3 { color: var(--heading); }
 .note-prose.enhanced strong, .note-prose .mine { color: var(--ink); }
 /* the chat's answers have no gutter for the # */
@@ -714,25 +723,39 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .document-main { background: var(--bg); }
 .document-body { padding-top: 86px; }
 .document-meta { padding-bottom:18px; }
-.note-layout { min-height:0;--note-property-gap:13px;--note-tab-gap:15px; }
+.note-layout { min-height:0;--note-property-gap:8px;--note-tab-gap:11px; }
 .note-page-width { width:100%;max-width:860px;margin-inline:auto;padding-inline:clamp(20px,calc(10cqw - 42px),48px); }
-.note-header { flex:none;padding-top:16px; }
+.note-header { flex:none;padding-top:20px; }
 .note-header,.note-properties,.note-primary-tabs { --note-heading:var(--heading);--note-name:var(--ink);--note-secondary:var(--muted);--note-label:#6a6a6a; }
 @media (prefers-color-scheme:dark) {
   .note-header,.note-properties,.note-primary-tabs { --note-heading:var(--ink);--note-name:var(--ink);--note-secondary:var(--muted);--note-label:var(--muted); }
 }
-.note-properties { margin-top:var(--note-property-gap);font-size:13px;line-height:20px; }
-.note-properties>div { display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;min-height:40px;padding-block:3px; }
-.note-properties dt { font-weight:500;color:var(--note-label); }
+/* Values stay editable on the byline. Keep each term available as its accessible label. */
+.note-properties { display:flex;align-items:center;gap:6px 12px;margin:var(--note-property-gap) -6px 0;font-size:13px;line-height:20px; }
+.note-properties>div { min-width:0; }
+.note-properties>div:first-child { flex:none;max-width:48%; }
+.note-properties>div:last-child { margin-inline-start:auto;flex:none;max-width:30%; }
+.note-properties>div:has(.note-folder-proposal) { min-width:min(32%,145px); }
+.note-properties dt { position:absolute;width:1px;height:1px;white-space:nowrap;overflow:hidden;clip-path:inset(50%); }
+/* An alternate calendar title shares its own line with the time. */
+.note-properties:has(.note-date-chip-name:not([hidden])) { flex-wrap:wrap;row-gap:0; }
+.note-properties:has(.note-date-chip-name:not([hidden]))>div:first-child { flex-basis:100%;max-width:100%; }
+.note-properties:has(.note-date-chip-name:not([hidden]))>div:nth-child(2) { flex:1; }
+@container (width < 560px) {
+  .note-properties { flex-wrap:wrap;gap:0 8px; }
+  .note-properties>div:first-child { flex-basis:100%;max-width:100%; }
+  .note-properties>div:nth-child(2) { flex:1; }
+  .note-properties>div:last-child { max-width:40cqw; }
+}
 .note-properties .note-date-chip-time { font-weight:400;color:var(--note-secondary); }
 .note-properties dd { margin:0;min-width:0; }
 /* Hang glyphs in the gutter without taking them outside the button's hover area. */
-.note-properties .note-chip { position:relative;display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;min-height:30px;height:30px;margin-inline-start:-26px;padding:5px 6px;padding-inline-start:26px;border:0;border-radius:6px;background:transparent;box-shadow:none;color:var(--note-secondary);font-size:13px;font-weight:400;line-height:20px; }
+.note-properties .note-chip { position:relative;display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;min-height:30px;height:30px;margin-inline-start:0;padding:5px 6px;padding-inline-start:26px;border:0;border-radius:6px;background:transparent;box-shadow:none;color:var(--note-secondary);font-size:13px;font-weight:400;line-height:20px; }
 .note-properties :is(.note-chip,.note-folder-name)>:is(.note-date-chip-icon,.note-people-icon,.folder-glyph) { position:absolute;inset-inline-start:6px;top:50%;transform:translateY(-50%); }
 .note-properties .note-chip:not([data-empty]) :is(.note-date-chip-name,[data-testid=note-attendees-summary]>span,[data-testid=note-folders-summary]) { font-weight:500;color:var(--note-name); }
 .note-properties .note-chip:hover { background:var(--control-hover); }
 /* Keep the first pill's text on the value edge: border + padding + icon + gap. */
-.note-properties .note-chip[data-pills] { margin-inline-start:-25px;padding:0; }
+.note-properties .note-chip[data-pills] { padding:0 6px; }
 .note-properties [data-testid=note-folders-summary] { display:flex;align-items:center;gap:6px;min-width:0; }
 .note-properties .note-chip[data-pills]:hover { background:transparent; }
 .note-properties .note-chip[data-pills]:hover .meeting-folder-pill { border-color:var(--control-border);background:var(--control);color:var(--ink); }
@@ -772,9 +795,24 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-elapsed { font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap; }
 .note-tabs-header { position:relative;z-index:2;flex:none;padding-top:var(--note-tab-gap);container:note-tabs / inline-size; }
 .note-primary-tabs { position:relative;display:flex;gap:24px;border-bottom:1px solid var(--line); }
-.note-primary-tabs [role=tab] { display:flex;align-items:center;gap:4px;height:40px;padding:0 0 2px;border-bottom:2px solid transparent;color:var(--note-secondary);font-size:13px;font-weight:400; }
-.note-primary-tabs [role=tab][aria-selected=true] { color:var(--note-name); }
-.note-tab-label { text-box:trim-both cap alphabetic; }
+.note-primary-tabs [role=tab] { display:flex;align-items:center;gap:4px;height:40px;padding:0 0 2px;border-bottom:2px solid transparent;color:var(--note-secondary);font-size:13px;font-weight:500;min-width:0; }
+.note-primary-tabs [role=tab][aria-selected=true] { color:var(--note-name);font-weight:600; }
+.note-tab-label { line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.note-copy-slot { display:flex;align-items:center;margin-inline-start:auto;min-width:0; }
+.note-copy-slot:empty { display:none; }
+.note-copy { padding-inline:8px;min-width:0; }
+.note-copy>svg { flex:none; }
+.note-copy>span { overflow:hidden;text-overflow:ellipsis; }
+@container note-tabs (width < 500px) {
+  .note-copy>span { display:none; }
+  .note-copy-slot { flex:none; }
+  .note-primary-tabs { gap:15px; }
+}
+@media (max-height:600px) {
+  .note-header { padding-top:8px; }
+  .note-layout { --note-property-gap:5px;--note-tab-gap:5px; }
+  .note-header .note-title-type { font-size:23px; }
+}
 .note-primary-tabs [role=tab]:hover { color:var(--note-name); }
 .note-primary-tabs[data-summary-arriving=true] #note-summary-tab { animation:summary-tab-arrive var(--dur-micro) var(--ease-out) both; }
 @keyframes summary-tab-arrive { from { opacity:0; } }
@@ -783,7 +821,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-page-scroll { flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow-y:auto;scrollbar-gutter:stable both-edges;scroll-padding-block-start:20px; }
 .note-details { flex:none; }
 .note-panels { display:flex;flex:1 0 auto;min-width:0;min-height:0;contain:layout; }
-.note-primary-tabs::after { content:'';position:absolute;inset:calc(100% + 1px) -1.25rem auto;block-size:20px;background:linear-gradient(var(--bg),transparent);pointer-events:none; }
+.note-primary-tabs::after { content:'';position:absolute;inset:calc(100% + 1px) 0 auto;block-size:20px;background:linear-gradient(var(--bg),transparent);pointer-events:none; }
 @media (forced-colors:active) { .note-primary-tabs::after { display:none; } }
 /* Reading panels must never superimpose outgoing and incoming text. */
 .ask-page::view-transition-group(root) { animation:none; }
@@ -992,7 +1030,8 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
 .note-transcript-pane[hidden] { display:none!important; }
 .page-loading { pointer-events:none; }
 .loading-prose { display:grid;gap:12px;padding-block:6px; }
-.note-title-type { font-size:24px;line-height:1.25;font-weight:600;letter-spacing:-.03em;color:var(--note-heading); }
+.note-title-type { font-size:clamp(23px,3.45cqw,28px);line-height:1.22;font-weight:600;letter-spacing:-.033em;color:var(--note-heading); }
+.note-header .note-title-btn { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden; }
 .loading-note-chip { height:var(--button-height);max-width:30%;border-radius:6px;background:var(--control); }
 .loading-transcript-turns { display:grid;gap:12px; }
 .loading-folder-icon { width:16px;height:16px;flex:none;border-radius:4px;background:var(--control); }
@@ -1019,10 +1058,10 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
 .note-date-anchor { min-width:0;max-width:100%; }
 .note-date-chip { max-width:100%;white-space:nowrap; }
 .note-date-chip-icon { display:grid;place-items:center;width:14px;flex:none; }
-.note-date-chip-label { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-.note-date-chip-time { color:var(--muted); }
+.note-date-chip-label { display:flex;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.note-date-chip-time { flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:pre;color:var(--muted); }
 .note-date-chip-dot { width:7px;height:7px;border-radius:2px;flex:none; }
-.note-date-chip-name { font-weight:inherit; }
+.note-date-chip-name { overflow:hidden;text-overflow:ellipsis;font-weight:inherit; }
 .note-date-card { --note-date-ms:var(--dur-base);--note-date-ease:var(--ease-out); }
 .note-date-swap { position:relative;overflow:hidden; }
 .note-date-retiring { position:absolute;inset:0 0 auto;pointer-events:none; }

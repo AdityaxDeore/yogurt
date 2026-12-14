@@ -162,6 +162,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const [deleting, setDeleting] = useState(false)
   const [namingFolder, setNamingFolder] = useState(false)
   /** the bounded reading area holds the chat beside the current view */
+  const [copySlot, setCopySlot] = useState<HTMLDivElement | null>(null)
   const [transcriptToolbar, setTranscriptToolbar] = useState<HTMLDivElement | null>(null)
   const readingArea = useRef<HTMLDivElement>(null)
   const [chatAnchor, setChatAnchor] = useState<HTMLDivElement | null>(null)
@@ -278,7 +279,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     resize.observe(tabs)
     for (const button of [transcriptButton.current, notesButton.current, summaryButton.current]) if (button) resize.observe(button)
     return () => resize.disconnect()
-  }, [primary, view, m?.state, notes?.status])
+  }, [primary, view, hasEnhanced, m?.state, notes?.status])
 
   const summarizing = finishing || summaryPending
   const resumeHandled = useRef(false)
@@ -363,7 +364,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const primaryKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
     e.preventDefault()
-    const buttons = [transcriptButton.current, notesButton.current, ...(hasEnhanced ? [summaryButton.current] : [])]
+    const buttons = [...(hasEnhanced ? [summaryButton.current] : []), notesButton.current, transcriptButton.current]
     const direction = getComputedStyle(e.currentTarget).direction === 'rtl' ? -1 : 1
     const step = e.key === 'ArrowRight' ? direction : -direction
     const index = buttons.indexOf(e.currentTarget)
@@ -440,7 +441,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
           state={displayedProcessing === 'summarizing' ? undefined : displayedProcessing} summarizing={displayedProcessing === 'summarizing'}
           arriving={statusArrived.current && !reducedMotion} leaving={!processing}
           onStop={() => void (transcribing ? window.yogurt.transcript.stop(id) : window.yogurt.notes.stop(id)).catch(() => toasts.add({ type: 'error', title: t("Yogurt couldn't make that change. Try again.") }))} />}
-        <ShareMenu id={id} shown={shown} status={notes.status} summaryLabel={summaryLabel} hasEnhanced={hasSummary} hasNotes={!!notes.mine.trim()} hasTranscript={hasTranscript} trashed={trashed} beforeUse={saveAll} />
+        <ShareMenu copySlot={primary === 'notes' ? copySlot : null} id={id} shown={shown} status={notes.status} summaryLabel={summaryLabel} hasEnhanced={hasSummary} hasNotes={!!notes.mine.trim()} hasTranscript={hasTranscript} trashed={trashed} beforeUse={saveAll} />
           <NoteMenu key={id} recordingActions={recording && !stoppedHere && !session?.recording ? { paused: !!m.paused, busy: pausing, pause: () => { void togglePause() }, stop: stopRecording } : undefined} onResume={resumable && !headerResume && !m.stopSavePending ? () => void resumeRecording() : undefined} resumeDisabled={resumeBusy}
             transcription={{reason:transcriptReason,run:()=>void runTranscript(true)}} generation={generation} hasSummary={hasSummary} edited={notes.edited || editedHere} rewriteOpen={rewriteOpen} setRewriteOpen={setRewriteOpen}
             onWriteAgain={(note) => { if (!generation || generation.reason) return; pickPrimary('notes'); pick('enhanced'); void writeAgain(note) }} recording={recording} savePending={m.stopSavePending} trashed={trashed} onRename={() => setRenaming(true)} onDelete={() => { void saveAll().then((saved) => { if (!saved) return; if (trashed) setDeleting(true); else void moveToTrash(id, `/note/${id}`) }) }}
@@ -474,25 +475,26 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
         <div className="note-tabs-header note-page-width">
           <div ref={primaryTabs} className="note-primary-tabs" data-summary-arriving={finishRequested && hasEnhanced && !reducedMotion}>
             <div role="tablist" aria-label={t('Meeting view')} className="contents">
-            <button ref={transcriptButton} id="note-transcript-tab" data-testid="note-transcript-toggle" role="tab" aria-selected={primary === 'transcript'} aria-controls="note-transcript-panel"
-              aria-describedby={transcriptWorking ? 'note-transcript-phase' : undefined}
-              tabIndex={primary === 'transcript' ? 0 : -1} onKeyDown={primaryKey} onClick={(e) => pickTab('transcript', undefined, e.detail > 0)}>
-              <span className="note-tab-label">{t('Transcript')}</span>
-            </button>
-            <button ref={notesButton} id="note-notes-tab" data-testid="note-notes-tab" role="tab" aria-selected={primary === 'notes' && shown === 'mine'} aria-controls="note-notes-panel"
-              data-version={shown} tabIndex={primary === 'notes' && shown === 'mine' ? 0 : -1} onKeyDown={primaryKey}
-              onClick={(e) => pickTab('notes', 'mine', e.detail > 0)}>
-              <span className="note-tab-label">{t('My notes')}</span>
-            </button>
             {hasEnhanced && <button ref={summaryButton} id="note-summary-tab" data-testid="note-summary-tab" role="tab" aria-selected={primary === 'notes' && shown === 'enhanced'} aria-controls="note-notes-panel"
               aria-describedby={displayedProcessing || modelWaiting ? 'note-summary-phase' : undefined}
               tabIndex={primary === 'notes' && shown === 'enhanced' ? 0 : -1} onKeyDown={primaryKey}
               onClick={(e) => pickTab('notes', 'enhanced', e.detail > 0)}>
               <span className="note-tab-label">{t('Summary')}</span>
             </button>}
+            <button ref={notesButton} id="note-notes-tab" data-testid="note-notes-tab" role="tab" aria-selected={primary === 'notes' && shown === 'mine'} aria-controls="note-notes-panel"
+              data-version={shown} tabIndex={primary === 'notes' && shown === 'mine' ? 0 : -1} onKeyDown={primaryKey}
+              onClick={(e) => pickTab('notes', 'mine', e.detail > 0)}>
+              <span className="note-tab-label">{t('My notes')}</span>
+            </button>
+            <button ref={transcriptButton} id="note-transcript-tab" data-testid="note-transcript-toggle" role="tab" aria-selected={primary === 'transcript'} aria-controls="note-transcript-panel"
+              aria-describedby={transcriptWorking ? 'note-transcript-phase' : undefined}
+              tabIndex={primary === 'transcript' ? 0 : -1} onKeyDown={primaryKey} onClick={(e) => pickTab('transcript', undefined, e.detail > 0)}>
+              <span className="note-tab-label">{t('Transcript')}</span>
+            </button>
             </div>
             {transcriptWorking && <span id="note-transcript-phase" hidden>{t('Transcribing…')}</span>}
             {hasEnhanced && (displayedProcessing || modelWaiting) && <span id="note-summary-phase" hidden>{modelWaiting ? summaryLabel : displayedProcessing === 'summarizing' ? summaryActivityLabel('summarizing') : t('Transcribing…')}</span>}
+            <div className="note-copy-slot" ref={setCopySlot} />
             {primary === 'transcript' && <div className="note-primary-tools">{!trashed && <SpokenMenu id={id} recording={recording} transcribe={spoken => runTranscript(true,spoken)} />}<div ref={setTranscriptToolbar} className="note-transcript-tools" /></div>}
             <span data-testid="note-tab-indicator" className="note-tab-indicator" aria-hidden="true" />
           </div>
@@ -610,7 +612,7 @@ export function Title({ meeting, editing, onEdit, pageUndo }: { meeting: Pick<Me
   // Hiding the input preserves its native undo history after the title is saved.
   return (
     <><h1 hidden={editing} data-testid="note-title" className={cls}>
-      <button onClick={() => onEdit(true)} title={t('Rename')} className="note-title-btn -mx-1 rounded-lg px-1 text-start">{title}</button>
+      <button onClick={() => onEdit(true)} title={title} aria-description={t('Rename')} className="note-title-btn -mx-1 rounded-lg px-1 text-start">{title}</button>
     </h1>
     <input ref={input} hidden={!editing} data-testid="note-title-input" aria-label={t('Title')} value={draft} maxLength={200}
       onFocus={(e) => e.currentTarget.select()} onChange={(e) => {
