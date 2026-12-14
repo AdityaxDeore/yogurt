@@ -3332,6 +3332,35 @@ it('keeps unavailable dictation history distinct from empty history and retries 
   expect(find(find(draw(), 'dictation-history'), 'settings-description').props.children).toBe('Your dictations appear here.')
 })
 
+it('keeps dictation times outside the hidden buttons and leaves row actions in the tab order', async () => {
+  const { DictationSettings } = await import('../src/renderer/src/components/DictationSettings')
+  vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {}, yogurt: { platform: 'win32', dictation: {
+    settings: async () => ({ available: true, on: true }), history: async () => [{ id: 'recent', text: 'Send the draft.', at: 1000 }], onHistory: () => () => {}, onSettings: () => () => {},
+  } } })
+  const draw = renderer(() => DictationSettings({ page: 'main' }))
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  const row = find(draw(), 'dictation-item'), actions = find(row, 'dictation-actions')
+  expect(actions.props.children[0].type).toBe('time')
+  for (const name of ['Copy', 'Delete']) {
+    expect(find(row, name).type).toBe('button')
+    expect(find(row, name).props.tabIndex).toBeUndefined()
+  }
+})
+
+it('keeps replacement edit actions visible and leaves resting row actions keyboard reachable', async () => {
+  const { Dictionary } = await import('../src/renderer/src/components/Dictionary')
+  vi.stubGlobal('window', { yogurt: { settings: { get: async () => ({ dictionary: [{ word: 'Zimora', heardAs: ['simora'] }] }), onDictionary: () => () => {} } } })
+  const draw = renderer(Dictionary)
+  draw(); vi.mocked(useEffect).mock.calls[0][0](); await Promise.resolve()
+  const row = find(draw(), 'dictionary-columns dictionary-replacement-row')
+  for (const name of ['Edit Zimora', 'Remove Zimora']) expect(find(row, name).props.tabIndex).toBeUndefined()
+  find(row, 'Edit Zimora').props.onClick()
+  const form = find(draw(), 'dictionary-form-edit')
+  expect(form.props.className).not.toContain('dictionary-replacement-row')
+  expect(find(form, 'Save')).toBeDefined()
+  expect(find(form, 'Cancel')).toBeDefined()
+})
+
 it('keeps inline phone settings hidden when the companion service is unavailable', async () => {
   const { PhoneSettings } = await import('../src/renderer/src/components/PhoneSettings')
   vi.stubGlobal('window', { yogurt: { phone: true, companion: { status: async () => null, onStatus: () => () => {} } } })

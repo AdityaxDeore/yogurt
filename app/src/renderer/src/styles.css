@@ -820,6 +820,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-copy-slot { display:flex;align-items:center;margin-inline-start:auto;min-width:0; }
 .note-copy-slot:empty { display:none; }
 .note-copy { padding-inline:8px;min-width:0; }
+.note-copy[data-tone=error] { color:var(--danger); }
 .note-copy>svg { flex:none; }
 .note-copy>span { overflow:hidden;text-overflow:ellipsis; }
 @container note-tabs (width < 500px) {
@@ -1415,6 +1416,9 @@ button.primary:disabled { background:var(--control);border-color:transparent;box
 .dictation-text { margin:0;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere; }
 .dictation-actions { flex:none;display:flex;align-items:center;gap:2px; }
 .dictation-actions .ghost-btn { width:28px;height:28px;display:grid;place-items:center;border-radius:6px; }
+.dictation-actions .ghost-btn { opacity:0;transition:opacity var(--dur-micro) var(--ease-out); }
+.dictation-history .settings-row:is(:hover,:focus-within) .dictation-actions .ghost-btn { opacity:1; }
+@media (hover:none) { .dictation-actions .ghost-btn { opacity:1; } }
 
 /* Two side panels can leave less than 300px for tabs; keep each action reachable. */
 @container note-tabs (width < 300px) {

@@ -125,8 +125,10 @@ test('Share opens one menu for the link dialog, text and HTML notes, transcript,
     await expect(page.getByTestId('share-button')).toBeFocused()
 
     await app.evaluate(({ clipboard }) => clipboard.clear())
+    await page.getByTestId('note-copy').scrollIntoViewIfNeeded()
     await page.keyboard.press('Meta+Shift+C')
-    await expect(page.getByTestId('share-said')).toHaveText('Copied')
+    await expect(page.getByTestId('note-copy')).toHaveAccessibleName('Copied')
+    await expect(page.getByTestId('share-said')).toBeEmpty()
     expect((await clip(app)).text).toContain('Launch plan')
 
     // The inline action follows the selected tab and copies the same rich text as Share.
@@ -135,10 +137,14 @@ test('Share opens one menu for the link dialog, text and HTML notes, transcript,
     await expect(copyNotes).toHaveCount(0)
     await page.getByTestId('note-mine').fill('My follow-up')
     await copyNotes.press('Enter')
+    await expect(page.getByTestId('note-copy')).toHaveAccessibleName('Copied')
+    await expect(page.getByTestId('share-said')).toBeEmpty()
     await expect.poll(async () => (await clip(app)).text).toContain('My follow-up')
     await page.getByTestId('note-summary-tab').click()
     await expect(copyNotes).toHaveCount(0)
     await page.getByRole('button', { name: 'Copy summary', exact: true }).click()
+    await expect(page.getByTestId('note-copy')).toHaveAccessibleName('Copied')
+    await expect(page.getByTestId('share-said')).toBeEmpty()
     await expect.poll(() => clip(app)).toMatchObject({
       text: expect.stringContaining('Launch plan\n• '),
       html: expect.stringContaining('<h2>Launch plan</h2>'),

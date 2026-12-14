@@ -15,8 +15,9 @@ import type { SharedLink } from '../../../shared/sharing'
 import { useBoundaryTime } from '../dates'
 import { PopupLayer } from './PopupLayer'
 import { summaryActivityLabel } from '../summaryPresentation'
+import { SwapText } from './Swap'
 
-type Feedback = { text: string; kind: 'copied' | 'saved' | 'notice' | 'error' }
+type Feedback = { text: string; kind: 'copied' | 'saved' | 'notice' | 'error'; atButton?: boolean }
 
 /** Shared links opens a meeting with its link dialog already up: the meeting's Share menu shows it from its first frame, until it closes */
 let linkDialogFor: string | undefined
@@ -28,6 +29,7 @@ export function ShareMenu({ copySlot, id, shown, status, summaryLabel, hasEnhanc
   const [open, setOpen] = useState(false)
   const [said, setSaid] = useState<Feedback>()
   const button = useRef<HTMLButtonElement>(null)
+  const copyButton = useRef<HTMLButtonElement>(null)
   const destination = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const target = shareTarget(shown, status, hasEnhanced)
@@ -51,10 +53,10 @@ export function ShareMenu({ copySlot, id, shown, status, summaryLabel, hasEnhanc
     return () => { active = false; off() }
   }, [id, open])
 
-  const say = useCallback((text: string, kind: Feedback['kind'] = 'notice') => {
-    setSaid({ text, kind })
+  const say = useCallback((text: string, kind: Feedback['kind'] = 'notice', atButton = false) => {
+    setSaid({ text, kind, atButton })
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => setSaid(undefined), 2000)
+    timer.current = setTimeout(() => setSaid(undefined), atButton ? 1800 : 2000)
   }, [])
   // a message belongs to the note it was said in
   useEffect(() => {
@@ -68,14 +70,14 @@ export function ShareMenu({ copySlot, id, shown, status, summaryLabel, hasEnhanc
   const summaryReason = summaryWriting ? summaryLabel ?? summaryActivityLabel('summarizing') : undefined
   const createReason = !currentLink ? t('Loading…') : trashed ? t('This note is no longer available to share.') : undefined
   const copyLinkReason = currentLink?.share?.problem === 'storage' ? t('Unavailable') : undefined
-  const copy = useCallback(async (what: 'notes' | 'transcript', selected = shown) => {
+  const copy = useCallback(async (what: 'notes' | 'transcript', selected = shown, atButton = false) => {
     const { side, writing, fellBack } = shareTarget(selected, status, hasEnhanced)
     // the notes are still coming in: what is on screen is not whole, so nothing is copied
-    if (what === 'notes' && writing) { say(summaryReason ?? summaryActivityLabel('summarizing')!); return }
-    if (what === 'notes' && !await beforeUse()) { say(t("Couldn't save your latest changes. Try again before copying."), 'error'); return }
-    const r = await window.yogurt.share.copy(id, what, side)
+    if (what === 'notes' && writing) { say(summaryReason ?? summaryActivityLabel('summarizing')!, 'notice', atButton); return }
+    if (what === 'notes' && !await beforeUse().catch(() => false)) { say(t("Couldn't save your latest changes. Try again before copying."), 'error', atButton); return }
+    const r = await window.yogurt.share.copy(id, what, side).catch(() => 'failed')
     say(r === 'failed' ? t("Couldn't copy. Try again.") : r === 'nothing' ? t('Nothing to copy yet') : what === 'notes' && fellBack ? t('Copied your notes') : t('Copied'),
-      r === 'failed' ? 'error' : r === 'nothing' ? 'notice' : 'copied')
+      r === 'failed' || r === 'nothing' && atButton ? 'error' : r === 'nothing' ? 'notice' : 'copied', atButton)
   }, [id, shown, status, hasEnhanced, beforeUse, say, summaryReason])
   const exporting = useRef(false)
   const save = async (retry = false) => {
@@ -126,25 +128,32 @@ export function ShareMenu({ copySlot, id, shown, status, summaryLabel, hasEnhanc
 
   useEffect(() => {
     const key = (e: globalThis.KeyboardEvent) => {
-      if (!e.repeat && command(e) && e.shiftKey && !e.altKey && !(onMac() && e.ctrlKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); void copy('notes') }
+      if (!e.repeat && command(e) && e.shiftKey && !e.altKey && !(onMac() && e.ctrlKey) && e.key.toLowerCase() === 'c') {
+        e.preventDefault()
+        const rect = copyButton.current?.getBoundingClientRect()
+        const visible = !!rect && rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth
+        void copy('notes', shown, visible)
+      }
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [copy])
+  }, [copy, shown])
 
   const copyLabel = shown === 'enhanced' ? t('Copy summary') : t('Copy my notes')
-  const copied = said?.kind === 'copied'
+  const inline = said?.atButton ? said : undefined
+  const copied = !inline && said?.kind === 'copied'
   return (
     <DirectionProvider direction={dirOf(language())}><div data-testid="share-group" className="share-group relative flex items-center gap-0.5">
       {copySlot && (shown === 'enhanced' ? hasEnhanced && !summaryWriting : hasNotes) && createPortal(
-        <ActionTooltip visibleText=":scope > span"><button type="button" className="ghost-btn note-copy" aria-label={copyLabel} onClick={() => void copy('notes')}>
-          <Copy size={14} /><span>{copyLabel}</span>
+        <ActionTooltip visibleText=":scope > span"><button ref={copyButton} type="button" data-testid="note-copy" className="ghost-btn note-copy" data-tone={inline?.kind} aria-label={inline?.text ?? copyLabel} onClick={() => void copy('notes', shown, true)}>
+          {inline?.kind === 'copied' ? <Check size={14} aria-hidden="true" /> : inline?.kind === 'error' ? <CircleAlert size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}<SwapText text={inline?.text ?? copyLabel} widest={copyLabel} />
         </button></ActionTooltip>, copySlot)}
+      <span role="status" aria-live="polite" aria-atomic="true" className="sr-only">{said?.text}</span>
       {/* Feedback does not resize the titlebar controls or compete with the centered wordmark. */}
       <PopupLayer anchor={button}>
-      <span data-testid="share-said" data-tone={said?.kind} role="status" aria-live="polite" aria-atomic="true"
-        className={`pointer-events-none flex w-max max-w-[min(280px,calc(100vw-48px))] items-start gap-1.5 rounded-md text-xs text-muted ${said ? 'border border-line bg-float px-2.5 py-1.5 shadow-[var(--shadow-soft)]' : ''}`}>
-        {said && <>
+      <span data-testid="share-said" data-tone={inline ? undefined : said?.kind} aria-hidden="true"
+        className={`pointer-events-none flex w-max max-w-[min(280px,calc(100vw-48px))] items-start gap-1.5 rounded-md text-xs text-muted ${said && !inline ? 'border border-line bg-float px-2.5 py-1.5 shadow-[var(--shadow-soft)]' : ''}`}>
+        {said && !inline && <>
           {(said.kind === 'copied' || said.kind === 'saved') && <Check data-testid="share-success" size={12} aria-hidden="true" className="mt-px shrink-0" />}
           {said.kind === 'error' && <CircleAlert size={12} aria-hidden="true" className="mt-px shrink-0 text-danger" />}
           {said.text}
