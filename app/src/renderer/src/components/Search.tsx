@@ -408,7 +408,7 @@ export function Search({ onSearchAll, initial, recent, inSettings = false, folde
             ? <button className="search-ask-hint" data-testid="search-secondary-hint" onClick={() => void ask(q.trim())}><ShortcutKeys value={keys('⌘↵')} />{t('Ask')}</button>
             : count > 1 && <span><kbd className="search-key">↑↓</kbd>{t('Navigate')}</span>}
           <span><kbd className="search-key">esc</kbd>{t('Close')}</span>
-          <ActionTooltip><button className="ghost-btn workspace-icon" data-testid="search-shortcuts" onClick={onShortcuts} aria-label={t('Keyboard shortcuts')}><Keyboard size={15} aria-hidden="true" /></button></ActionTooltip>
+          <ActionTooltip shortcut={keys('⌘/')}><button className="ghost-btn workspace-icon" data-testid="search-shortcuts" onClick={onShortcuts} aria-label={t('Keyboard shortcuts')}><Keyboard size={15} aria-hidden="true" /></button></ActionTooltip>
         </div>
       </MotionPopup>
     </Dialog.Portal>

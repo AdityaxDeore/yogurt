@@ -128,7 +128,7 @@ export function TranscriptFind({ lines, list, active, pageScroll = false, playba
   const control = <div ref={controlRef} className="transcript-toolbar"><div className="transcript-find" data-open={open} onBlur={event => {
     if (open && !event.currentTarget.contains(event.relatedTarget) && !searching) { setOpen(false); onFinding(false) }
   }}>
-    <ActionTooltip><button ref={trigger} type="button" data-testid="transcript-find-open" className="ghost-btn transcript-find-trigger" aria-label={t('Search the transcript')} aria-expanded={open} aria-hidden={open} aria-controls={fieldId} tabIndex={open ? -1 : 0} onClick={show}><Search size={14} aria-hidden="true" /></button></ActionTooltip>
+    <ActionTooltip shortcut={keys('⌘F')}><button ref={trigger} type="button" data-testid="transcript-find-open" className="ghost-btn transcript-find-trigger" aria-label={t('Search the transcript')} aria-expanded={open} aria-hidden={open} aria-controls={fieldId} tabIndex={open ? -1 : 0} onClick={show}><Search size={14} aria-hidden="true" /></button></ActionTooltip>
     <div id={fieldId} className="transcript-find-clip" inert={!open} aria-hidden={!open}>
       <div className="transcript-search-field">
         <Search size={14} aria-hidden="true" className="shrink-0 text-muted" />
@@ -144,11 +144,11 @@ export function TranscriptFind({ lines, list, active, pageScroll = false, playba
           <span id={countId} data-testid="transcript-find-count" role="status" aria-live="polite" aria-atomic="true">{searching ? matches.length ? t('{current} of {count}', { current: index + 1, count: matches.length }) : t('No matches') : ''}</span>
         </span>
         <span className="transcript-find-arrows">
-          <ActionTooltip><button type="button" data-testid="transcript-find-previous" className="ghost-btn workspace-icon" disabled={!matches.length} aria-label={t('Previous match')} aria-keyshortcuts={`Shift+Enter ${onMac() ? 'Meta' : 'Control'}+Shift+G`} onClick={() => move(-1)}><ChevronUp size={14} aria-hidden="true" /></button></ActionTooltip>
-          <ActionTooltip><button type="button" data-testid="transcript-find-next" className="ghost-btn workspace-icon" disabled={!matches.length} aria-label={t('Next match')} aria-keyshortcuts={`Enter ${onMac() ? 'Meta' : 'Control'}+G`} onClick={() => move(1)}><ChevronDown size={14} aria-hidden="true" /></button></ActionTooltip>
+          <ActionTooltip shortcut={`${keys('⇧Enter')} · ${keys('⇧⌘G')}`}><button type="button" data-testid="transcript-find-previous" className="ghost-btn workspace-icon" disabled={!matches.length} aria-label={t('Previous match')} aria-keyshortcuts={`Shift+Enter ${onMac() ? 'Meta' : 'Control'}+Shift+G`} onClick={() => move(-1)}><ChevronUp size={14} aria-hidden="true" /></button></ActionTooltip>
+          <ActionTooltip shortcut={`${keys('Enter')} · ${keys('⌘G')}`}><button type="button" data-testid="transcript-find-next" className="ghost-btn workspace-icon" disabled={!matches.length} aria-label={t('Next match')} aria-keyshortcuts={`Enter ${onMac() ? 'Meta' : 'Control'}+G`} onClick={() => move(1)}><ChevronDown size={14} aria-hidden="true" /></button></ActionTooltip>
         </span>
         </span>
-        <ActionTooltip><button type="button" data-testid="transcript-find-close" className="ghost-btn workspace-icon transcript-find-close" aria-label={t('Close')} aria-keyshortcuts="Escape" onClick={close}><X size={14} aria-hidden="true" /></button></ActionTooltip>
+        <ActionTooltip shortcut={keys('Esc')}><button type="button" data-testid="transcript-find-close" className="ghost-btn workspace-icon transcript-find-close" aria-label={t('Close')} aria-keyshortcuts="Escape" onClick={close}><X size={14} aria-hidden="true" /></button></ActionTooltip>
         </span>
       </div>
     </div>

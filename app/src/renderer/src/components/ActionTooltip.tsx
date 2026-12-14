@@ -2,7 +2,7 @@ import { Tooltip } from '@base-ui/react/tooltip'
 import { useLayoutEffect, useRef, useState, type ReactElement } from 'react'
 import { ActionTooltipPopup } from './ActionTooltipPopup'
 
-export function ActionTooltip({ children, visibleText }: { children: ReactElement<{ 'aria-label': string }>; visibleText?: string }) {
+export function ActionTooltip({ children, visibleText, shortcut }: { children: ReactElement<{ 'aria-label': string }>; visibleText?: string; shortcut?: string }) {
   const trigger = useRef<HTMLElement>(null)
   const [textVisible, setTextVisible] = useState(!!visibleText)
   const [container, setContainer] = useState<HTMLElement>()
@@ -21,6 +21,6 @@ export function ActionTooltip({ children, visibleText }: { children: ReactElemen
     if (open) setContainer(event.trigger?.closest('dialog') ?? undefined)
   }}>
     <Tooltip.Trigger ref={(element: HTMLElement | null) => { trigger.current = element }} render={children} />
-    <ActionTooltipPopup label={children.props['aria-label']} container={container} />
+    <ActionTooltipPopup label={children.props['aria-label']} shortcut={shortcut} container={container} />
   </Tooltip.Root>
 }

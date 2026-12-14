@@ -53,7 +53,7 @@ test('meeting tools expose all copy choices, an anchored search, and a multiline
     await expect(close).toHaveAccessibleName('Close')
     await expect(close).not.toHaveAttribute('title')
     await close.hover()
-    await expect(page.getByRole('tooltip')).toHaveText('Close')
+    await expect(page.getByRole('tooltip')).toHaveText('Close Esc')
     await expect(page.locator('.transcript-find-controls')).toHaveCSS('gap', '8px')
     for (const arrow of [previous, next, close]) {
       await expect(arrow).toHaveCSS('width', '28px')

@@ -2,6 +2,7 @@ import { SettingsSelect, SettingsLabel } from '../src/renderer/src/components/Se
 import { Menu } from '@base-ui/react/menu'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { ActionTooltip } from '../src/renderer/src/components/ActionTooltip'
+import { ActionTooltipPopup } from '../src/renderer/src/components/ActionTooltipPopup'
 import { Check, ICON_STROKE_WIDTH } from '../src/renderer/src/components/Icons'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { App } from '../src/renderer/src/App'
@@ -2983,15 +2984,19 @@ it('gives icon-only controls across mounted screens styled labels matching their
   const { RegenerateForm } = await import('../src/renderer/src/components/RegenerateForm')
   const { SpokenPicker } = await import('../src/renderer/src/components/SpokenMenu')
   const checked: string[] = []
+  const renderedLabels = new Map<string, string>()
   const walk = (node: ReactNode, label?: string) => {
     if (Array.isArray(node)) { node.forEach(child => walk(child, label)); return }
     if (!node || typeof node !== 'object' || !('props' in node)) return
     const element = node as ReactElement<any>, props = element.props
     if (element.type === ActionTooltip) {
       const tooltip = renderer(() => ActionTooltip(props))()
-      const text = find(tooltip, 'ActionTooltipPopup').props.label
+      const popup = find(tooltip, 'ActionTooltipPopup')
+      const text = popup.props.label
       expect(text).toBe(props.children.props['aria-label'])
       expect(props.children.props.title).toBeUndefined()
+      const content = ActionTooltipPopup(popup.props).props.children.props.children.props.children
+      renderedLabels.set(text, renderToStaticMarkup(content).replace(/<[^>]+>/g, ''))
       checked.push(text)
       walk(props.children, text)
       return
@@ -3026,12 +3031,17 @@ it('gives icon-only controls across mounted screens styled labels matching their
   for (let n = 0; n < 8; n++) await Promise.resolve()
   walk(trash()); stopTrash?.()
 
-  vi.stubGlobal('window', { yogurt: { capabilities: {}, os: 'darwin' } })
-  walk(renderer(() => Workspace({ route: '/trash', go() {}, search() {}, shortcuts() {}, dismissDialogs() {}, collapsed: false, sidebarMotion: false, toggleSidebar() {}, children: null }))())
-  const transcript = renderer(() => TranscriptFind({ lines: [], list: { current: null }, active: true, playbackInset: 0, onFinding() {}, onClose() {} }))
-  walk(transcript())
-  find(transcript(), 'transcript-find-open').props.onClick()
-  walk(transcript())
+  for (const os of ['darwin', 'win32', 'linux']) {
+    vi.stubGlobal('window', { yogurt: { capabilities: {}, os } })
+    walk(renderer(() => Workspace({ route: '/trash', go() {}, search() {}, shortcuts() {}, dismissDialogs() {}, collapsed: false, sidebarMotion: false, toggleSidebar() {}, children: null }))())
+    const transcript = renderer(() => TranscriptFind({ lines: [], list: { current: null }, active: true, playbackInset: 0, onFinding() {}, onClose() {} }))
+    walk(transcript())
+    find(transcript(), 'transcript-find-open').props.onClick()
+    walk(transcript())
+    expect(renderedLabels.get('Back')).toBe(os === 'darwin' ? 'Back ⌘[' : 'Back Ctrl+[')
+    expect(renderedLabels.get('Next match')).toBe(os === 'darwin' ? 'Next match Enter · ⌘G' : 'Next match Enter · Ctrl+G')
+    expect(find(transcript(), 'transcript-find-next').props['aria-keyshortcuts']).toBe(os === 'darwin' ? 'Enter Meta+G' : 'Enter Control+G')
+  }
   walk(renderer(() => FolderChoices({ value: { icon: 'folder', color: 'default' }, onChange() {}, disabled: false }))())
   walk(renderer(() => SettingsModal({ focus: 'dictionary', revision: 0, go() {}, onClose() {} }))())
   walk(AnnouncementCard({ item: { id: 'feature', title: 'Dictation', body: 'Try dictation', action: 'Play', layout: 'media', open() {}, dismiss() {} }, dismiss() {} }))

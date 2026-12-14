@@ -115,7 +115,7 @@ export function WorkspaceAgenda({ open, agendaJump, makeRoomForAgenda, revision 
   }
   const label = agendaOpen ? t('Hide Agenda') : t('Show Agenda')
   return <div className="workspace-agenda" data-agenda-open={calendar && agendaOpen} data-agenda-motion={calendar && agendaMotion}>
-    {calendar && toolbar && createPortal(<ActionTooltip><button ref={toggle} id="home-agenda-toggle" className="ghost-btn workspace-icon agenda-toggle no-drag"
+    {calendar && toolbar && createPortal(<ActionTooltip shortcut={keys('⌃⌘A')}><button ref={toggle} id="home-agenda-toggle" className="ghost-btn workspace-icon agenda-toggle no-drag"
       aria-label={label} aria-expanded={agendaOpen} aria-controls="home-agenda" aria-keyshortcuts={onMac() ? 'Control+Meta+A' : 'Control+Shift+A'} data-agenda-motion={agendaMotion} onClick={e => toggleAgenda(e.detail > 0)}>
       <SidebarToggle className="flex-none -scale-x-100 rtl:scale-x-100" size={16} aria-hidden="true" />
     </button></ActionTooltip>, toolbar)}

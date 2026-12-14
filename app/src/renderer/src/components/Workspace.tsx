@@ -112,7 +112,7 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
             aria-label={sidebarLabel}>
             <SidebarToggle className="flex-none sidebar-toggle-glyph rtl:-scale-x-100" size={16} aria-hidden="true" />
           </Tooltip.Trigger>
-          <ActionTooltipPopup label={sidebarLabel} />
+          <ActionTooltipPopup label={sidebarLabel} shortcut={keys('⌃⌘S')} />
         </Tooltip.Root>
       </div>
       <div ref={peek.panel} id="workspace-sidebar" className="workspace-sidebar" role="complementary" aria-label={t('Main navigation')}
@@ -138,8 +138,8 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
       <header className="workspace-toolbar" data-note={note}>
         <div className="workspace-breadcrumb drag">
           <span className="workspace-history">
-            <ActionTooltip><button data-testid="nav-back" className="ghost-btn workspace-icon no-drag" disabled={!back && !note} onClick={back ?? (() => go(''))} aria-label={t('Back')}><ChevronLeft size={14} className="rtl:-scale-x-100" aria-hidden="true" /></button></ActionTooltip>
-            <ActionTooltip><button data-testid="nav-forward" className="ghost-btn workspace-icon no-drag" disabled={!forward} onClick={forward} aria-label={t('Forward')}><ChevronRight size={14} className="rtl:-scale-x-100" aria-hidden="true" /></button></ActionTooltip>
+            <ActionTooltip shortcut={keys('⌘[')}><button data-testid="nav-back" className="ghost-btn workspace-icon no-drag" disabled={!back && !note} onClick={back ?? (() => go(''))} aria-label={t('Back')}><ChevronLeft size={14} className="rtl:-scale-x-100" aria-hidden="true" /></button></ActionTooltip>
+            <ActionTooltip shortcut={keys('⌘]')}><button data-testid="nav-forward" className="ghost-btn workspace-icon no-drag" disabled={!forward} onClick={forward} aria-label={t('Forward')}><ChevronRight size={14} className="rtl:-scale-x-100" aria-hidden="true" /></button></ActionTooltip>
           </span>
         </div>
       <NotesSetup go={go} />
