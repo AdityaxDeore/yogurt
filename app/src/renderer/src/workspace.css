@@ -206,7 +206,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .workspace-agenda { display:contents; }
 /* Keep the list and the note on the same reading line. Give the larger share
    of spare space to the far edge, away from the sidebar. */
-.workspace-page { --reading-width:740px;--reading-start:calc((100cqw - var(--reading-width)) * .3);grid-area:1 / 1 / -1 / 2;position:relative;min-height:0;min-width:0;container-type:inline-size; }
+.workspace-page { grid-area:1 / 1 / -1 / 2;position:relative;min-height:0;min-width:0;container-type:inline-size; }
 .native-home { height:100%;padding-top:52px;display:flex;flex-direction:column; }
 .native-home>.native-library { flex:1;min-height:0; }
 .home-note { position:relative;container-type:inline-size;height:calc(100% - 52px);top:52px; }
@@ -930,7 +930,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 }
 
 /* Notes keep their reading insets inside the page's shared scroll viewport. */
-.note-reading-frame { position:relative;min-width:0;min-height:0;flex:1;margin:0 calc(var(--note-start) - 14px);margin-inline-end:calc(var(--note-end) - 14px);padding:0 2px;border-radius:12px; }
+.note-reading-frame { position:relative;min-width:0;min-height:0;flex:1;margin:0 calc(var(--note-inset) - 14px);padding:0 2px;border-radius:12px; }
 /* Keep a status lane even at rest, so progress never covers or displaces the summary. */
 .note-reading-frame[hidden] { display:none; }
 .note-reading-clip { min-height:100%;border-radius:10px; }

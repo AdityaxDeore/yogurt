@@ -724,13 +724,11 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .document-body { padding-top: 86px; }
 .document-meta { padding-bottom:18px; }
 .note-layout { min-height:0;--note-property-gap:8px;--note-tab-gap:11px; }
-/* Header, writing and transcript share the same logical edges. */
+/* Centre the same 740px reading column between the panels on every tab. */
 .note-layout,.loading-note {
-  --note-inset:clamp(20px,calc(10cqw - 42px),48px);
-  --note-start:max(var(--note-inset),var(--reading-start));
-  --note-end:max(var(--note-inset),calc(100% - var(--note-start) - var(--reading-width)));
+  --note-inset:max(clamp(20px,10cqw - 42px,48px),(100% - 740px) / 2);
 }
-.note-page-width { width:100%;padding-inline:var(--note-start) var(--note-end); }
+.note-page-width { width:100%;padding-inline:var(--note-inset); }
 .note-header { flex:none;padding-top:20px; }
 .note-header,.note-properties,.note-primary-tabs { --note-heading:var(--heading);--note-name:var(--ink);--note-secondary:var(--muted);--note-label:#6a6a6a; }
 @media (prefers-color-scheme:dark) {
@@ -850,6 +848,8 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-tab-indicator { position:absolute;inset-inline-start:0;bottom:-1px;height:2px;width:var(--tab-width,0px);border-radius:1px;background:var(--accent);transform:translateX(var(--tab-x,0px));pointer-events:none; }
 @media(prefers-reduced-motion:no-preference) {
   .note-layout[data-tab-pointer=true] .note-tab-indicator { transition:transform var(--dur-base) var(--ease-out),width var(--dur-base) var(--ease-out); }
+  /* The tab gap changes in compact panes. Follow the moving tab without a second glide. */
+  .workspace-agenda[data-agenda-motion=true] .note-tab-indicator { transition:none; }
 }
 .note-content { min-height:0;min-width:0;flex:1; }
 /* The summary grows past the fold while it streams; with a classic scrollbar, a gutter that appears mid-stream would shift the centred text sideways. */
@@ -1009,10 +1009,10 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 /* The transcript continues behind the player; its last line can scroll clear of the controls. */
 [data-testid="transcript-panel"].transcript-inline { position:relative;display:flex;flex:1;flex-direction:column;min-height:0;height:auto;width:100%;border:0;border-radius:0;background:transparent;box-shadow:none; }
 .transcript-inline>.transcript-toolbar { padding-block:4px 8px;padding-inline:0;border:0; }
-.transcript-inline [data-testid="transcript"] { padding-inline:var(--note-start) var(--note-end);padding-top:22px; }
+.transcript-inline [data-testid="transcript"] { padding-inline:var(--note-inset);padding-top:22px; }
 .note-page-scroll .transcript-inline [data-testid="transcript"] { overflow:visible; }
 [data-testid="transcript-panel"] [data-testid="transcript"] { padding-bottom:max(16px,var(--playback-inset));scroll-padding-bottom:var(--playback-inset); }
-.transcript-player-dock { --player-width:412px;--player-bottom:18px;position:absolute;inline-size:min(var(--player-width),calc(100% - 32px));inset-inline-start:var(--player-chat-start,var(--player-start,max(16px,calc((100% - var(--player-width))/2))));bottom:var(--player-bottom);z-index:1;clip-path:inset(-16px -16px calc(-1 * (var(--player-bottom) + 16px))); }
+.transcript-player-dock { --player-width:412px;--player-bottom:18px;position:absolute;inline-size:min(var(--player-width),calc(100% - 32px));inset-inline:0;margin-inline:var(--player-chat-start,auto) auto;bottom:var(--player-bottom);z-index:1;clip-path:inset(-16px -16px calc(-1 * (var(--player-bottom) + 16px))); }
 .note-transcript-pane .transcript-inline [data-testid=transcript] { padding-bottom:max(118px,var(--playback-inset)); }
 .transcript-player-dock:not([data-hidden=true]) > .transcript-player { anchor-name:--transcript-player; }
 .transcript-player { padding:5px 8px;border:1px solid var(--line);border-radius:20px;background:var(--float);box-shadow:var(--shadow);opacity:1;transform:translateY(0);transition:opacity var(--dur-micro) var(--ease-out),transform var(--dur-player-return) var(--ease-player-return); }
