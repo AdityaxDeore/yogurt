@@ -811,7 +811,9 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-primary-tabs { position:relative;display:flex;gap:24px;border-bottom:1px solid var(--line); }
 .note-primary-tabs [role=tab] { display:flex;align-items:center;gap:4px;height:40px;padding:0 0 2px;border-bottom:2px solid transparent;color:var(--note-secondary);font-size:13px;font-weight:500;min-width:0; }
 .note-primary-tabs [role=tab][aria-selected=true] { color:var(--note-name);font-weight:600; }
-.note-tab-label { line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.note-tab-label { display:block;text-align:start;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+/* Size each tab for its selected weight so switching tabs keeps every label in place. */
+.note-tab-label::after { content:attr(data-label);display:block;height:0;visibility:hidden;font-weight:600; }
 .note-copy-slot { display:flex;align-items:center;margin-inline-start:auto;min-width:0; }
 .note-copy-slot:empty { display:none; }
 .note-copy { padding-inline:8px;min-width:0; }

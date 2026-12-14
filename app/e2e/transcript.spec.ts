@@ -150,6 +150,34 @@ test('Transcript is a primary page: Escape keeps it open and Notes switches away
   } finally { await app.close() }
 })
 
+test('selecting a heavier note tab keeps all three labels and buttons in place', async () => {
+  const { app, page } = await launch()
+  try {
+    await page.setViewportSize({ width: 1100, height: 760 })
+    const id = await fake<string>(app, 'bigMeeting', 20)
+    await page.evaluate(id => window.yogurt.notes.setEnhanced(id, 'Review the draft.', 1), id)
+    await fake(app, 'go', `/note/${id}`)
+    const list = page.getByRole('tablist', { name: 'Meeting view' })
+    const tabs = list.getByRole('tab')
+    await expect(tabs).toHaveText(['Summary', 'My notes', 'Transcript'])
+    await expect(page.getByTestId('note-summary-tab')).toHaveAttribute('aria-selected', 'true')
+    await page.evaluate(async () => { await document.fonts.ready })
+    const boxes = () => tabs.evaluateAll(buttons => buttons.flatMap(button =>
+      [button, button.querySelector('.note-tab-label')!].map(el => {
+        const { x, width } = el.getBoundingClientRect()
+        return { x, width }
+      })))
+    const initial = await boxes()
+    for (const name of ['My notes', 'Transcript', 'Summary']) {
+      const tab = list.getByRole('tab', { name, exact: true })
+      await tab.click()
+      await expect(tab).toHaveAttribute('aria-selected', 'true')
+      await expect(tab).toHaveCSS('font-weight', '600')
+      expect(await boxes()).toEqual(initial)
+    }
+  } finally { await app.close() }
+})
+
 test('the note and player stay centred between the sidebar and Agenda as panels and tabs change', async () => {
   const { app, page } = await launch()
   try {

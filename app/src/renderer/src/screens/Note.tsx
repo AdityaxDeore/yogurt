@@ -62,6 +62,10 @@ function useAutosave(id: string, side: NoteSide, text: string, saved?: NoteSaveR
 
 const readingViews = new Map<string, { primary: 'transcript' | 'notes'; view: 'mine' | 'enhanced' }>()
 
+function TabLabel({ children }: { children: string }) {
+  return <span className="note-tab-label" data-label={children}>{children}</span>
+}
+
 /** A meeting keeps its reading tab when revisited; an explicit source or recording action can still switch it. */
 export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResumeRequested }: {
   onSource: (s: LibrarySource, match?: string) => void
@@ -480,17 +484,17 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
               aria-describedby={displayedProcessing || modelWaiting ? 'note-summary-phase' : undefined}
               tabIndex={primary === 'notes' && shown === 'enhanced' ? 0 : -1} onKeyDown={primaryKey}
               onClick={(e) => pickTab('notes', 'enhanced', e.detail > 0)}>
-              <span className="note-tab-label">{t('Summary')}</span>
+              <TabLabel>{t('Summary')}</TabLabel>
             </button>}
             <button ref={notesButton} id="note-notes-tab" data-testid="note-notes-tab" role="tab" aria-selected={primary === 'notes' && shown === 'mine'} aria-controls="note-notes-panel"
               data-version={shown} tabIndex={primary === 'notes' && shown === 'mine' ? 0 : -1} onKeyDown={primaryKey}
               onClick={(e) => pickTab('notes', 'mine', e.detail > 0)}>
-              <span className="note-tab-label">{t('My notes')}</span>
+              <TabLabel>{t('My notes')}</TabLabel>
             </button>
             <button ref={transcriptButton} id="note-transcript-tab" data-testid="note-transcript-toggle" role="tab" aria-selected={primary === 'transcript'} aria-controls="note-transcript-panel"
               aria-describedby={transcriptWorking ? 'note-transcript-phase' : undefined}
               tabIndex={primary === 'transcript' ? 0 : -1} onKeyDown={primaryKey} onClick={(e) => pickTab('transcript', undefined, e.detail > 0)}>
-              <span className="note-tab-label">{t('Transcript')}</span>
+              <TabLabel>{t('Transcript')}</TabLabel>
             </button>
             </div>
             {transcriptWorking && <span id="note-transcript-phase" hidden>{t('Transcribing…')}</span>}
