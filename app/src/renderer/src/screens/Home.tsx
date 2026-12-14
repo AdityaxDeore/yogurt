@@ -16,8 +16,8 @@ import { moveMeetingsToTrash, toasts } from '../components/TrashToast'
 import { onMeetingPause, readMeetingRows, useMeetingRowMotion } from '../meetingRowMotion'
 import { MeetingRow } from '../components/MeetingRow'
 import { FolderChip } from '../components/FolderPicker'
-import { FolderPill } from '../components/FolderAppearance'
-import { MEETING_DRAG } from '../folders'
+import { FolderPill, FolderSlots } from '../components/FolderAppearance'
+import { MEETING_DRAG, useOrderedFolders } from '../folders'
 import { command, keys, onMac } from '../keys'
 import { emptySelection, meetingSelection, meetingTargets, selectsMeeting } from '../meetingSelection'
 import { MeetingSelectionBar } from '../components/MeetingSelectionBar'
@@ -223,11 +223,12 @@ export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, 
   const recording = c.state === 'recording'
   const status = loading ? undefined : meetingStatus(c)
   const preview = c.gist ?? c.preview
-  const filed = c.folders?.map(folder => <span className="meeting-folder-slot" key={folder.id}>
+  const folders = useOrderedFolders(c.folders ?? [])
+  const filed = <FolderSlots folders={folders}>{folder =>
     <FolderPill folder={folder} loading={loading} data-testid={loading ? undefined : "past-note-folder"} data-opens={!!openFolder && !loading}
       onFocus={e => e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
       onClick={e => { e.stopPropagation(); if (openFolder) openFolder(folder.id); else onOpen(c.id) }} />
-  </span>)
+  }</FolderSlots>
   // dragged onto a folder in the sidebar, it goes into that folder
   return <div data-testid={loading ? undefined : "past-note"} className="native-meeting-card" draggable={!fixed && !loading} onDragStart={fixed ? undefined : (e) => {
     if ((e.target as HTMLElement).closest('.meeting-folders')) { e.preventDefault(); return }

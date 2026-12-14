@@ -684,7 +684,8 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 }
 .native-meeting-card:has(.meeting-folder-pill) .meeting-meta { grid-column:2;max-inline-size:24cqi;overflow:hidden; }
 .meeting-folders { grid-area:1 / -2;z-index:1;display:flex;min-width:0;overflow:hidden; }
-.meeting-folders:has(.meeting-folder-pill) { margin-inline-start:10px;max-inline-size:var(--folder-limit,min(42cqi,320px)); }
+.meeting-folders:has(.meeting-folder-pill) { margin-inline-start:10px; }
+.meeting-folders:has(.meeting-folder-pill), .note-folder-value:has(.meeting-folder-slot) { max-inline-size:var(--folder-limit,min(42cqi,320px)); }
 /* Let short titles leave the labels in full view. A long title can take
    everything except a compact strip until someone hovers or focuses the folders. */
 @container meeting-library (width >= 360px) {
@@ -704,12 +705,16 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .meeting-folder-slot .meeting-folder-pill:is(:focus-visible,[data-focus-ring]) { outline-offset:-2px; }
 .native-meeting-card:has(.meeting-folder-slot + .meeting-folder-slot):has(.meeting-folders:hover,.meeting-folder-pill:is(:focus-visible,[data-focus-ring])) {
   --title-limit:120px;
-  .meeting-folders { --folder-limit:min(58cqi,476px);overflow-x:auto;scrollbar-width:none; }
+  .meeting-folders { overflow-x:auto;scrollbar-width:none; }
+}
+.meeting-folders:is(:hover,:has(.meeting-folder-pill:is(:focus-visible,[data-focus-ring]))):has(.meeting-folder-slot + .meeting-folder-slot),
+.folder-stack[data-expanded] .note-folder-value:has(.meeting-folder-slot + .meeting-folder-slot) {
+  --folder-limit:min(58cqi,476px);
   .meeting-folder-slot { min-inline-size:calc-size(max-content,min(size,65px)); }
   .meeting-folder-slot:not(:last-child) .meeting-folder-pill { max-inline-size:100%; }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .meeting-folders { transition:max-inline-size var(--dur-base) var(--ease-out); }
+  .meeting-folders, .note-folder-value { transition:max-inline-size var(--dur-base) var(--ease-out); }
   .meeting-folder-slot { transition:min-inline-size var(--dur-base) ease; }
   .meeting-folder-slot:not(:last-child) .meeting-folder-pill { transition:max-inline-size var(--dur-base) ease-in-out,background-color var(--dur-micro) ease,color var(--dur-micro) ease,border-color var(--dur-micro) ease; }
   .native-meeting-card:has(.meeting-folder-slot) .meeting-content { transition:min-inline-size var(--dur-base) ease-in-out; }
@@ -718,7 +723,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .meeting-folder-suggestion { display:flex;min-width:0; }
 .meeting-folder-pill { display:inline-flex;align-items:center;gap:5px;height:22px;min-width:0;max-width:140px;flex:0 1 auto;padding:0 7px;border:1px solid var(--line);border-radius:11px;background:transparent;color:var(--written);font-size:11px;line-height:20px; }
 .meeting-folder-pill[data-opens=true] { transition:background-color var(--dur-micro) ease,color var(--dur-micro) ease,border-color var(--dur-micro) ease; }
-.meeting-folder-pill[data-opens=true]:hover { border-color:var(--control-border);background:var(--control);color:var(--ink); }
+.meeting-folder-pill[data-opens=true]:hover, .folder-stack .meeting-folder-pill:hover { border-color:var(--control-border);background:var(--control);color:var(--ink); }
 .meeting-folder-dot { width:7px;height:7px;flex:none;border-radius:50%;background:var(--folder-ink); }
 .meeting-folder-name { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 /* A name truncates at the same width suggested or filed, so accepting never changes the text, only drops the X and check */
@@ -735,11 +740,11 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .folder-stack { display:inline-flex;min-width:0;max-width:100%;anchor-scope:--filed; }
 .folder-stack>button { display:flex;anchor-name:--filed;border-radius:11px; }
 .folder-stack>button:focus-visible { outline-offset:-1px; }
-.folder-stack>button:is(:hover,:focus-visible,[aria-expanded=true]) .folder-count { border-color:var(--control-border);background:var(--control);color:var(--ink); }
-.folder-count { flex:none;font-variant-numeric:tabular-nums;gap:6px; }
-.folder-dots { display:inline-flex;align-items:center; }
-.folder-dots .meeting-folder-dot { width:10px;height:10px;box-shadow:0 0 0 1.5px var(--bg); }
-.folder-dots .meeting-folder-dot+.meeting-folder-dot { margin-inline-start:-3px; }
+/* Keep whole chips on the first line. The preview shows every line that would wrap. */
+.folder-stack[data-expanded] .note-folder-value {
+  flex-wrap:wrap;max-block-size:22px;overflow:clip;column-gap:5px;
+  .meeting-folder-slot { padding-inline-end:0; }
+}
 .folder-fan {
   position:fixed;position-anchor:--filed;inset:auto;position-area:block-end span-inline-start;justify-self:end;
   position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;position-visibility:anchors-visible;

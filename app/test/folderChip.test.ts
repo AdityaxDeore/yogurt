@@ -6,10 +6,11 @@ import type { FolderIconId } from '../src/shared/folderAppearance'
 import type { Folder, Meeting, MeetingCard } from '../src/shared/types'
 import { PastNotes } from '../src/renderer/src/screens/Home'
 import { FolderChip, FolderPicker } from '../src/renderer/src/components/FolderPicker'
+import { WorkspaceFolders } from '../src/renderer/src/folders'
 import { People } from '../src/renderer/src/components/People'
 
 const state = vi.hoisted(() => ({ all: [] as Folder[], mine: [] as Folder[] }))
-vi.mock('../src/renderer/src/folders', () => ({ useFolderRead: () => ({ folders: state.mine }), useFolders: (id?: string) => id ? state.mine : state.all, setMeetingsInFolder: vi.fn() }))
+vi.mock('../src/renderer/src/folders', async original => ({ ...await original<typeof import('../src/renderer/src/folders')>(), useFolderRead: () => ({ folders: state.mine }), useFolders: (id?: string) => id ? state.mine : state.all, setMeetingsInFolder: vi.fn() }))
 vi.mock('../src/renderer/src/i18n', async original => ({ ...await original<typeof import('../src/renderer/src/i18n')>(), useLanguage: () => 'en' }))
 vi.mock('../src/renderer/src/motion', async original => ({ ...await original<typeof import('../src/renderer/src/motion')>(), useReducedMotion: () => false }))
 vi.mock('../src/renderer/src/components/TrashToast', () => ({ toasts: { add: vi.fn(), close: vi.fn() } }))
@@ -59,7 +60,7 @@ it('shows the filed chip when another folder was chosen', () => {
   expect(html).toContain('>Alpha</span>')
 })
 
-it.each([1, 2, 3, 6])('keeps every folder name in a single note picker and counts stacked folders (%i folders)', count => {
+it.each([1, 2, 3, 6])('shows a chip for each folder inside one note picker button (%i folders)', count => {
   state.mine = [
     { ...alpha, icon: 'star' as const, color: 'amber' as const },
     suggested,
@@ -77,12 +78,27 @@ it.each([1, 2, 3, 6])('keeps every folder name in a single note picker and count
   expect(html).not.toContain('data-folder-icon=')
   expect([...html.matchAll(/class="meeting-folder-name">([^<]+)</g)].map(match => match[1])).toEqual(names)
   expect([...html.matchAll(/class="meeting-folder-pill" data-folder-color="([^"]+)"/g)].map(match => match[1])).toEqual(state.mine.map(folder => folder.color))
-  if (count === 1) {
-    expect(html).not.toContain('popover=')
-  } else {
-    expect(html).toContain(`<bdi>${count}</bdi>`)
-    expect(html).toMatch(/popover="manual"[^>]*aria-hidden="true"/)
+  expect(html.match(/class="meeting-folder-slot"/g)).toHaveLength(count)
+  expect(html).not.toContain('folder-count')
+  expect(html).not.toContain('popover=')
+})
+
+it('shows both filed chips in the same order as the checked picker options on the note and Meetings row', () => {
+  state.all = [suggested, { ...alpha, id: 'other', name: 'Other' }, alpha]
+  state.mine = [alpha, suggested]
+  const picker = renderToStaticMarkup(createElement(FolderPicker, { meetingId: 'meeting', testId: 'picker', onNew() {} }))
+  const checked = [...picker.matchAll(/<button[^>]*aria-checked="true"[^>]*>(.*?)<\/button>/g)].map(match => match[1].replace(/<[^>]*>/g, ''))
+  expect(checked).toEqual([suggested.name, alpha.name])
+  const card: MeetingCard = { id: 'meeting', title: 'Budget review', state: 'done', startedAt: 1, endedAt: 2, preview: '', eventId: null, app: null, language: null, titleSource: 'user', attendees: [], folders: state.mine }
+  const note = createElement(FolderChip, { meetingId: card.id })
+  const row = createElement(PastNotes, { cards: [card], day: '', more: false, sentinel() {}, onOpen() {} })
+  for (const target of [note, row]) {
+    const html = renderToStaticMarkup(createElement(WorkspaceFolders, { value: state.all }, target))
+    expect(html.match(/class="meeting-folder-slot"/g)).toHaveLength(2)
+    expect([...html.matchAll(/class="meeting-folder-name">([^<]+)</g)].map(match => match[1])).toEqual(checked)
+    if (target === note) expect(html).toContain(`aria-label="${checked.join(', ')}"`)
   }
+  expect(card.folders).toEqual([alpha, suggested])
 })
 
 it('shares folder labels without nesting buttons, and retains Home navigation and loading behavior', () => {

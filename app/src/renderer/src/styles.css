@@ -741,6 +741,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-properties>div { min-width:0; }
 .note-properties>div:first-child { flex:none;max-width:48%; }
 .note-properties>div:last-child { margin-inline-start:auto;flex:none;inline-size:min(164px,30%); }
+.note-properties>div:last-child:has(.meeting-folder-slot + .meeting-folder-slot) { flex:1 0 min(42%,320px); }
 .note-properties>div:has(.note-folder-proposal) { min-width:min(32%,145px); }
 .note-properties dt { position:absolute;width:1px;height:1px;white-space:nowrap;overflow:hidden;clip-path:inset(50%); }
 /* An alternate calendar title shares its own line with the time. */
@@ -752,6 +753,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
   .note-properties>div:first-child { flex-basis:100%;max-width:100%; }
   .note-properties>div:nth-child(2) { flex:1; }
   .note-properties>div:last-child { inline-size:min(164px,40cqw); }
+  .note-folder-value:has(.meeting-folder-slot + .meeting-folder-slot) { --folder-limit:55cqi; }
 }
 .note-properties .note-date-chip-time { font-weight:400;color:var(--note-secondary); }
 .note-properties dd { margin:0;min-width:0; }
@@ -766,21 +768,17 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-folder-control .folder-stack { margin-inline-end:-6px;max-width:calc(100% + 6px); }
 .note-properties .folder-stack>.note-chip { position:static;padding-inline:6px; }
 .note-folder-control .folder-fan { margin-inline-end:6px; }
-.note-folder-value { display:flex;align-items:center;gap:6px;min-width:0; }
-.note-folder-value:has(.folder-glyph) { font-weight:400;color:var(--note-label); }
+.note-folder-value { display:flex;align-items:center;justify-content:end;overflow:hidden;min-width:0; }
+.note-folder-value:has(.folder-glyph) { gap:6px;font-weight:400;color:var(--note-label); }
 /* Size the outgoing label against the slot, even when the new label is shorter. */
 .note-folder-leaving { position:absolute;inset-inline-end:0;inset-block:0;display:flex;align-items:center;max-width:calc(100% - 6px);pointer-events:none;opacity:0; }
 @media (prefers-reduced-motion:no-preference) {
   .folder-stack:has(.note-folder-leaving) [data-testid=note-folders-summary]>.note-folder-value { animation:motion-fade var(--dur-base) ease-in-out both; }
   .note-folder-leaving { animation:motion-fade var(--dur-base) ease-in-out reverse both; }
 }
-/* Measure a long name against the slot without widening the count's hit area. */
-.note-properties [data-crowded]>:first-child { position:absolute;inset-inline-end:0;max-width:min(140px,100% - 6px);visibility:hidden; }
 .note-properties .note-folder-name>.meeting-folder-dot { position:absolute;inset-inline-start:9px;top:50%;transform:translateY(-50%); }
 .note-properties [data-testid=note-folders-summary] { display:flex;align-items:center;gap:6px;min-width:0; }
 .note-properties .note-chip[data-pills]:hover { background:transparent; }
-.note-properties .note-chip[data-pills]:hover [data-testid=note-folders-summary] .meeting-folder-pill { border-color:var(--control-border);background:var(--control);color:var(--ink); }
-.note-properties .meeting-folder-pill { font-size:13px;font-weight:500;color:var(--note-name); }
 .note-properties .note-chip[data-empty] { color:var(--note-label); }
 .note-properties .note-chip svg { width:14px;height:14px;flex:none; }
 .note-properties .note-chip svg:not(:where(.folder-glyph *)) { color:var(--muted); }
