@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openStore, type Person, type Store } from '../src/main/store'
+import { resultCards } from '../src/main/searchThread'
 import { searchPeopleIndex } from '../src/main/people'
 
 let store: Store
@@ -18,6 +19,19 @@ const search = (query: string, folder?: string) => store.search(query, 30, folde
 const ids = (query: string, folder?: string) => search(query, folder).map(h => h.meetingId)
 
 describe('meeting search', () => {
+  it('uses the linked day for browsing, text matches and the search result time', () => {
+    const linked = make('Planning', 12), other = make('Planning', 10)
+    store.updateMeeting(linked.id, { eventId: 'event', eventStartedAt: at(10, 9) })
+    const date = { start: at(10, 0), end: at(11, 0) }
+    for (const q of ['', 'planning']) {
+      const { hits, total } = store.searchPage(q, 10, undefined, { date }, true)
+      expect(total).toBe(2)
+      expect(hits.map(h => h.meetingId)).toEqual([other.id, linked.id])
+      expect(resultCards(store, undefined, hits).map(m => m.startedAt)).toEqual([at(10), at(10, 9)])
+    }
+    expect(ids('planning nov 12')).toEqual([])
+  })
+
   it('finds standup nov 10 by local start time, including both day boundaries', () => {
     const first = make('Team standup'), last = make('Team standup'), outside = make('Team standup', 11)
     store.updateMeeting(first.id, { startedAt: at(10, 0) })

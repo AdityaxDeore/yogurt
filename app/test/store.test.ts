@@ -226,6 +226,27 @@ describe('store', () => {
     expect(s.markInterrupted()).toBe(0)
   })
 
+  it('pages by event start and id across a tie, both in Meetings and in a folder', () => {
+    const s = fresh()
+    const folder = s.createFolder('Studio')
+    const make = (startedAt: number, eventStartedAt?: number) => s.createMeeting({
+      ...base, state: 'done', startedAt, eventId: eventStartedAt == null ? null : 'event-' + startedAt, eventStartedAt,
+    })
+    const newer = make(30), late = make(40, 20), early = make(5, 20), older = make(10)
+    const tied = [late.id, early.id].sort().reverse()
+    const expected = [newer.id, ...tied, older.id]
+    for (const id of expected) s.addToFolder(folder.id, id)
+    for (const scope of [undefined, folder.id]) {
+      const first = s.meetingCards({ limit: 2, folder: scope })
+      const second = s.meetingCards({ limit: 3, folder: scope, before: { at: 20, id: first[1].id } })
+      expect([...first, ...second].map(m => m.id)).toEqual(expected)
+    }
+    expect(s.folderMeetingChoices(folder.id).map(m => m.id)).toEqual(expected)
+    expect(s.meeting(late.id)?.startedAt).toBe(40)
+    s.updateMeeting(late.id, { eventId: null, eventStartedAt: null })
+    expect(s.meetingCards({ limit: 1 })[0].id).toBe(late.id)
+  })
+
   it('lists past meetings as cards a page at a time, with the first words of their notes', () => {
     const s = fresh()
     const ms = [1, 2, 2, 3].map((at, i) => s.createMeeting({ ...base, title: `M${i}`, startedAt: at, state: 'done' }))

@@ -6,9 +6,10 @@ import { Search, Check, Circle, FileText } from '../components/Icons'
 import { memo, useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import type { MeetingCard } from '../../../shared/types'
 import { useScrollMemory } from '../useScrollMemory'
-import { loadUpTo } from '../paging'
+import { loadUpTo, meetingCursor } from '../paging'
 import { burst } from '../burst'
 import { useMeetingDateJump } from '../meetingDateJump'
+import { meetingListTime } from '../../../shared/dates'
 import { language, t } from '../../../shared/i18n'
 import { dayLabel, daysAgo, timeOf, useDay } from '../dates'
 import { useLanguage } from '../i18n'
@@ -118,7 +119,7 @@ export function usePastNotes(folder?: string, enabled = true) {
     loading.current = true
     const last = cards[cards.length - 1]
     const mine = seq.current
-    void window.yogurt.meetings.cards({ limit: PAGE, before: { at: last.startedAt, id: last.id }, ...(folder ? { folder } : {}) }).then((page) => {
+    void window.yogurt.meetings.cards({ limit: PAGE, before: meetingCursor(last), ...(folder ? { folder } : {}) }).then((page) => {
       if (mine !== seq.current) return
       loading.current = false
       setFailed(undefined)
@@ -179,12 +180,13 @@ export function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, show
   const days = useMemo(() => {
     const out: Array<{ key: string; label: string; date?: string; cards: MeetingCard[] }> = []
     for (const c of cards) {
-      const key = new Date(c.startedAt).toDateString()
+      const at = meetingListTime(c)
+      const key = new Date(at).toDateString()
       if (out.at(-1)?.key === key) out.at(-1)!.cards.push(c)
       else {
-        const age = daysAgo(c.startedAt)
-        const date = age >= -1 && age < 7 ? new Date(c.startedAt).toLocaleDateString(language(), { month: 'short', day: 'numeric' }) : undefined
-        out.push({ key, label: dayLabel(c.startedAt, { weekday: true }), date, cards: [c] })
+        const age = daysAgo(at)
+        const date = age >= -1 && age < 7 ? new Date(at).toLocaleDateString(language(), { month: 'short', day: 'numeric' }) : undefined
+        out.push({ key, label: dayLabel(at, { weekday: true }), date, cards: [c] })
       }
     }
     return out
@@ -250,7 +252,7 @@ export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, 
           {selected && <Check size={16} data-testid="meeting-selected" aria-hidden="true" />}
           {loading ? <span className="loading-bar" style={{ width: 45 }} />
             : when ? !selected && <FileText size={16} aria-hidden="true" />
-            : <time>{timeOf(c.startedAt)}</time>}
+            : <time>{timeOf(meetingListTime(c))}</time>}
         </span>
         <span className="meeting-description">
           <strong>{loading ? <span className="loading-bar" style={{ width: c.title.length * 6, maxWidth: '85%' }} /> : c.title}</strong>

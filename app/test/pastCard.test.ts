@@ -2,16 +2,30 @@ import { expect, it, vi } from 'vitest'
 import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { MeetingCard } from '../src/shared/types'
-import { PastCard } from '../src/renderer/src/screens/Home'
+import { PastCard, PastNotes } from '../src/renderer/src/screens/Home'
 import { timeOf } from '../src/shared/dates'
 import { meetingStatus } from '../src/shared/meetingStatus'
 
+vi.mock('../src/renderer/src/i18n', async original => ({ ...await original<typeof import('../src/renderer/src/i18n')>(), useLanguage: () => 'en' }))
+vi.mock('../src/renderer/src/components/TrashToast', () => ({ toasts: { add: vi.fn(), close: vi.fn() } }))
 vi.mock('../src/renderer/src/components/FolderPicker', () => ({
   FolderPicker: () => null,
   FolderChip: ({ rowFolders, children }: { rowFolders: MeetingCard['folders']; children: ReactNode }) => rowFolders?.length ? children : createElement('button', { 'data-testid': 'row-suggestion' }, 'Suggested folder'),
 }))
 const meeting: MeetingCard = { id: 'meeting', title: 'Planning', state: 'done', startedAt: 1, endedAt: 60001, attendees: [], folders: [], preview: '', eventId: null, app: null, language: null, titleSource: 'user' }
 const render = (props: Partial<Parameters<typeof PastCard>[0]> = {}) => renderToStaticMarkup(createElement(PastCard, { c: meeting, me: '', onOpen() {}, ...props }))
+
+it('uses the event day and time for a late recording and the recording start without a linked time', () => {
+  const startedAt = new Date(2026, 11, 14, 11, 19).getTime()
+  const eventStartedAt = new Date(2026, 11, 13, 10, 45).getTime()
+  const card = { ...meeting, startedAt, eventId: 'calendar', eventStartedAt }
+  const html = renderToStaticMarkup(createElement(PastNotes, { cards: [card], day: '', more: false, sentinel() {}, onOpen() {} }))
+  expect(html).toContain(`data-row-heading="${new Date(eventStartedAt).toDateString()}"`)
+  expect(html).toContain(`<time>${timeOf(eventStartedAt)}</time>`)
+  for (const c of [{ ...card, eventId: null }, { ...card, eventStartedAt: null }]) {
+    expect(render({ c })).toContain(`<time>${timeOf(startedAt)}</time>`)
+  }
+})
 
 it('shows an empty prepared note with Personal notes and no recording duration', () => {
   const html = render({ c: { ...meeting, state: 'prepared', endedAt: null } })

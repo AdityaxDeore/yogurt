@@ -112,6 +112,8 @@ const toFolder = (r: Row): Folder => ({ id: String(r.id), name: String(r.name), 
 const folderAppearance = (icon: unknown, color: unknown): FolderAppearance => ({ icon: isFolderIcon(icon) ? icon : 'folder', color: isFolderColor(color) ? color : 'default' })
 /** a meeting column's value is not a meeting in the Trash */
 const notTrashed = (col: string) => ` AND ${col} NOT IN (SELECT id FROM meetings WHERE trashed_at IS NOT NULL)`
+// Match meetingListTime in shared/dates. Use the same expression in the index, order and page boundary.
+const LIST_TIME = 'CASE WHEN event_id IS NOT NULL AND event_started_at IS NOT NULL THEN event_started_at ELSE started_at END'
 const FOLDER_COLS = `sp.*, (SELECT count(*) FROM folder_meetings x WHERE x.folder_id = sp.id${notTrashed('x.meeting_id')}) AS count,
   (SELECT max(m.started_at) FROM folder_meetings x JOIN meetings m ON m.id = x.meeting_id WHERE x.folder_id = sp.id AND m.trashed_at IS NULL) AS latest_at`
 /** a folder name: one line, trimmed, at most 200 characters; blank is no name */
@@ -319,6 +321,7 @@ export class Store {
       if (!meetingCols.includes(name)) this.db.exec(`ALTER TABLE meetings ADD COLUMN ${name} ${type}`)
     }
     if (!meetingCols.includes('event_started_at')) this.db.exec('ALTER TABLE meetings ADD COLUMN event_started_at INTEGER')
+    this.db.exec(`CREATE INDEX IF NOT EXISTS meetings_list_time ON meetings(${LIST_TIME} DESC, id DESC)`)
     if (!meetingCols.includes('transcription_state')) this.db.exec('ALTER TABLE meetings ADD COLUMN transcription_state TEXT')
     if (!meetingCols.includes('transcription_was_pending')) this.db.exec('ALTER TABLE meetings ADD COLUMN transcription_was_pending INTEGER NOT NULL DEFAULT 0')
     if (!meetingCols.includes('transcription_spoken')) this.db.exec('ALTER TABLE meetings ADD COLUMN transcription_spoken TEXT')
@@ -806,10 +809,9 @@ export class Store {
     const from = `FROM meetings m LEFT JOIN notes n ON n.meeting_id = m.id${folder == null ? '' : ' JOIN folder_meetings sm ON sm.meeting_id = m.id AND sm.folder_id = ?'} WHERE m.trashed_at IS NULL
       ${ids ? 'AND m.id IN (SELECT value FROM json_each(?))' : ''}`
     const sp = [...(folder == null ? [] : [folder]), ...(ids ? [JSON.stringify(ids)] : [])]
-    const rows = before == null
-      ? this.db.prepare(`SELECT ${cols} ${from} ORDER BY m.started_at DESC, m.id DESC LIMIT ?`).all(...sp, limit)
-      : this.db.prepare(`SELECT ${cols} ${from} AND (m.started_at < ? OR (m.started_at = ? AND m.id < ?)) ORDER BY m.started_at DESC, m.id DESC LIMIT ?`)
-        .all(...sp, before.at, before.at, before.id, limit)
+    const boundary = before ? `AND (${LIST_TIME}, m.id) < (?, ?)` : ''
+    const rows = this.db.prepare(`SELECT ${cols} ${from} ${boundary} ORDER BY ${LIST_TIME} DESC, m.id DESC LIMIT ?`)
+      .all(...sp, ...(before ? [before.at, before.id] : []), limit)
     return (rows as Row[]).map((r) => ({
       ...this.readMeeting(r),
       ...(r.gist == null ? {} : { gist: String(r.gist) }),
@@ -840,10 +842,10 @@ export class Store {
     if (browse && !q.trim() && !options.people?.length && !options.companies?.length) {
       const where = 'FROM meetings WHERE trashed_at IS NULL'
         + (folders.length ? ' AND id IN (SELECT meeting_id FROM folder_meetings WHERE folder_id IN (SELECT value FROM json_each(?)))' : '')
-        + (options.date ? ' AND started_at >= ? AND started_at < ?' : '')
+        + (options.date ? ` AND ${LIST_TIME} >= ? AND ${LIST_TIME} < ?` : '')
       const args = [...(folders.length ? [JSON.stringify(folders)] : []), ...(options.date ? [options.date.start, options.date.end] : [])]
       const total = Number(this.db.prepare('SELECT count(*) AS n ' + where).get(...args)!.n)
-      const rows = this.db.prepare('SELECT id ' + where + ' ORDER BY started_at DESC, id DESC LIMIT ? OFFSET ?')
+      const rows = this.db.prepare('SELECT id ' + where + ` ORDER BY ${LIST_TIME} DESC, id DESC LIMIT ? OFFSET ?`)
         .all(...args, limit, options.offset ?? 0)
       return { hits: rows.map(r => hitOf(String(r.id), [])), total }
     }
@@ -860,11 +862,11 @@ export class Store {
     if (!words.length && !date && !people.length && !options.companies?.length) return { hits: [], total: 0 }
     const inScope = (col: string) => notTrashed(col)
       + (!folders.length ? '' : ` AND ${col} IN (SELECT meeting_id FROM folder_meetings WHERE folder_id IN (SELECT value FROM json_each(?)))`)
-      + (date ? ` AND ${col} IN (SELECT id FROM meetings WHERE started_at >= ? AND started_at < ?)` : '')
+      + (date ? ` AND ${col} IN (SELECT id FROM meetings WHERE ${LIST_TIME} >= ? AND ${LIST_TIME} < ?)` : '')
     const args = [...(folders.length ? [JSON.stringify(folders)] : []), ...(date ? [date.start, date.end] : [])]
     const rows = this.db.prepare(`SELECT id, title, attendees,
       (SELECT group_concat(f.name, char(10)) FROM folders f JOIN folder_meetings fm ON fm.folder_id = f.id WHERE fm.meeting_id = meetings.id) AS folders
-      FROM meetings WHERE 1${inScope('id')} ORDER BY started_at DESC, id DESC`).all(...args) as Row[]
+      FROM meetings WHERE 1${inScope('id')} ORDER BY ${LIST_TIME} DESC, id DESC`).all(...args) as Row[]
     const tokens = (text: string) => text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
     const score = (tokens: string[], word: string, prefix: boolean, value: number, fuzzy = true) => {
       if (tokens.some(w => CJK.test(word) ? w.includes(word) : w === word || (prefix && w.startsWith(word)))) return value
@@ -1011,10 +1013,10 @@ export class Store {
   /** The folder goes; its meetings stay where they are (only the links go, by ON DELETE CASCADE) */
   deleteFolder(id: string) { this.db.prepare('DELETE FROM folders WHERE id = ?').run(id) }
   folderMeetingChoices(folderId: string) {
-    const rows = this.db.prepare(`SELECT m.id, m.title, m.started_at, fm.folder_id FROM meetings m
+    const rows = this.db.prepare(`SELECT m.id, m.title, ${LIST_TIME} AS list_time, fm.folder_id FROM meetings m
       LEFT JOIN folder_meetings fm ON fm.meeting_id = m.id AND fm.folder_id = ?
-      WHERE m.trashed_at IS NULL ORDER BY m.started_at DESC, m.id DESC`).all(folderId)
-    return rows.map(row => ({ id: String(row.id), title: String(row.title), startedAt: Number(row.started_at), inFolder: row.folder_id != null }))
+      WHERE m.trashed_at IS NULL ORDER BY list_time DESC, m.id DESC`).all(folderId)
+    return rows.map(row => ({ id: String(row.id), title: String(row.title), startedAt: Number(row.list_time), inFolder: row.folder_id != null }))
   }
   addMeetingsToFolder(folderId: string, ids: string[]): boolean {
     return this.writeAtomically(() => {
