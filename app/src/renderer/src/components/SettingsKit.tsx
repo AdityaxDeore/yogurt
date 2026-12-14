@@ -107,15 +107,18 @@ export function SettingsChoices({ id, value, items, onValueChange, preview, ...p
     {items.map(item => <label key={item.value}>
       <input type="radio" className="sr-only" name={name} value={item.value} checked={item.value === value} onChange={() => { hadFocus.current = !!root.current?.contains(root.current.ownerDocument.activeElement); onValueChange(item.value) }} />
       <span className="settings-choice-preview" data-value={item.value} aria-hidden="true">
-        {preview === 'appearance' ? ['light', 'dark'].map(tone => <svg key={tone} className="settings-appearance-window" data-tone={tone} viewBox="0 0 80 48" fill="none">
-          <rect width="80" height="48" fill="var(--preview-desktop)" />
-          <rect x="6.5" y="6.5" width="67" height="35" rx="3" fill="var(--preview-window)" stroke="var(--preview-line)" />
-          <path d="M7 17h19v24H10a3 3 0 0 1-3-3Z" fill="var(--preview-sidebar)" />
-          <path d="M7 16.5h66M26.5 17v24" stroke="var(--preview-line)" />
-          <g fill="var(--preview-mark)"><circle cx="11.5" cy="11.5" r="1.5" /><circle cx="16.5" cy="11.5" r="1.5" /><circle cx="21.5" cy="11.5" r="1.5" /></g>
-          <rect x="10" y="21" width="13" height="4" rx="1" fill="var(--primary)" />
-          <path d="M11 29h10m-10 5h7" stroke="var(--preview-mark)" strokeWidth="2" strokeLinecap="round" />
-          <path d="M33 23h20m-20 6h32m-32 6h26" stroke="var(--preview-mark)" strokeWidth="2" strokeLinecap="round" />
+        {preview === 'appearance' ? ['light', 'dark'].map(tone => <svg key={tone} className="settings-appearance-window" data-tone={tone} viewBox="0 0 180 92" preserveAspectRatio="xMidYMin slice" fill="none">
+          <rect width="180" height="92" fill="var(--preview-desktop)" />
+          <rect x="16" y="13" width="148" height="97" rx="7" fill="var(--preview-window)" stroke="var(--preview-line)" />
+          <path d="M17 20q0-6 6-6h31v78H17Z" fill="var(--preview-sidebar)" />
+          <g fill="var(--preview-mark)">{[24,29,34].map(x => <circle key={x} cx={x} cy="21" r="1.5" />)}</g>
+          <rect x="22" y="31" width="27" height="6" rx="2" fill="var(--preview-window)" />
+          <path d="M25 44h17m-17 7h12m-12 14h15m-15 7h19" stroke="var(--preview-mark)" strokeWidth="2" strokeLinecap="round" />
+          <rect x="132" y="19" width="22" height="7" rx="3" fill="var(--primary)" />
+          <text x="65" y="43" fontSize="17" fontWeight="600" fill="var(--preview-ink)" direction="ltr">Aa</text>
+          <path d="M65 49h88" stroke="var(--preview-line)" />
+          <path d="M66 58h46m-46 17h33" stroke="var(--preview-ink)" strokeWidth="3" strokeLinecap="round" />
+          <path d="M66 65h79M66 82h68" stroke="var(--preview-mark)" strokeWidth="2" strokeLinecap="round" />
         </svg>) : item.value === 'pill' ? <RecordingPill time="" illustration /> : item.value === 'notch' ? <span className="settings-notch-preview" /> : null}
       </span>
       <span>{item.label}</span>

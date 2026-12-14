@@ -253,27 +253,28 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
         {page('general', () => <>
           <section aria-labelledby="settings-personalization-heading">
           <h2 id="settings-personalization-heading" className="settings-section-heading">{t('Personalization')}</h2>
-          <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
-            <div className="settings-row">
+          <div className="settings-group settings-profile"><LoadingContent pending={!prefs} testId="settings-loading">
+            <div className="settings-personal">
+              <div className="settings-row">
+                <div className="settings-row-copy">
+                  <SettingsLabel htmlFor="settings-name" className="settings-label">{t('Your name')}</SettingsLabel>
+                  <SettingsInfo>{t('Helps Yogurt tell which speaker is you and spell your name right.')}</SettingsInfo>
+                </div>
+                <input aria-labelledby="settings-name-label" id="settings-name" data-testid="settings-name" disabled={general.busy('settings-name-retry')} value={name} maxLength={80} autoComplete="name" spellCheck={false}
+                  onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+                  className="settings-name-field" />
+              </div>
+              <AppLanguage language={prefs?.language ?? ''} systemLocale={prefs?.systemLocale} onChange={value => {
+                void window.yogurt.settings.setLanguage(value).then(locale => {
+                  setPrefs(p => p && { ...p, language: value, locale })
+                  applyLanguage(locale)
+                })
+              }} />
+            </div>
+            <div className="settings-row settings-appearance">
               <SettingsLabel htmlFor="settings-theme" data-settings-keywords={[t('Light theme'), t('Dark theme')].join(' ')} className="settings-label settings-row-copy">{t('Appearance')}</SettingsLabel>
               <SettingsChoices preview="appearance" id="settings-theme" data-testid="settings-theme" value={prefs?.theme ?? 'system'} disabled={!prefs || general.busy('settings-theme-retry')}
                   onValueChange={value => theme(value as Theme)} items={THEMES().map(([value, label]) => ({ value, label }))} />
-            </div>
-            <AppLanguage language={prefs?.language ?? ''} systemLocale={prefs?.systemLocale} onChange={value => {
-              void window.yogurt.settings.setLanguage(value).then(locale => {
-                setPrefs(p => p && { ...p, language: value, locale })
-                applyLanguage(locale)
-              })
-            }} />
-
-            <div className="settings-row">
-              <div className="settings-row-copy">
-                <SettingsLabel htmlFor="settings-name" className="settings-label">{t('Your name')}</SettingsLabel>
-                <SettingsInfo>{t('Helps Yogurt tell which speaker is you and spell your name right.')}</SettingsInfo>
-              </div>
-              <input aria-labelledby="settings-name-label" id="settings-name" data-testid="settings-name" disabled={general.busy('settings-name-retry')} value={name} maxLength={80} autoComplete="name" spellCheck={false}
-                onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-                className="settings-name-field" />
             </div>
           </LoadingContent></div></section>
           <section aria-labelledby="settings-startup-heading">
@@ -292,11 +293,6 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
           <section aria-labelledby="settings-app-visibility-heading">
           <h2 id="settings-app-visibility-heading" className="settings-section-heading">{osWords({ mac: t('Menu bar and Dock'), other: t('App visibility') })}</h2>
           <div className="settings-group"><LoadingContent pending={!prefs}>
-            {prefs && (!onMac() || prefs.appVisibility === 'both' || prefs.appVisibility === 'dock') && <AppIconPicker value={prefs.appIcon} busy={general.busy('settings-app-icon-retry')}
-              onValueChange={value => general.save(async () => {
-                await window.yogurt.settings.setAppIcon(value)
-                setPrefs(p => p && { ...p, appIcon: value })
-              }, 'settings-app-icon-retry')} />}
             {onMac() ? <div className="settings-row">
               <div className="settings-row-copy">
                 <SettingsLabel htmlFor="settings-visibility" className="settings-label">{t('Show Yogurt in')}</SettingsLabel>
@@ -314,6 +310,11 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
               await window.yogurt.settings.setShowNextMeeting(on)
               setPrefs(p => p && { ...p, showNextMeeting: on })
             }, 'settings-next-meeting-retry')} />
+            {prefs && (!onMac() || prefs.appVisibility === 'both' || prefs.appVisibility === 'dock') && <AppIconPicker value={prefs.appIcon} busy={general.busy('settings-app-icon-retry')}
+              onValueChange={value => general.save(async () => {
+                await window.yogurt.settings.setAppIcon(value)
+                setPrefs(p => p && { ...p, appIcon: value })
+              }, 'settings-app-icon-retry')} />}
           </LoadingContent></div></section>
           <section aria-labelledby="settings-recording-visibility-heading">
           <h2 id="settings-recording-visibility-heading" className="settings-section-heading">{t('Recording visibility')}</h2>
