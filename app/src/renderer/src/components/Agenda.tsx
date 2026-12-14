@@ -166,14 +166,15 @@ export function Agenda({ revision, recording, onStart, onOpen, jumpTo }: Actions
           <h3>{failedCalendar ?? t('No meetings')}</h3>
           {failedCalendar && <button type="button" className="workspace-button" onClick={() => void load()}>{t('Try again')}</button>}
         </div>
-          : calendar.events.map((event) => <Event key={event.id} event={event} me={me} now={now} near={event.id === primary} initial={event.id === defaultEvent?.id} selected={event.id === detail?.id} onInspect={(button, pointer) => { opener.current = button; if (detail?.id === event.id) closeDetails(); else setInspected({ at: selected, id: event.id, pointer }) }} recording={recording} />)}
+          : calendar.events.map((event) => <Event key={event.id} event={event} me={me} now={now} near={event.id === primary} initial={event.id === defaultEvent?.id} onOpen={onOpen} selected={event.id === detail?.id} onInspect={(button, pointer) => { opener.current = button; if (detail?.id === event.id) closeDetails(); else setInspected({ at: selected, id: event.id, pointer }) }} recording={recording} />)}
       </div></>)}
     </LoadingContent></div></ScrollFade>
     {calendar?.status === 'granted' && shownDetail && <EventDetails motionProps={presence.props} key={shownDetail.id} event={shownDetail} recording={recording} onStart={onStart} now={now} onOpen={onOpen} onClose={closeDetails} opener={opener.current} />}
   </aside>
 }
 
-export function Event({ event, me, now, near, initial, selected, onInspect, recording, loading = false }: Pick<Actions, 'recording'> & {
+export function Event({ event, me, now, near, initial, selected, onInspect, onOpen, recording, loading = false }: Pick<Actions, 'recording'> & {
+  onOpen?: Actions['onOpen']
   loading?: boolean; event: AgendaEvent; me: string; now: number; near: boolean; initial: boolean; selected: boolean; onInspect: (button: HTMLButtonElement, pointer: boolean) => void
 }) {
   const phase = eventPhase(event, now)
@@ -192,12 +193,14 @@ export function Event({ event, me, now, near, initial, selected, onInspect, reco
     }
   })
   useEffect(() => () => animation.current?.cancel(), [])
+  const featured = near && !mine && !loading
   const marker = mine ? recording.paused ? t('Paused') : t('Recording') : event.note ? t('Has notes') : undefined
-  return <article ref={row} className={`agenda-event ${phase}`} data-testid={loading ? "agenda-skeleton" : "event"} data-selected={selected} data-agenda-default={initial} data-has-note={!loading && !!event.note} data-recording={!loading && mine} data-faded={!loading && phase === 'past' && !mine}>
+  return <article ref={row} className={`agenda-event ${phase}`} data-testid={loading ? "agenda-skeleton" : "event"} data-next={featured} data-selected={selected} data-agenda-default={initial} data-has-note={!loading && !!event.note} data-recording={!loading && mine} data-faded={!loading && phase === 'past' && !mine}>
     <div className="agenda-time">{loading ? <span className="loading-bar" style={{ width: 45 }} /> : timeOf(event.start)}</div>
     <div className="agenda-event-body">
       <div className="agenda-heading">
         <h3><button disabled={loading} data-testid={loading ? undefined : "event-details"} className="agenda-title" aria-expanded={selected} aria-controls={selected ? "agenda-event-details" : undefined} onClick={e => onInspect(e.currentTarget, e.detail > 0)}>{loading ? <span className="loading-bar" style={{ width: '85%' }} /> : event.title || t('Meeting')}</button></h3>
+        {featured && phase === 'live' && <span className="agenda-now">{t('Now')}</span>}
         {!loading && marker && <span className="agenda-marker" role="img" aria-label={marker}>
           {mine ? <LevelBars height={14} className="agenda-levels" testId="agenda-recording-levels" paused={recording.paused} stillBars /> : <FileText size={13} aria-hidden="true" />}
         </span>}
@@ -205,7 +208,38 @@ export function Event({ event, me, now, near, initial, selected, onInspect, reco
       {(loading || (phase === 'live' || mine) && event.attendees.length > 0) && <p className="agenda-people" title={event.attendees.map((p) => p.name).join(', ')}>{loading ? <span className="loading-bar" style={{ width: '60%' }} /> : peopleSummary(event.attendees, me)}</p>}
       {!mine && phase === 'upcoming' && near && <span className="agenda-live">{t('Starts in {count} min', { count: Math.ceil((event.start - now) / 60_000) })}</span>}
     </div>
+    {featured && onOpen && <NextActions key={event.id} event={event} now={now} recording={recording} onOpen={onOpen} />}
   </article>
+}
+
+/** A note can be prepared before the call without starting the recorder. */
+function NextActions({ event, now, recording, onOpen }: Pick<Actions, 'recording' | 'onOpen'> & { event: AgendaEvent; now: number }) {
+  const joinable = useJoinWindow(event.start, event.end)
+  const url = joinable && event.url?.trim()
+  // A prepared note stays readable when the call goes live. Recording remains in the details.
+  const action = event.note ? 'open' : agendaNoteAction(event, recording, now)
+  const [pending, setPending] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const prepare = async () => {
+    setPending(true); setFailed(false)
+    try { await openEventNote(event, onOpen) }
+    catch { setFailed(true) } finally { setPending(false) }
+  }
+  if (!url && (!action || action === 'start')) return null
+  return <div className="agenda-next-actions">
+    {action && action !== 'start' && <button className="workspace-button" disabled={pending} onClick={() => void prepare()}>
+      {action === 'open' ? t('Open note') : t('Prepare note')}
+    </button>}
+    {url && <a className="workspace-button" href={url} target="_blank" rel="noreferrer">{t('Join meeting')}<ExternalLink size={12} aria-hidden="true" /></a>}
+    {failed && <p role="alert" className="text-danger">{t("Yogurt couldn't start the notes.")}</p>}
+  </div>
+}
+
+async function openEventNote(event: AgendaEvent, open: Actions['onOpen']) {
+  if (event.note) return open(event.note.id)
+  const result = await window.yogurt.meetings.prepare(event.id, event.start)
+  if ('error' in result) throw new Error(result.error)
+  open(result.id)
 }
 
 function EventDetails({ motionProps, event, recording, onOpen, onStart, now, onClose, opener }: { motionProps: ReturnType<typeof usePopoverPresence>['props']; event: AgendaEvent; now: number; onClose: (restoreFocus?: boolean) => void; opener: HTMLButtonElement | null } & Pick<Actions, 'recording' | 'onOpen' | 'onStart'>) {
@@ -221,11 +255,7 @@ function EventDetails({ motionProps, event, recording, onOpen, onStart, now, onC
     try {
       if (action === 'start') await onStart(event.id)
       else if (action === 'open' && noteId) onOpen(noteId)
-      else if (action === 'prepare') {
-        const result = await window.yogurt.meetings.prepare(event.id, event.start)
-        if ('error' in result) throw new Error(result.error)
-        onOpen(result.id)
-      }
+      else if (action === 'prepare') await openEventNote(event, onOpen)
     } catch { setFailed(true) } finally { setPending(false) }
   }
   useAgendaCard(panel, opener, onClose)

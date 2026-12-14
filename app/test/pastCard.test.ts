@@ -3,6 +3,7 @@ import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { MeetingCard } from '../src/shared/types'
 import { PastCard } from '../src/renderer/src/screens/Home'
+import { timeOf } from '../src/shared/dates'
 import { meetingStatus } from '../src/shared/meetingStatus'
 
 vi.mock('../src/renderer/src/components/FolderPicker', () => ({
@@ -40,7 +41,13 @@ it('does not offer suggestions for filed meetings, trash, loading rows or lists 
   expect(render({ c: { ...meeting, folders: [folder] } })).toContain('data-testid="past-note-folder"')
 })
 
-it('keeps people before every status in the accessible reading order, replacing time and duration', () => {
+it('keeps private note text out of loading placeholders and trash rows', () => {
+  const c = { ...meeting, preview: 'Unpublished draft' }
+  expect(render({ c, loading: true })).not.toContain(c.preview)
+  expect(render({ c, fixed: true })).not.toContain(c.preview)
+})
+
+it('keeps people before every status in the accessible reading order, replacing the time', () => {
   const variants: Partial<MeetingCard>[] = [
     { state: 'recording' }, { state: 'recording', paused: true },
     ...(['preparing', 'queued', 'transcribing', 'waiting-model', 'waiting-recording', 'manual', 'stopped', 'error'] as const).map(transcriptionState => ({ transcriptionState })),
@@ -60,8 +67,27 @@ it('keeps people before every status in the accessible reading order, replacing 
   }
 })
 
-it('keeps time and duration for normal rows, and statuses out of loading placeholders', () => {
-  expect(render()).toContain('<time>')
-  expect(render()).toContain('past-note-duration')
+it.each([false, true])('keeps the start time and a preview without a duration (selected %s)', selected => {
+  const c = { ...meeting, durationMs: 42 * 60_000, preview: 'Review the proposal.' }
+  const html = render({ c, selected })
+  expect(html).toContain(`<time>${timeOf(c.startedAt)}</time>`)
+  expect(html).toContain(c.preview)
+  expect(html).not.toContain('42 min')
+  expect(html).not.toContain('past-note-duration')
+  expect(render({ c, fixed: true })).not.toContain(c.preview)
+  expect(render({ c: { ...c, state: 'recording' } })).not.toContain(c.preview)
+})
+
+it('keeps each filed folder independently named and available without its icon', () => {
+  const folders = ['Studio', 'Launch', 'Research'].map((name, i) => ({
+    name, id: String(i), icon: 'star' as const, color: 'violet' as const,
+  }))
+  const html = render({ c: { ...meeting, folders }, openFolder() {} })
+  expect(html.match(/data-testid="past-note-folder"/g)).toHaveLength(folders.length)
+  for (const folder of folders) expect(html).toContain(`>${folder.name}</span></button>`)
+  expect(html).not.toContain('data-folder-icon')
+})
+
+it('keeps statuses out of loading placeholders', () => {
   expect(render({ loading: true, c: { ...meeting, transcriptionState: 'manual' } })).not.toContain('Not transcribed')
 })

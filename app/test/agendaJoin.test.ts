@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { Agenda } from '../src/renderer/src/components/Agenda'
+import { Agenda, Event } from '../src/renderer/src/components/Agenda'
 
 const fixture = vi.hoisted(() => ({ index: 0, day: {} as any, event: {} as any }))
 vi.mock('react', async original => {
@@ -24,4 +24,19 @@ it.each([[-600_001, false], [-600_000, true], [0, true], [1_800_000, false]])('u
   expect(html).toContain('event-details-content')
   expect(html.includes('Join meeting')).toBe(visible)
   expect(html.includes('href="https://call.example/meeting"')).toBe(visible)
+})
+
+it('lets people prepare before a call and read the prepared note once it starts', () => {
+  const event = { id: 'event', title: 'Review', start: 100, end: 200, attendees: [], url: null }
+  const render = (props: Partial<Parameters<typeof Event>[0]>) => renderToStaticMarkup(createElement(Event, {
+    event, me: '', now: 90, near: true, initial: true, selected: false, onOpen() {}, onInspect() {}, ...props,
+  }))
+  expect(render({})).toContain('Prepare note')
+  expect(render({})).not.toContain('Join meeting')
+  expect(render({ near: false })).not.toContain('Prepare note')
+  expect(render({ now: 120 })).not.toContain('Prepare note')
+  const prepared = render({ now: 120, event: { ...event, note: { id: 'note', state: 'prepared' } } })
+  expect(prepared).toContain('>Now<')
+  expect(prepared).toContain('Open note')
+  expect(prepared).not.toContain('Take notes')
 })
