@@ -345,7 +345,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .meeting-content { display:flex;align-items:center;gap:12px;min-width:0; }
 .meeting-identity { display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:7px;background:var(--control);color:var(--written); }
 .native-meeting-card .meeting-identity,.meeting-drag-preview .meeting-identity { display:flex;align-items:center;justify-content:flex-start;min-width:var(--time-width,62px);width:auto;height:21px;white-space:nowrap;background:transparent;color:var(--muted);font-size:12px;line-height:18px;font-variant-numeric:tabular-nums; }
-.native-meeting-card .meeting-identity.recording,.meeting-identity:has([data-icon=Check]) { color:var(--accent); }
+.meeting-identity:has([data-icon=Check]) { color:var(--accent); }
 .native-meeting-card .meeting-identity:has(time) { position:relative; }
 .native-meeting-card .meeting-identity:has(time)>svg { position:absolute;inset-block-start:22px; }
 .meeting-description { min-width:0;flex:1; }
@@ -372,6 +372,10 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
   .native-meeting-day { margin-top:17px; }
   .native-meeting-day .native-meeting-card { --time-width:56px;--time-gap:9px; }
   .native-meeting-day .native-meeting-link { padding-block:8px; }
+}
+/* A long localized time can use part of the gap without shifting the title. */
+@container meeting-library (360px <= width < 500px) {
+  .native-meeting-day .meeting-identity:has(time) { width:var(--time-width); }
 }
 @container meeting-library (width < 360px) {
   .native-meeting-card { --text-inset:var(--column-box-inset); }

@@ -47,7 +47,7 @@ it('keeps private note text out of loading placeholders and trash rows', () => {
   expect(render({ c, fixed: true }).replace(/<[^>]+>/g, '')).not.toContain(c.preview)
 })
 
-it('keeps people before every status in the accessible reading order, replacing the time', () => {
+it.each([false, true])('keeps the start time, title, people and status in reading order (selected %s)', selected => {
   const variants: Partial<MeetingCard>[] = [
     { state: 'recording' }, { state: 'recording', paused: true },
     ...(['preparing', 'queued', 'transcribing', 'waiting-model', 'waiting-recording', 'manual', 'stopped', 'error'] as const).map(transcriptionState => ({ transcriptionState })),
@@ -55,16 +55,27 @@ it('keeps people before every status in the accessible reading order, replacing 
   ]
   for (const attendees of [[], [{ name: 'Mina Park', email: null }]]) for (const variant of variants) {
     const c = { ...meeting, ...variant, attendees }
-    const html = render({ c, showFolders: false })
+    const html = render({ c, showFolders: false, selected })
     const label = renderToStaticMarkup(createElement('span', null, meetingStatus(c)!.label))
     const people = attendees.length ? 'Mina' : 'Personal notes'
+    const start = `<time>${timeOf(c.startedAt)}</time>`
+    expect(html).toContain(start)
+    expect(html.indexOf(start)).toBeLessThan(html.indexOf('>Planning<'))
+    expect(html.includes('data-testid="meeting-selected"')).toBe(selected)
+    expect(html).not.toMatch(/data-icon="(Mic|FileText)"/)
     expect(html.indexOf('>Planning<')).toBeLessThan(html.indexOf(`>${people}`))
     expect(html.indexOf(`>${people}`)).toBeLessThan(html.indexOf(label.slice(6, -7)))
-    expect(html).not.toContain('<time>')
     expect(html).not.toContain('past-note-duration')
     expect(html).toContain('meeting-meta row-swap-meta')
     if (meetingStatus(c)!.kind === 'needs-you') expect(html.match(/meeting-meta[\s\S]*$/)?.[0]).not.toContain('<svg')
   }
+})
+
+it('keeps the document icon and deletion label in Trash', () => {
+  const html = render({ fixed: true, showFolders: false, when: 'Deletes tomorrow' })
+  expect(html).toContain('data-icon="FileText"')
+  expect(html).toContain('Deletes tomorrow')
+  expect(html).not.toContain('<time>')
 })
 
 it.each([false, true])('keeps the start time and a preview without a duration (selected %s)', selected => {

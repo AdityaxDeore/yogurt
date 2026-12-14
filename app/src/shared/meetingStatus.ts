@@ -3,7 +3,7 @@ import type { MeetingCard } from './types'
 
 type Status = { kind: 'live' | 'working' | 'needs-you'; label: string; active?: true }
 
-/** The trailing slot shows only the highest-priority status; otherwise it keeps the time. */
+/** Only the highest-priority status is shown at the end of a meeting row. */
 export function meetingStatus(c: Pick<MeetingCard, 'state' | 'paused' | 'transcriptionState' | 'summaryStatus'>): Status | undefined {
   if (c.state === 'recording') return { kind: 'live', label: c.paused ? t('Paused') : t('Recording') }
   const state = c.transcriptionState

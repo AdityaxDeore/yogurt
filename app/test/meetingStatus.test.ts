@@ -41,7 +41,7 @@ it('shows post-recording transcription until the notes pipeline is ready to summ
   expect(status({ summaryStatus: 'done' })).toBeUndefined()
 })
 
-it('leaves the time slot to normal, prepared, empty and stopped-summary rows', () => {
+it('omits the trailing status on normal, prepared, empty and stopped-summary rows', () => {
   for (const state of ['done', 'stopped', 'prepared'] as const) for (const summaryStatus of [undefined, 'idle', 'done', 'empty', 'stopped'] as const) {
     expect(status({ state, summaryStatus })).toBeUndefined()
     expect(status({ state, summaryStatus, transcriptionState: 'done' })).toBeUndefined()

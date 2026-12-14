@@ -2,7 +2,7 @@ import { InlineError, ReadError } from '../components/InlineError'
 import { meetingStatus } from '../../../shared/meetingStatus'
 import { LoadingContent } from '../components/LoadingContent'
 import { StartRecording } from '../components/StartRecording'
-import { Mic, Search, Check, Circle, FileText } from '../components/Icons'
+import { Search, Check, Circle, FileText } from '../components/Icons'
 import { memo, useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import type { MeetingCard } from '../../../shared/types'
 import { useScrollMemory } from '../useScrollMemory'
@@ -245,11 +245,11 @@ export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, 
   }}>
     <button data-meeting-id={c.id} aria-keyshortcuts={fixed || loading ? undefined : 'Shift+F10'} disabled={loading} onClick={() => onOpen(c.id)} aria-pressed={selected} className="native-meeting-link">
       <span className="meeting-content">
-        <span className={`meeting-identity ${recording ? 'recording' : ''}`}>
+        <span className="meeting-identity">
           {selected && <Check size={16} data-testid="meeting-selected" aria-hidden="true" />}
           {loading ? <span className="loading-bar" style={{ width: 45 }} />
-            : recording ? !selected && <Mic className="flex-none" size={16} aria-hidden="true" />
-            : status || when ? !selected && <FileText size={16} aria-hidden="true" /> : <time>{timeOf(c.startedAt)}</time>}
+            : when ? !selected && <FileText size={16} aria-hidden="true" />
+            : <time>{timeOf(c.startedAt)}</time>}
         </span>
         <span className="meeting-description">
           <strong>{loading ? <span className="loading-bar" style={{ width: c.title.length * 6, maxWidth: '85%' }} /> : c.title}</strong>
