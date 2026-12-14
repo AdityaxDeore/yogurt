@@ -740,11 +740,6 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .folder-stack { display:inline-flex;min-width:0;max-width:100%;anchor-scope:--filed; }
 .folder-stack>button { display:flex;anchor-name:--filed;border-radius:11px; }
 .folder-stack>button:focus-visible { outline-offset:-1px; }
-/* Keep whole chips on the first line. The preview shows every line that would wrap. */
-.folder-stack[data-expanded] .note-folder-value {
-  flex-wrap:wrap;max-block-size:22px;overflow:clip;column-gap:5px;
-  .meeting-folder-slot { padding-inline-end:0; }
-}
 .folder-fan {
   position:fixed;position-anchor:--filed;inset:auto;position-area:block-end span-inline-start;justify-self:end;
   position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;position-visibility:anchors-visible;

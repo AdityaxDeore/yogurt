@@ -51,27 +51,26 @@ export function FolderStack({ folders: members, reduced, ...picker }: ComponentP
   const group = useRef<HTMLSpanElement>(null)
   const fan = useRef<HTMLSpanElement>(null)
   const [expanded, setExpanded] = useState(false)
+  const [crowded, setCrowded] = useState(false)
   const empty = folders.length === 0
   const label = empty ? t('Add to folder') : folders.map(f => f.name).reduce((a, b) => t('{a}, {b}', { a, b }))
   const membership = folders.map(f => f.id).join(',')
   const editing = picker['aria-expanded'] === true
-  // Even spread out, a long name can truncate or a full strip can wrap.
-  // Only show the wrapping preview when the inline chips cannot show every name.
+  // A slot clips an overlapping pill, while the name itself clips a long label.
+  // Choose a single reveal so the inline group stays put when the panel opens.
   useLayoutEffect(() => {
-    if (!expanded || editing || empty) { setExpanded(false); return }
-    const strip = group.current?.querySelector<HTMLElement>('[data-testid=note-folders-summary] .note-folder-value')
-    if (!strip) return
-    const names = Array.from(strip.querySelectorAll<HTMLElement>('.meeting-folder-name'))
-    const measure = () => {
-      if (strip.scrollHeight > strip.clientHeight || names.some(name => name.scrollWidth > name.clientWidth)) fan.current?.showPopover()
-      else fan.current?.hidePopover()
-    }
+    const parts = group.current?.querySelectorAll<HTMLElement>('[data-testid=note-folders-summary] :is(.meeting-folder-slot,.meeting-folder-name)')
+    if (!parts?.length) { setCrowded(false); return }
+    const measure = () => setCrowded(Array.from(parts).some(el => el.scrollWidth > el.clientWidth))
     const observer = new ResizeObserver(measure)
-    observer.observe(strip)
-    names.forEach(name => observer.observe(name))
+    parts.forEach(part => observer.observe(part))
     measure()
     return () => observer.disconnect()
-  }, [expanded, editing, empty, membership, label])
+  }, [membership, label])
+  useLayoutEffect(() => {
+    if (editing || empty) setExpanded(false)
+    else if (expanded && crowded) fan.current?.showPopover()
+  }, [expanded, crowded, editing, empty])
   useEffect(() => {
     if (!expanded) return
     const dismiss = (event: globalThis.KeyboardEvent) => {
@@ -82,7 +81,7 @@ export function FolderStack({ folders: members, reduced, ...picker }: ComponentP
     document.addEventListener('keydown', dismiss, true)
     return () => document.removeEventListener('keydown', dismiss, true)
   }, [expanded])
-  return <span className="folder-stack" ref={group} data-expanded={expanded || undefined}
+  return <span className="folder-stack" ref={group} data-expanded={expanded && !crowded || undefined}
     onPointerEnter={() => { if (!empty && !editing) setExpanded(true) }}
     onPointerLeave={e => { if (!e.currentTarget.matches(':focus-within')) setExpanded(false) }}
     onFocus={() => { if (!empty && !editing) setExpanded(true) }}
@@ -94,7 +93,7 @@ export function FolderStack({ folders: members, reduced, ...picker }: ComponentP
             : <FolderSlots folders={folders} />}
         </span>
       </FolderValue>
-      {expanded && !editing && <span ref={fan} popover="manual" className="folder-fan" aria-hidden="true">
+      {expanded && crowded && !editing && <span ref={fan} popover="manual" className="folder-fan" aria-hidden="true">
         {folders.map(f => <FolderPill key={f.id} folder={f} />)}
       </span>}
     </button>
