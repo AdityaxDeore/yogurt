@@ -408,20 +408,22 @@ test('a meeting row dragged onto a folder goes into it; ⌘K on a folder page lo
     await withMeetings(app, page)
     await newFolder(page, 'Acme')
     await page.getByTestId('nav-home').click()
-    const preview = page.evaluate(() => new Promise<{ width: number; height: number; text: string | null; icon: boolean }>((resolve) => {
+    const meeting = page.getByTestId('past-note').filter({ hasText: 'Customer call with Acme' })
+    const start = await meeting.locator('time').textContent()
+    const preview = page.evaluate(() => new Promise<{ time?: string | null; title?: string | null; extra: boolean }>((resolve) => {
       const original = DataTransfer.prototype.setDragImage
       DataTransfer.prototype.setDragImage = function (element, x, y) {
-        const { width, height } = element.getBoundingClientRect()
-        resolve({ width, height, text: element.textContent, icon: !!element.querySelector('.meeting-identity') })
+        resolve({
+          time: element.querySelector('time')?.textContent,
+          title: element.querySelector('strong')?.textContent,
+          extra: !!element.querySelector('.meeting-folders, .meeting-excerpt, [data-testid=past-note-attendees]'),
+        })
         DataTransfer.prototype.setDragImage = original
         original.call(this, element, x, y)
       }
     }))
-    await page.getByTestId('past-note').filter({ hasText: 'Customer call with Acme' }).dragTo(folder(page, 'Acme').getByTestId('sidebar-folder-open'))
-    const dragged = await preview
-    expect(dragged).toMatchObject({ text: 'Customer call with Acme', icon: true })
-    expect(dragged.width).toBeLessThanOrEqual(280)
-    expect(dragged.height).toBeLessThanOrEqual(54)
+    await meeting.dragTo(folder(page, 'Acme').getByTestId('sidebar-folder-open'))
+    expect(await preview).toEqual({ time: start, title: 'Customer call with Acme', extra: false })
     await expect(page.locator('.meeting-drag-preview')).toHaveCount(0)
     await expectFolderCount(page, 'Acme', 1)
     await page.getByTestId('past-note').filter({ hasText: 'Design crit' }).dragTo(folder(page, 'Acme').getByTestId('sidebar-folder-open'))

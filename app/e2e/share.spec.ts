@@ -128,6 +128,23 @@ test('Share opens one menu for the link dialog, text and HTML notes, transcript,
     await page.keyboard.press('Meta+Shift+C')
     await expect(page.getByTestId('share-said')).toHaveText('Copied')
     expect((await clip(app)).text).toContain('Launch plan')
+
+    // The inline action follows the selected tab and copies the same rich text as Share.
+    await page.getByTestId('note-notes-tab').click()
+    const copyNotes = page.getByRole('button', { name: 'Copy my notes', exact: true })
+    await expect(copyNotes).toHaveCount(0)
+    await page.getByTestId('note-mine').fill('My follow-up')
+    await copyNotes.press('Enter')
+    await expect.poll(async () => (await clip(app)).text).toContain('My follow-up')
+    await page.getByTestId('note-summary-tab').click()
+    await expect(copyNotes).toHaveCount(0)
+    await page.getByRole('button', { name: 'Copy summary', exact: true }).click()
+    await expect.poll(() => clip(app)).toMatchObject({
+      text: expect.stringContaining('Launch plan\n• '),
+      html: expect.stringContaining('<h2>Launch plan</h2>'),
+    })
+    await page.getByTestId('note-transcript-toggle').click()
+    await expect(page.getByRole('button', { name: 'Copy summary', exact: true })).toHaveCount(0)
   } finally { await putClipboardBack(app); await app.close() }
 })
 
@@ -170,6 +187,7 @@ test('while the summary is being written, copy and export are disabled and the s
     await page.getByTestId('note-stop').click()
     await page.getByRole('tab', { name: 'Summary', exact: true }).click()
     await expect(page.getByTestId('note-enhanced')).toHaveAttribute('data-status', /waiting|writing/, { timeout: 30_000 })
+    await expect(page.getByRole('button', { name: 'Copy summary', exact: true })).toHaveCount(0)
     await page.getByTestId('share-button').click()
     for (const id of ['share-copy-summary', 'share-export']) {
       await expect(page.getByTestId(id)).toBeDisabled()

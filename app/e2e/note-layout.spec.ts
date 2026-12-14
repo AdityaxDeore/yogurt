@@ -86,6 +86,33 @@ test('the workspace keeps Meetings and Back navigation, including a return from 
   } finally { await app.close() }
 })
 
+test('a narrow right-to-left note keeps its header controls and follows the visual tab order', async () => {
+  const { app, page } = await launch({ YOGURT_SYSTEM_LANGUAGES: 'ar' })
+  try {
+    await fake(app, 'manyMeetings', 1)
+    await page.reload()
+    await page.setViewportSize({ width: 720, height: 520 })
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await page.getByTestId('past-note').click()
+    const summary = page.getByTestId('note-summary-tab'), mine = page.getByTestId('note-notes-tab')
+    await summary.press('ArrowLeft')
+    await expect(mine).toBeFocused()
+    await expect(page.getByTestId('note-mine')).toBeVisible()
+    await mine.press('ArrowRight')
+    await expect(summary).toBeFocused()
+    await expect(page.getByTestId('note-enhanced-editor')).toBeVisible()
+    const share = page.getByTestId('share-button')
+    await share.click()
+    await expect(page.getByTestId('share-menu')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(share).toBeFocused()
+    await page.getByTestId('note-folders').click()
+    await expect(page.getByTestId('folder-new')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('note-folders')).toBeFocused()
+  } finally { await app.close() }
+})
+
 test('Share beside the meeting controls offers explicit copy choices and Download a copy', async () => {
   const { app, page } = await launch()
   await keepClipboard(app)
@@ -222,14 +249,21 @@ test('linking an event updates the date chip, people chip and Summary separately
   const { app, page } = await launch()
   try {
     const id = await finished(app, page)
-    await page.getByTestId('note-date').click()
+    await expect(page.getByTestId('note-metadata').getByRole('term')).toHaveText(['Meeting', 'People', 'Folder'])
+    const date = page.getByTestId('note-date')
+    await date.click()
     await expect(page.getByTestId('note-date-events-toggle')).toHaveCount(0)
     await page.getByTestId('note-date-event').filter({ hasText: 'Team standup' }).click()
     await expect(page.getByTestId('note-title')).toHaveText('Team standup')
+    await expect(date).toHaveAccessibleName(/^Team standup, /)
+    await expect(date).not.toContainText('Team standup', { useInnerText: true })
     await expect(page.getByTestId('note-attendees-summary')).toHaveText('Ann, Bo')
-    // The Meeting popup now sits over the property rows below it.
     await page.keyboard.press('Escape')
-    await expect(page.getByTestId('note-date')).toBeFocused()
+    await expect(date).toBeFocused()
+    await page.getByTestId('note-title').getByRole('button').click()
+    await page.getByTestId('note-title-input').fill('Launch decisions')
+    await page.getByTestId('note-title-input').press('Enter')
+    await expect(date).toContainText('Team standup', { useInnerText: true })
     await page.getByTestId('note-attendees').click()
     await expect(page.getByTestId('people-row')).toHaveCount(3)
     expect((await page.evaluate((id) => window.yogurt.meetings.get(id), id))?.eventId).toMatch(/^fake-standup:/)

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { Meeting } from '../src/shared/types'
-import { selectUpcomingAgendaDay } from './agendaDate'
+import { seedAgendaAtNoon, selectUpcomingAgendaDay } from './agendaDate'
 
 const main = join(import.meta.dirname, '../out/main/index.js')
 
@@ -20,7 +20,7 @@ const fake = <T>(app: ElectronApplication, fn: string, arg?: unknown): Promise<T
 const routeOf = (page: Page) => page.evaluate(() => window.yogurt.nav.current())
 const meetingOf = (page: Page, id: string) => page.evaluate((id) => window.yogurt.meetings.get(id), id) as Promise<Meeting>
 
-// Prepared notes remain supported by the backend, but the agenda no longer creates one on click.
+// Seed prepared notes for calendar events outside the next-meeting card.
 async function prepareCalendarNote(page: Page, title: string) {
   const id = await page.evaluate(async (title) => {
     const at = Date.now()
@@ -34,7 +34,7 @@ async function prepareCalendarNote(page: Page, title: string) {
   return id
 }
 
-test('meeting rows show captured duration, excluding gaps, only after recording finishes', async () => {
+test('meeting rows keep start times when selected and omit durations even for finished recordings', async () => {
   const { app, page, userData } = await launch()
   const db = new DatabaseSync(join(userData, 'yogurt.db'), { timeout: 5000 })
   try {
@@ -47,18 +47,32 @@ test('meeting rows show captured duration, excluding gaps, only after recording 
     db.prepare("UPDATE meetings SET state = 'recording', ended_at = NULL, duration_ms = ? WHERE title = 'Hiring loop'").run(44 * 60_000)
     await page.reload()
     const card = (title: string) => page.getByTestId('past-note').filter({ hasText: title })
-    await expect(card('Budget review').getByTestId('past-note-duration')).toHaveText('32 min')
-    await expect(card('Weekly sync').getByTestId('past-note-duration')).toHaveText('35 min')
-    await expect(card('Customer call with Acme').getByTestId('past-note-duration')).toHaveText('1 min')
-    for (const title of ['Design crit', '1:1 with Maya', 'Hiring loop']) await expect(card(title).getByTestId('past-note-duration')).toHaveCount(0)
-    await expect(card('Hiring loop')).toContainText('Recording')
-    await expect(page.getByRole('heading', { name: 'Your meetings', exact: true })).toBeVisible()
+    const meetings = await page.evaluate(() => window.yogurt.meetings.cards({ limit: 6 }))
+    expect(meetings).toHaveLength(6)
+    for (const { title, startedAt, state } of meetings) {
+      await expect(card(title)).toBeVisible()
+      await expect(card(title)).not.toContainText(/\d+ min\b/)
+      if (state !== 'recording') {
+        const time = new Date(startedAt).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })
+        await expect(card(title).locator('time')).toHaveText(time)
+      }
+    }
+    await expect(card('Hiring loop')).toContainText('Recording', { useInnerText: true })
+    await expect(card('Hiring loop').getByTestId('past-note-preview')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Meetings', exact: true })).toBeVisible()
+    const budget = card('Budget review')
+    await budget.locator('.native-meeting-link').click({ modifiers: ['ControlOrMeta'] })
+    await expect(budget.getByTestId('meeting-selected')).toBeVisible()
+    await expect(budget.locator('time')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(budget.getByTestId('meeting-selected')).toHaveCount(0)
   } finally { db.close(); await app.close() }
 })
 
 test('a prepared calendar note keeps its notes without recording; Start recording reuses it; ⌘K finds its contents', async () => {
   const { app, page } = await launch()
   try {
+    await seedAgendaAtNoon(app, page)
     const coming = page.getByTestId('coming-up')
     const standup = coming.getByTestId('event').filter({ hasText: 'Team standup' })
     await expect(standup).toBeVisible()
@@ -69,8 +83,11 @@ test('a prepared calendar note keeps its notes without recording; Start recordin
     await expect(standup).toBeVisible()
     await expect(page.getByTestId('past-empty')).toBeVisible()
 
-    const id = await prepareCalendarNote(page, 'Team standup')
+    await expect(standup.getByRole('link', { name: 'Join meeting' })).toHaveAttribute('href', 'https://meet.google.com/fak-eeve-ntx')
+    await standup.getByRole('button', { name: 'Prepare note', exact: true }).press('Enter')
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'prepared')
+    const id = (await routeOf(page)).slice('/note/'.length)
+    await expect(page.locator('#home-agenda-toggle')).toHaveAttribute('aria-expanded', 'false')
     await expect(page.getByTestId('rec-mic-chip')).toHaveCount(0)
     await expect(page.getByTestId('pre-call-status')).toHaveCount(0)
     await page.getByTestId('recording-choices').click()
@@ -90,6 +107,8 @@ test('a prepared calendar note keeps its notes without recording; Start recordin
     await page.keyboard.type('Check the pricing page with Ann')
     await expect.poll(async () => (await page.evaluate((id) => window.yogurt.notes.get(id), id)).mine, { timeout: 5000 }).toContain('pricing')
     await page.getByTestId('nav-home').click()
+    await expect(page.getByTestId('past-note-preview')).toContainText('Check the pricing page with Ann')
+    await expect(standup.getByRole('button', { name: 'Open note', exact: true })).toBeVisible()
     await standup.getByTestId('event-details').click()
     await page.getByTestId('event-open').click()
     expect(await routeOf(page)).toBe(`/note/${id}`)
@@ -110,7 +129,6 @@ test('a prepared calendar note keeps its notes without recording; Start recordin
     await expect(card).toBeVisible()
     // the two invited, and Cy Dao, whom the fake Zoom call shows too (names from the call join the attendees)
     await expect(card.getByTestId('past-note-attendees')).toHaveText('Ann, Bo, Cy')
-    await expect(card.getByTestId('past-note-preview')).toHaveCount(0)
     await expect(page.getByTestId('past-day').first()).toContainText('Today')
 
     await page.keyboard.press('Meta+k')
@@ -148,9 +166,11 @@ test('agenda opens details on demand and the title bar records the current event
     const details = page.getByTestId('event-details-content')
     await expect(page.getByTestId('event')).toHaveCount(3)
     await expect(details).toHaveCount(0)
-    await expect(page.getByTestId('event-prepare')).toHaveCount(0)
-    await expect(page.getByTestId('event-open')).toHaveCount(0)
-    await expect(page.getByTestId('event-start')).toHaveCount(0)
+    const events = page.getByTestId('event')
+    await expect(events.getByRole('button', { name: 'Prepare note', exact: true })).toHaveCount(1)
+    await expect(event('Later meeting').getByRole('button', { name: 'Prepare note', exact: true })).toBeVisible()
+    await expect(events.getByRole('button', { name: /^(Open note|Take notes)$/ })).toHaveCount(0)
+    await expect(events.getByRole('link', { name: 'Join meeting' })).toHaveCount(0)
     await expect(page.getByTestId('new-note')).toHaveText('Take notes · Current meeting')
     await event('Earlier meeting').getByTestId('event-details').click()
     await expect(page.getByTestId('home')).toBeVisible()
@@ -174,18 +194,19 @@ test('agenda opens details on demand and the title bar records the current event
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
     expect(await routeOf(page)).toBe(`/note/${current}`)
     await page.getByTestId('nav-home').click()
-    await expect(page.getByTestId('event-start')).toHaveCount(0)
     await expect(event('Current meeting').getByRole('img', { name: 'Recording', exact: true })).toBeVisible()
+    await expect(events.getByRole('button', { name: 'Take notes', exact: true })).toHaveCount(0)
     await event('Current meeting').getByTestId('event-details').click()
     await details.getByRole('button', { name: 'Open note', exact: true }).click()
     expect(await routeOf(page)).toBe(`/note/${current}`)
     await page.getByTestId('note-stop').click()
     await page.getByTestId('nav-home').click()
-    await expect(page.getByTestId('event-start')).toHaveCount(0)
+    await expect(event('Current meeting')).toBeVisible()
+    await expect(events.getByRole('button', { name: 'Take notes', exact: true })).toHaveCount(0)
   } finally { await app.close() }
 })
 
-test('New note records with no event, and nothing records before the click', async () => {
+test('Record starts an unattached recording only on click, with New note in the dropdown', async () => {
   const { app, page } = await launch()
   try {
     expect(await fake<{ route: string }>(app, 'main')).toMatchObject({ route: '' })
@@ -194,6 +215,12 @@ test('New note records with no event, and nothing records before the click', asy
     await page.reload()
     await expect(page.getByTestId('new-note')).toBeVisible()
     await expect(page.getByTestId('new-note')).toHaveText('Record')
+    await expect(page.getByTestId('home').getByRole('button', { name: 'New note', exact: true })).toHaveCount(0)
+    await page.getByTestId('recording-choices').click()
+    await expect(page.getByTestId('recording-new-note')).toBeVisible()
+    await expect(page.getByTestId('recording-new-note')).toContainText('New note')
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('recording-new-note')).toHaveCount(0)
     const before = await page.evaluate(() => window.yogurt.meetings.cards({ limit: 50 }))
     expect(before.filter((c) => c.state === 'recording')).toEqual([])
     await page.getByTestId('new-note').click()
@@ -319,44 +346,79 @@ test('Home remembers a hidden Agenda after relaunch and keeps the recording menu
   } finally { await app.close() }
 })
 
-test('the Meetings title and first row stay in place when the sidebar peeks', async () => {
+test('Meetings and notes remember their Agenda choices independently', async () => {
+  const { app, page } = await launch()
+  try {
+    await fake(app, 'manyMeetings', { n: 1, clean: true })
+    await page.reload()
+    const agenda = page.getByRole('complementary', { name: 'Agenda' })
+    const meeting = page.getByTestId('past-note').filter({ hasText: 'Budget review' })
+    await expect(agenda).toBeVisible()
+    await meeting.click()
+    await expect(page.getByTestId('note-title')).toHaveText('Budget review')
+    await expect(agenda).toBeHidden()
+    await page.getByTestId('nav-home').click()
+    await expect(agenda).toBeVisible()
+    await page.getByRole('button', { name: 'Hide Agenda' }).press('Enter')
+    await expect(agenda).toBeHidden()
+    await meeting.click()
+    await expect(page.getByTestId('note-title')).toHaveText('Budget review')
+    await page.getByRole('button', { name: 'Show Agenda' }).press('Enter')
+    await expect(agenda).toBeVisible()
+    await page.getByTestId('nav-home').click()
+    await expect(meeting).toBeVisible()
+    await expect(agenda).toBeHidden()
+    await page.reload()
+    await expect(meeting).toBeVisible()
+    await expect(agenda).toBeHidden()
+    await meeting.click()
+    await expect(page.getByTestId('note-title')).toHaveText('Budget review')
+    await expect(agenda).toBeVisible()
+  } finally { await app.close() }
+})
+
+test('the Meetings title, first row and search stay available when the sidebar peeks', async () => {
   const { app, page } = await launch()
   try {
     await fake(app, 'manyMeetings', { n: 2, clean: true })
     await page.reload()
-    const title = page.getByRole('heading', { name: 'Your meetings', exact: true })
+    const title = page.getByRole('heading', { name: 'Meetings', exact: true })
     const row = page.getByTestId('past-note').first()
     const search = page.getByRole('button', { name: 'Search meetings', exact: true })
     const workspace = page.getByTestId('workspace')
-    const boxes = () => Promise.all([title.boundingBox(), row.boundingBox()])
+    const checkList = async () => {
+      await expect(title).toBeInViewport()
+      await expect(row).toBeInViewport()
+      await expect(row).toContainText('Budget review')
+    }
     await expect(row).toBeVisible()
     await expect(page.locator('.library-load')).toHaveAttribute('data-loading-phase', 'ready')
 
-    // With the 270px calendar, pinning at 1170px crosses the page's 700px breakpoint.
+    // Pinning changes the list width and can move search between the sidebar and the heading.
     for (const [colorScheme, width] of [['light', 1440], ['dark', 1170], ['dark', 900]] as const) {
       await page.setViewportSize({ width, height: 900 })
       await page.emulateMedia({ colorScheme, reducedMotion: 'no-preference' })
       await expect(search).toBeHidden()
-      const pinned = await boxes()
+      await expect(page.getByTestId('search-open')).toBeVisible()
+      await checkList()
       await page.getByTestId('sidebar-collapse').press('Enter')
       await expect(search).toBeVisible()
-      const collapsed = await boxes()
-      // Pinning changes the list width but preserves both vertical positions.
-      expect(collapsed.map(box => box!.y)).toEqual(pinned.map(box => box!.y))
+      await checkList()
 
       await page.mouse.move(2, 200)
       await expect(workspace).toHaveAttribute('data-peeking', 'true')
       await expect(search).toBeVisible()
-      expect(await boxes()).toEqual(collapsed)
+      await checkList()
       await page.getByTestId('search-open').hover()
       await page.mouse.move(720, 200)
       await expect(workspace).toHaveAttribute('data-peeking', 'false')
       await expect(search).toBeVisible()
-      expect(await boxes()).toEqual(collapsed)
+      await checkList()
 
       await page.getByTestId('sidebar-expand').press('Enter')
       await expect(search).toBeHidden()
-      expect(await boxes()).toEqual(pinned)
+      await expect(page.getByTestId('search-open')).toBeVisible()
+      await checkList()
     }
   } finally { await app.close() }
 })
@@ -390,6 +452,7 @@ test('wide folder and Trash pages centre their headings and empty states on the 
 test('calendar not asked yet: one button asks, then the meetings show', async () => {
   const { app, page } = await launch({ YOGURT_FAKE_CALENDAR: 'notDetermined' })
   try {
+    await seedAgendaAtNoon(app, page)
     const off = page.getByTestId('calendar-off')
     await expect(off).toBeVisible()
     await expect(off.getByRole('button')).toHaveCount(1)
@@ -486,7 +549,7 @@ for (const theme of ['light', 'dark'] as const) {
       await jump('December 12')
       await expect(agenda.getByRole('button', { name: 'Saturday, December 12', exact: true })).toHaveAttribute('aria-pressed', 'true')
       await expect.poll(() => library.evaluate(el => el.scrollTop)).toBe(0)
-      await expect(library.getByRole('heading', { name: 'Your meetings', exact: true })).toBeFocused()
+      await expect(library.getByRole('heading', { name: 'Meetings', exact: true })).toBeFocused()
 
       await library.focus()
       await jump('December 13')
@@ -555,13 +618,14 @@ test('search: from any screen, as you type, arrows and Enter, Esc closes; a slow
   } finally { await app.close() }
 })
 
-test('markup in a note never runs in search results', async () => {
+test('markup in a note stays plain text in Meetings and search results', async () => {
   const { app, page } = await launch()
   try {
     await fake(app, 'manyMeetings', 3)
     await page.reload()
-    // on a busy machine the reload can still be starting when ⌘K is pressed; wait for the meetings, then the box
-    await expect(page.getByTestId('past-note').first()).toBeVisible()
+    const preview = page.getByTestId('past-note').filter({ hasText: 'Weekly sync' }).getByTestId('past-note-preview')
+    await expect(preview).toContainText('<img')
+    await expect(preview.locator('img')).toHaveCount(0)
     await page.keyboard.press('Meta+k')
     await expect(page.getByTestId('search')).toBeVisible()
     await page.keyboard.type('script')
@@ -698,6 +762,7 @@ test('workspace navigation stays usable with the sidebar closed; nothing in it i
 test('unlinking a prepared calendar note keeps the edited title, people and notes', async () => {
   const { app, page } = await launch()
   try {
+    await seedAgendaAtNoon(app, page)
     const id = await prepareCalendarNote(page, 'Team standup')
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'prepared')
     await page.evaluate(async (id) => {

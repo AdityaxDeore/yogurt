@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-for (const theme of ['light', 'dark'] as const) test(`folder labels leave the meeting identity alone and yield in a narrow window (${theme})`, async () => {
+for (const theme of ['light', 'dark'] as const) test(`folder labels stay usable alongside the meeting title and time in a narrow window (${theme})`, async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
     ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-e2e-')),
   } })
@@ -21,15 +21,17 @@ for (const theme of ['light', 'dark'] as const) test(`folder labels leave the me
       }
     }, theme)
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(w => !w.webContents.getURL().includes('#'))!.setContentSize(1280, 800))
-    await expect.poll(() => page.evaluate(() => innerWidth)).toBe(1280)
     await page.reload()
     const row = page.getByTestId('past-note'), pills = row.getByTestId('past-note-folder')
     await expect(pills).toHaveText(['Customers', 'Fundraise'])
-    await expect(pills.first()).toBeVisible()
-    await expect(pills.first()).toHaveCSS('height', '22px')
-    await expect(pills.first()).toHaveCSS('font-size', '11px')
-    await expect(pills.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-    await expect(pills.first().locator('.meeting-folder-dot')).toHaveCSS('width', '7px')
+    for (const [index, color] of ['violet', 'amber'].entries()) {
+      await expect(pills.nth(index)).toHaveAttribute('data-folder-color', color)
+      await expect(pills.nth(index).locator('.meeting-folder-dot')).toBeVisible()
+      await expect(pills.nth(index).locator('svg')).toHaveCount(0)
+    }
+    const time = row.locator('time')
+    await expect(time).toBeVisible()
+    const start = await time.textContent()
     await expect(row.locator('.meeting-identity[data-folder-color], .meeting-identity .folder-glyph')).toHaveCount(0)
     const drag = page.evaluate(() => new Promise<{ text: string | null; folderTile: boolean; identity: boolean }>(resolve => {
       const original = DataTransfer.prototype.setDragImage
@@ -40,7 +42,7 @@ for (const theme of ['light', 'dark'] as const) test(`folder labels leave the me
       }
     }))
     await row.dragTo(page.getByTestId('sidebar-folder-open').filter({ hasText: 'Customers' }))
-    expect(await drag).toEqual({ text: 'Budget review', folderTile: false, identity: true })
+    expect(await drag).toEqual({ text: `${start}Budget review`, folderTile: false, identity: true })
     await pills.last().click()
     await expect(page.getByTestId('sidebar-folder-open').filter({ hasText: 'Fundraise' })).toHaveAttribute('aria-current', 'page')
     await expect(page.getByTestId('past-note-folder')).toHaveCount(0)
@@ -51,24 +53,21 @@ for (const theme of ['light', 'dark'] as const) test(`folder labels leave the me
     await expect(row.locator('.meeting-identity[data-folder-color], .meeting-identity .folder-glyph')).toHaveCount(0)
     await page.getByTestId('nav-home').click()
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(w => !w.webContents.getURL().includes('#'))!.setContentSize(720, 520))
-    await expect.poll(() => page.evaluate(() => innerWidth)).toBe(720)
-    await expect(row.getByTestId('past-note-folders')).toBeHidden()
-    await expect(pills).toHaveCount(2)
-    await expect(pills.first()).toBeHidden()
-    await expect(pills.last()).toBeHidden()
+    await expect(page.getByTestId('workspace')).toHaveClass(/sidebar-collapsed/)
+    await expect(row.getByTestId('past-note-folders')).toBeVisible()
+    await expect(pills).toHaveText(['Customers', 'Fundraise'])
     await expect(pills.first()).toHaveAttribute('title', 'Customers')
-    const dimensions = await row.evaluate(el => {
-      const title = el.querySelector('.meeting-description strong')!, box = title.getBoundingClientRect(), row = el.getBoundingClientRect()
-      const unfiled = el.cloneNode(true) as HTMLElement
-      unfiled.querySelector('.meeting-folders')!.remove()
-      el.after(unfiled)
-      const withoutFolders = unfiled.querySelector('.meeting-description strong')!.getBoundingClientRect().width
-      unfiled.remove()
-      return { title: box.width, withoutFolders, within: box.right <= row.right, scroll: el.scrollWidth, width: el.clientWidth }
-    })
-    expect(dimensions.title).toBeGreaterThan(100)
-    expect(dimensions.title).toBeCloseTo(dimensions.withoutFolders, 1)
-    expect(dimensions.within).toBe(true)
-    expect(dimensions.scroll).toBe(dimensions.width)
+    await expect(time).toBeInViewport()
+    await expect(row.getByText('Budget review', { exact: true })).toBeInViewport()
+    for (const pill of await pills.all()) {
+      await expect(pill).toBeInViewport()
+      await pill.click({ trial: true })
+    }
+    await pills.first().press('Enter')
+    await expect(page.getByTestId('folder-title')).toHaveText('Customers')
+    await expect(page.getByTestId('past-note-folder')).toHaveCount(0)
+    await expect(row).toContainText('Budget review')
+    await page.getByTestId('nav-back').click()
+    await expect(pills).toHaveText(['Customers', 'Fundraise'])
   } finally { await app.close() }
 })

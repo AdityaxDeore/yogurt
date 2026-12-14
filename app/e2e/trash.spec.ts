@@ -72,24 +72,24 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) test(`a moving
   } finally { await app.close() }
 })
 
-test('meeting rows swap metadata for More without shifting content and share pointer and keyboard actions', async () => {
+test('meeting rows keep the time in place when More appears and share pointer and keyboard actions', async () => {
   const { app, page } = await launch()
   try {
     await withMeetings(app, page)
     const card = row(page, 'Budget review'), link = card.locator('.native-meeting-link'), more = card.getByTestId('past-note-more')
     await page.mouse.move(0, 0)
     await expect(more).toHaveCSS('opacity', '0')
-    const meta = card.locator('.meeting-meta')
-    await expect(meta).toHaveCSS('opacity', '1')
+    const time = link.locator('time')
+    await expect(time).toBeVisible()
+    await expect(time).not.toBeEmpty()
+    await expect(link).not.toContainText(/\d+ min\b/)
+    const stamp = await time.innerText()
     const before = await link.boundingBox()
-    const metaBefore = await meta.boundingBox()
-    const rowBox = await card.boundingBox()
-    expect(rowBox!.x + rowBox!.width - metaBefore!.x - metaBefore!.width).toBeCloseTo(12)
     await card.hover()
     await expect(more).toHaveCSS('opacity', '1')
     await expect(more).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-    await expect(meta).toHaveCSS('opacity', '0')
-    expect((await meta.boundingBox())!.width).toEqual(metaBefore!.width)
+    await expect(time).toBeVisible()
+    await expect(time).toHaveText(stamp)
     expect(await link.boundingBox()).toEqual(before)
     await more.hover()
     expect(await more.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await more.evaluate(el => {
@@ -100,6 +100,8 @@ test('meeting rows swap metadata for More without shifting content and share poi
     await link.focus()
     await page.keyboard.press('Tab')
     await expect(more).toBeFocused()
+    await expect(more).toHaveCSS('opacity', '1')
+    await expect(time).toHaveText(stamp)
     await page.keyboard.press('Space')
     const menu = page.getByTestId('meeting-row-menu')
     await expect(menu.getByRole('menuitem')).toHaveText(['Select', 'Add to folder', 'Move to Trash'])

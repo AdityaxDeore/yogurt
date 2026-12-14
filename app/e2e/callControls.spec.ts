@@ -43,7 +43,10 @@ test('paused recording controls fit the minimum window and keep focus inside eac
     const bars = page.getByTestId('recording-return').locator('.recording-return-icon')
     const time = page.getByTestId('recording-return').locator('time')
     const agenda = page.locator('#home-agenda-toggle')
-    // Agenda keeps its own column at the minimum window, so the paused recorder beside it is compact.
+    // Notes open with room for the timer. Revealing Agenda switches to the compact recorder.
+    await expect(agenda).toHaveAttribute('aria-expanded', 'false')
+    await expect(time).toBeVisible()
+    await agenda.click()
     await expect(agenda).toHaveAttribute('aria-expanded', 'true')
     await expect(time).not.toBeVisible()
     await expect(bars).toHaveCSS('opacity', '1')
