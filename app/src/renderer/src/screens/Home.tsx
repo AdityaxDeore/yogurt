@@ -39,8 +39,8 @@ export function Home({ open, openSearch, openFolder, agendaJump, searching, onCa
     <div className="native-library" ref={past.setRoot} tabIndex={-1}>
       <div className="library-page-heading justify-between">
         <h1>{t('Meetings')}</h1>
-        <button className="workspace-search home-search" onClick={openSearch} aria-haspopup="dialog" aria-keyshortcuts={onMac() ? 'Meta+K' : 'Control+K'} title={`${t('Search meetings')} (${keys('⌘K')})`}>
-          <Search size={16} aria-hidden="true" /><span>{t('Search meetings')}</span><kbd aria-hidden="true">{keys('⌘K')}</kbd>
+        <button className="workspace-search home-search" aria-label={t('Search meetings')} onClick={openSearch} aria-haspopup="dialog" aria-keyshortcuts={onMac() ? 'Meta+K' : 'Control+K'} title={`${t('Search meetings')} (${keys('⌘K')})`}>
+          <Search size={16} aria-hidden="true" /><span>{t('Search')}</span><kbd aria-hidden="true">{keys('⌘K')}</kbd>
         </button>
       </div>
       {past.failed && !!past.cards?.length && <InlineError testId="meetings-read-error" retry={past.retry} />}
@@ -215,9 +215,10 @@ export function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, show
 
 // Treat ordinary words as whole units at the ellipsis. Leave unbroken text
 // (such as a URL or a Japanese sentence) to the browser's native truncation.
-const Preview = memo(function Preview({ text }: { text: string }) {
-  return <span className="meeting-excerpt" data-testid="past-note-preview"><bdi>{text.split(/(\s+)/).map((part, index) =>
-    index % 2 === 1 || part.length > 24 ? part : <span key={index}>{part}</span>)}</bdi></span>
+const RowText = memo(function RowText({ text }: { text: string }) {
+  if (!/\s/.test(text)) return text
+  return <bdi>{text.split(/(\s+)/).map((part, index) =>
+    index % 2 === 1 || part.length > 24 ? part : <span key={index}>{part}</span>)}</bdi>
 })
 
 /** when: a trailing label in place of time; fixed: not dragged onto folders */
@@ -255,9 +256,9 @@ export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, 
             : <time>{timeOf(meetingListTime(c))}</time>}
         </span>
         <span className="meeting-description">
-          <strong>{loading ? <span className="loading-bar" style={{ width: c.title.length * 6, maxWidth: '85%' }} /> : c.title}</strong>
+          <strong>{loading ? <span className="loading-bar" style={{ width: c.title.length * 6, maxWidth: '85%' }} /> : <RowText text={c.title} />}</strong>
           <span data-testid={loading ? undefined : "past-note-attendees"} title={c.attendees.map((p) => p.name).join(', ') || undefined}>
-            <span className="block truncate">{loading ? <span className="loading-bar" style={{ width: 110 }} /> : c.attendees.length ? peopleSummary(c.attendees, me) : t('Personal notes')}</span>
+            <span className="block truncate">{loading ? <span className="loading-bar" style={{ width: 110 }} /> : c.attendees.length ? <RowText text={peopleSummary(c.attendees, me)} /> : t('Personal notes')}</span>
           </span>
         </span>
       </span>
@@ -270,7 +271,7 @@ export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, 
           <span className={status.active ? 'chat-step' : undefined}>{status.label}</span>
         </span>}
       </span>}
-      {!loading && !fixed && !status && preview && <Preview text={preview} />}
+      {!loading && !fixed && !status && preview && <span className="meeting-excerpt" data-testid="past-note-preview"><RowText text={preview} /></span>}
     </button>
     {showFolders && <div className="meeting-folders" data-testid={loading ? undefined : "past-note-folders"}>
       {fixed || loading ? filed : <FolderChip meetingId={c.id} row rowFolders={c.folders ?? []} onChoose={openFolders ?? (() => onOpen(c.id))}>{filed}</FolderChip>}

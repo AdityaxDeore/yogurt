@@ -124,7 +124,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .workspace-folder-menu { position:fixed;position-anchor:--folder-row;position-area:block-end span-inline-end;justify-self:start;margin-block-start:4px;
   width:max(180px,anchor-size(inline));max-block-size:calc(100% - 8px);position-try-fallbacks:flip-block;position-try-order:most-block-size;overflow-y:auto;overscroll-behavior:contain; }
 .meeting-search-screen { height:100%;padding-top:52px;display:grid;grid-template-rows:minmax(0,1fr); }
-.meeting-search-page { max-width:930px;margin-inline:auto; }
+.meeting-search-page { max-width:var(--library-width);margin-inline:auto; }
 .results-field { display:flex;align-items:center;gap:10px;margin-inline:calc(-1 * var(--column-box-inset));padding-inline:calc(var(--column-box-inset) - 1px);border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--muted); }
 .results-field:focus-within { border-color:var(--accent); }
 .results-field input { min-width:0;flex:1;padding-block:7px;color:var(--ink);font-size:13px;line-height:20px;outline:none; }
@@ -320,11 +320,11 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
   #workspace-note-actions [data-testid=share-button] { width:28px;padding:0; }
   #workspace-note-actions [data-testid=share-button]>span { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
 }
-.native-library { --library-inset:26px;position:relative;padding:29px 26px 30px;min-width:0;overflow:auto; }
+.native-library { --library-width:1080px;--library-inset:26px;position:relative;padding:29px 26px 30px;min-width:0;overflow:auto; }
 /* Pinning the sidebar can cross the narrow-pane breakpoint without resizing the window. */
-.workspace-page .native-home>.native-library,.workspace-page .native-folder>.native-library { --library-inset:clamp(19px,4.1cqw,48px);padding-block-start:22px;padding-inline:var(--library-inset);padding-inline-start:max(var(--library-inset),var(--reading-start)); }
+.workspace-page .native-home>.native-library,.workspace-page .native-folder>.native-library { --library-inset:clamp(19px,4.1cqw,48px);padding-block-start:22px; }
 @media (max-height:600px) { .workspace-page .native-home>.native-library { padding-block-start:10px; } }
-:is(.native-home,.native-folder)>.native-library>* { inline-size:min(100%,var(--reading-width));margin-inline:0 auto; }
+:is(.native-home,.native-folder)>.native-library>* { inline-size:min(100%,var(--library-width));margin-inline:auto; }
 .native-library>h1 { font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.55px;margin-bottom:9px; }
 .native-meeting-day { margin-top:20px; }
 .native-meeting-day>h2,.meeting-day-exit { display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:19px;font-weight:600;color:var(--ink);margin-bottom:3px;padding-bottom:7px;border-bottom:1px solid color-mix(in srgb,var(--line) 45%,transparent); }
@@ -354,7 +354,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .meeting-meta { display:flex;flex-direction:column;gap:4px;flex:none;min-width:0;text-align:end;color:var(--written);font-size:10px;font-variant-numeric:tabular-nums; }
 .native-meeting-link:has(.meeting-excerpt) { row-gap:2px; }
 .meeting-excerpt { grid-column:1/-1;grid-row:2;min-width:0;margin-inline-start:calc(var(--time-width) + var(--time-gap));overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;line-height:19px;color:var(--muted); }
-.meeting-excerpt bdi>span { display:inline-block; }
+:is(.meeting-description,.meeting-excerpt) bdi>span { display:inline-block; }
 .native-meeting-day :is(.meeting-description>span,.meeting-identity time) { color:color-mix(in srgb,var(--muted) 89%,var(--bg)); }
 @media (prefers-color-scheme:dark) {
   .meeting-excerpt { color:color-mix(in srgb,var(--muted) 85%,var(--bg)); }
@@ -636,11 +636,11 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .folder-preview-tile { background:var(--folder-tint);color:var(--folder-ink); }
 .library-page-heading { display:flex;align-items:center;gap:12px;margin-bottom:9px; }
 .native-library>.library-page-heading>:last-child:not(h1) { margin-inline-start:auto;margin-inline-end:calc(-1 * var(--column-box-inset)); }
-.native-home .library-page-heading { height:var(--button-height);min-height:34px; }
+.native-home .library-page-heading { align-items:flex-start;height:var(--button-height);min-height:34px; }
 .native-home .library-page-heading h1 { overflow-wrap:anywhere; }
-.native-home .library-page-heading>.home-search:last-child { width:max-content;min-width:min(180px,50%);max-width:62%;margin:0;margin-inline-start:auto; }
-.home-search { text-align:start; }
-.home-search span { min-width:0;line-height:16px;overflow-wrap:anywhere; }
+.native-home .library-page-heading>.home-search:last-child { width:200px;min-width:0;max-width:62%;margin:0;margin-inline-start:auto; }
+.home-search { text-align:start;color:var(--muted); }
+.home-search span { min-width:0;line-height:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
 .home-search svg { flex:none; }
 @container meeting-library (width < 370px) { .home-search kbd { display:none; } }
 .native-library>.library-page-heading h1,.native-library>h1,.ask-full-thread .ask-conversation-head h2 { font-size:23px;line-height:30px;font-weight:600;letter-spacing:-.03em; }
@@ -684,14 +684,15 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 }
 .native-meeting-card:has(.meeting-folder-pill) .meeting-meta { grid-column:2;max-inline-size:24cqi;overflow:hidden; }
 .meeting-folders { grid-area:1 / -2;z-index:1;display:flex;min-width:0;overflow:hidden; }
-.meeting-folders:has(.meeting-folder-pill) { margin-inline-start:10px; }
+.meeting-folders:has(.meeting-folder-pill) { margin-inline-start:18px; }
 .meeting-folders:has(.meeting-folder-pill), .note-folder-value:has(.meeting-folder-slot) { max-inline-size:var(--folder-limit,min(42cqi,320px)); }
 /* Let short titles leave the labels in full view. A long title can take
    everything except a compact strip until someone hovers or focuses the folders. */
 @container meeting-library (width >= 360px) {
+  .native-meeting-card:has(.meeting-folder-pill) .meeting-excerpt { grid-column:1; }
   .native-meeting-card:has(.meeting-folder-slot + .meeting-folder-slot):not(:has(.meeting-meta)) {
     grid-template-columns:1fr auto auto;
-    .meeting-content { min-inline-size:calc-size(max-content,min(size,var(--title-limit,min(100cqi,var(--reading-width)) - 162px))); }
+    .meeting-content { min-inline-size:calc-size(max-content,min(size,var(--title-limit,min(100cqi,var(--library-width)) - 170px))); }
   }
 }
 /* Each slot can shrink while the button keeps its natural width. Clip the
@@ -917,7 +918,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
   .note-folder-proposal,.meeting-folder-proposal,.note-folder-actions { transition:none; }
 }
 
-.native-library { scrollbar-gutter:stable; }
+.native-library { scrollbar-gutter:stable both-edges; }
 .native-library:has(.library-empty) { display:flex;flex-direction:column; }
 .library-load,.library-load>.loading-result { display:flex;flex-direction:column;flex:1; }
 
@@ -935,11 +936,11 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 :root[data-chrome=overlay]:not([data-fullscreen]) .workspace:dir(ltr) .home-agenda-panel>.native-agenda { padding-block-start:52px; }
 :root[data-chrome=overlay]:not([data-fullscreen]) .workspace:dir(ltr) .home-agenda-panel .agenda-header { padding-inline-end:var(--agenda-inset); }
 
-/* Keep the library's box clearance; the toolbar stays on the workspace edge. */
+/* Mirror the toolbar clearance to keep the library centred between the panels. */
 .workspace-content:has(.native-library) { --library-toolbar-end:calc(56px + var(--controls-end,0px)); }
 .workspace-content:has(>.workspace-agenda[data-agenda-open=true]):has(.native-library) { --library-toolbar-end:var(--controls-end,0px); }
 .workspace:dir(rtl) .workspace-content:has(.native-library) { --library-toolbar-end:max(0px,calc(var(--window-bar-min) + 8px - var(--agenda-track,0px))); }
-.workspace-page>:is(.native-home,.native-folder,.meeting-search-screen)>.native-library { padding-inline-end:max(var(--library-inset),calc(var(--library-toolbar-end) + var(--column-box-inset))); }
+.workspace-page>:is(.native-home,.native-folder,.meeting-search-screen)>.native-library { padding-inline:max(var(--library-inset),calc(var(--library-toolbar-end) + var(--column-box-inset))); }
 
 /* Notes keep their reading insets inside the page's shared scroll viewport. */
 .note-reading-frame { position:relative;min-width:0;min-height:0;flex:1;margin:0 calc(var(--note-start) - 14px);margin-inline-end:calc(var(--note-end) - 14px);padding:0 2px;border-radius:12px; }

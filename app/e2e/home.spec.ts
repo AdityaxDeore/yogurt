@@ -414,6 +414,8 @@ test('the Meetings title, first row and search stay available when the sidebar p
     const title = page.getByRole('heading', { name: 'Meetings', exact: true })
     const row = page.getByTestId('past-note').first()
     const search = page.getByRole('button', { name: 'Search meetings', exact: true })
+    const sidebarSearch = page.getByTestId('search-open')
+    const mac = await page.evaluate(() => window.yogurt.os === 'darwin')
     const workspace = page.getByTestId('workspace')
     const checkList = async () => {
       await expect(title).toBeInViewport()
@@ -428,17 +430,22 @@ test('the Meetings title, first row and search stay available when the sidebar p
       await page.setViewportSize({ width, height: 900 })
       await page.emulateMedia({ colorScheme, reducedMotion: 'no-preference' })
       await expect(search).toBeHidden()
-      await expect(page.getByTestId('search-open')).toBeVisible()
+      await expect(sidebarSearch).toBeVisible()
+      const height = await sidebarSearch.evaluate(el => getComputedStyle(el).height)
       await checkList()
       await page.getByTestId('sidebar-collapse').press('Enter')
-      await expect(search).toBeVisible()
+      await expect(search.getByText('Search', { exact: true })).toBeVisible()
+      await expect(search).toHaveAttribute('aria-label', 'Search meetings')
+      await expect(search).toHaveAttribute('aria-keyshortcuts', mac ? 'Meta+K' : 'Control+K')
+      await expect(search.getByText(mac ? '⌘K' : 'Ctrl+K', { exact: true })).toBeVisible()
+      await expect(search).toHaveCSS('height', height)
       await checkList()
 
       await page.mouse.move(2, 200)
       await expect(workspace).toHaveAttribute('data-peeking', 'true')
       await expect(search).toBeVisible()
       await checkList()
-      await page.getByTestId('search-open').hover()
+      await sidebarSearch.hover()
       await page.mouse.move(720, 200)
       await expect(workspace).toHaveAttribute('data-peeking', 'false')
       await expect(search).toBeVisible()
@@ -446,9 +453,64 @@ test('the Meetings title, first row and search stay available when the sidebar p
 
       await page.getByTestId('sidebar-expand').press('Enter')
       await expect(search).toBeHidden()
-      await expect(page.getByTestId('search-open')).toBeVisible()
+      await expect(sidebarSearch).toBeVisible()
       await checkList()
     }
+  } finally { await app.close() }
+})
+
+function libraryBoxes(el: Element) {
+  const list = el.closest<HTMLElement>('.native-library')!
+  const centre = list.getBoundingClientRect().left + list.clientLeft + list.clientWidth / 2
+  return [list.firstElementChild!, el].map(item => {
+    const { left, width } = item.getBoundingClientRect()
+    return { width, offset: left + width / 2 - centre }
+  })
+}
+
+test('Meetings stays centred as panels toggle and long rows leave room for folder labels', async () => {
+  const { app, page } = await launch()
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await fake(app, 'manyMeetings', { n: 1, clean: true })
+    await page.evaluate(async () => {
+      const [{ id }] = await window.yogurt.meetings.cards({ limit: 1 })
+      await window.yogurt.meetings.rename(id, 'Quarterly planning with the customer onboarding and account management teams '.repeat(2))
+      const names = ['Nate', 'Alexandra', 'Christopher', 'Lily', 'Maya', 'Lee']
+      await window.yogurt.meetings.setAttendees(id, names.map(name => ({ name, email: null })))
+      await window.yogurt.notes.setEnhanced(id, 'The team agreed to review the rollout plan with each customer next week. '.repeat(4), 1)
+      for (const name of ['Sales', 'Customers', 'Planning']) {
+        const folder = await window.yogurt.folders.create(name)
+        if (!folder) throw new Error('Could not create fixture folder')
+        await window.yogurt.folders.add(folder.id, id)
+      }
+    })
+    await page.reload()
+    const row = page.getByTestId('past-note')
+    await expect(row.getByTestId('past-note-folder')).toHaveCount(3)
+    await expect(row.getByTestId('past-note-preview')).toBeVisible()
+    const check = async (sidebar: boolean, agenda: boolean) => {
+      await expect(page.getByTestId(sidebar ? 'sidebar-collapse' : 'sidebar-expand')).toBeVisible()
+      await expect(page.locator('#home-agenda-toggle')).toHaveAttribute('aria-expanded', String(agenda))
+      for (const box of await page.getByTestId('past-day').evaluate(libraryBoxes)) {
+        expect(Math.abs(box.offset)).toBeLessThan(1)
+        if (!sidebar && !agenda) expect(box.width).toBe(1080)
+      }
+      const { text, preview, chip } = await row.evaluate(el => {
+        const rect = (selector: string) => el.querySelector(selector)!.getBoundingClientRect()
+        return { text: rect('.meeting-content').right, preview: rect('.meeting-excerpt').right, chip: rect('.meeting-folders .meeting-folder-pill').left }
+      })
+      expect(preview).toBeLessThanOrEqual(text)
+      expect(chip - Math.max(text, preview)).toBeGreaterThanOrEqual(10)
+    }
+    await check(true, true)
+    await page.getByRole('button', { name: 'Hide Agenda' }).press('Enter')
+    await check(true, false)
+    await page.getByTestId('sidebar-collapse').press('Enter')
+    await check(false, false)
+    await page.getByRole('button', { name: 'Show Agenda' }).press('Enter')
+    await check(false, true)
   } finally { await app.close() }
 })
 
@@ -462,16 +524,9 @@ test('wide folder and Trash pages centre their headings and empty states on the 
       else await page.getByTestId('sidebar-folder-open').filter({ hasText: 'Planning' }).click()
       const state = page.getByTestId(empty)
       await expect(state).toBeVisible()
-      const boxes = await state.evaluate(el => {
-        const list = el.closest<HTMLElement>('.native-library')!
-        const centre = list.getBoundingClientRect().left + list.clientLeft + list.clientWidth / 2
-        return [list.firstElementChild!, el].map(item => {
-          const { left, width } = item.getBoundingClientRect()
-          return { width, offset: left + width / 2 - centre }
-        })
-      })
+      const boxes = await state.evaluate(libraryBoxes)
       for (const box of boxes) {
-        expect(box.width).toBe(1080 - 24)
+        expect(box.width).toBe(1080)
         expect(Math.abs(box.offset)).toBeLessThan(1)
       }
     }

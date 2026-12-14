@@ -133,7 +133,7 @@ test('the compact calendar distinguishes current and selected dates for keyboard
       }
       const search = page.getByRole('button', { name: 'Search meetings', exact: true })
       await expect(search).toBeInViewport()
-      await expect(search).toContainText('Search meetings', { useInnerText: true })
+      await expect(search.getByText('Search', { exact: true })).toBeVisible()
       await search.click()
       await expect(page.getByTestId('search-input')).toBeFocused()
       await page.keyboard.press('Escape')
