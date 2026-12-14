@@ -122,7 +122,9 @@ it('reveals the focused action and clears overlapping metadata even when the foc
   expect(workspace).toMatch(/\.meeting-delete:focus \{ opacity:1;/)
   expect(workspace).toMatch(/\.row-swap-actions:focus-within[^{]* \.row-swap-actions \{ opacity:1;pointer-events:auto;/)
   expect(workspace).toMatch(/\.row-swap-actions:focus-within[^{]* \.row-swap-meta \{ opacity:0;pointer-events:none;/)
-  expect(style).toMatch(/\.note-resume-action:is\(:hover,:focus\) \.summary-stop-square \{ opacity:1;/)
+  // Stop is visible before focus, on focus and after focus leaves.
+  expect(style).toMatch(/\.summary-stop-square \{[^}]*background:currentColor;/)
+  expect(style).not.toMatch(/\.summary-stop-square \{[^}]*opacity:0;/)
   expect(style).toMatch(/:focus-within\) \.chat-answer-actions \{ opacity:1;/)
 })
 

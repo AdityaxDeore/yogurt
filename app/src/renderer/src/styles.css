@@ -808,8 +808,8 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 }
 .note-elapsed { font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap; }
 .note-tabs-header { position:relative;z-index:2;flex:none;padding-top:var(--note-tab-gap);container:note-tabs / inline-size; }
-.note-primary-tabs { position:relative;display:flex;gap:24px;border-bottom:1px solid var(--line); }
-.note-primary-tabs [role=tab] { display:flex;align-items:center;gap:4px;height:40px;padding:0 0 2px;border-bottom:2px solid transparent;color:var(--note-secondary);font-size:13px;font-weight:500;min-width:0; }
+.note-primary-tabs { --tab-gap:24px;position:relative;display:flex;gap:var(--tab-gap);border-bottom:1px solid var(--line); }
+.note-primary-tabs [role=tab] { display:flex;align-items:center;height:40px;padding:0 0 2px;border-bottom:2px solid transparent;color:var(--note-secondary);font-size:13px;font-weight:500;min-width:0; }
 .note-primary-tabs [role=tab][aria-selected=true] { color:var(--note-name);font-weight:600; }
 .note-tab-label { display:block;text-align:start;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 /* Size each tab for its selected weight so switching tabs keeps every label in place. */
@@ -823,7 +823,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 @container note-tabs (width < 500px) {
   .note-copy>span { display:none; }
   .note-copy-slot { flex:none; }
-  .note-primary-tabs { gap:15px; }
+  .note-primary-tabs { --tab-gap:15px; }
 }
 @media (max-height:600px) {
   .note-header { padding-top:8px; }
@@ -831,8 +831,26 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
   .note-header .note-title-type { font-size:23px; }
 }
 .note-primary-tabs [role=tab]:hover { color:var(--note-name); }
-.note-primary-tabs[data-summary-arriving=true] #note-summary-tab { animation:summary-tab-arrive var(--dur-micro) var(--ease-out) both; }
-@keyframes summary-tab-arrive { from { opacity:0; } }
+/* The label stays at its reserved width. Only the working tab takes another 20px. */
+.note-tab-loader { display:flex;align-items:center;flex:0 0 0px;min-width:0;opacity:0;color:var(--accent);pointer-events:none; }
+.note-tab-loader svg { flex:none;margin-inline-start:5px; }
+.note-primary-tabs [data-working] .note-tab-loader { flex-basis:20px;opacity:1; }
+.note-primary-tabs [role=tab]:not([data-working]) .note-tab-loader svg { animation-play-state:paused; }
+@media (prefers-reduced-motion:no-preference) {
+  .note-tab-loader { transition:flex-basis var(--dur-base) var(--ease-out),opacity var(--dur-base) var(--ease-out); }
+  /* On first insertion the spinner already has its final width. Reveal the whole tab and gap together. */
+  #note-summary-tab {
+    interpolate-size:allow-keywords;width:max-content;
+    transition:width var(--dur-base) var(--ease-out),margin-inline-end var(--dur-base) var(--ease-out),
+      flex-grow var(--dur-base) var(--ease-out),opacity var(--dur-micro) var(--ease-out) calc(var(--dur-base) - var(--dur-micro));
+  }
+  /* Let the full label and loader fade in once there is room. Restore normal truncation at the end. */
+  #note-summary-tab .note-tab-label { transition:flex-shrink var(--dur-base) step-end; }
+  @starting-style {
+    .note-primary-tabs[data-summary-arriving=true] #note-summary-tab .note-tab-label { flex-shrink:0; }
+    .note-primary-tabs[data-summary-arriving=true] #note-summary-tab { width:0;flex-grow:0;margin-inline-end:calc(-1 * var(--tab-gap));opacity:0; }
+  }
+}
 
 .note-reading-area { position:relative;display:flex;flex-direction:column;flex:1;min-height:0; }
 .note-page-scroll { flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow-y:auto;scrollbar-gutter:stable both-edges;scroll-padding-block-start:20px; }
@@ -1002,7 +1020,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 @media (max-width: 600px) {
   .window-wordmark { display: none; }
   .note-header-actions { gap:8px; }
-  .note-primary-tabs { margin-top:12px;gap:16px;flex-wrap:wrap; }
+  .note-primary-tabs { margin-top:12px;--tab-gap:16px;flex-wrap:wrap; }
   .note-primary-tools { max-width:100%; }
 }
 /* At high zoom the transcript shares the short viewport with the reading area. */
@@ -1227,15 +1245,10 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
   .summary-rewrite:is([data-rewriting=true],[data-handoff=true]) .note-prose :is(h1,h2,h3,p,li,strong,a,em) { color:transparent; }
   .summary-rewrite:is([data-rewriting=true],[data-handoff=true]) .note-prose li::marker { color:color-mix(in srgb,var(--ink) 31.5%,transparent); }
 }
-.summary-stop-icon { display:inline-grid;place-items:center;width:14px;height:14px; }
-.summary-stop-icon>* { grid-area:1/1;transition:opacity var(--dur-base) var(--ease-out); }
-.summary-stop-square { width:10px;height:10px;border-radius:2px;background:currentColor;opacity:0; }
+.summary-stop-square { flex:none;width:10px;height:10px;margin:2px;border-radius:2px;background:currentColor; }
 .note-resume-action[data-processing=true] { cursor:pointer; }
 .note-resume-action[data-processing=true]:hover { background:var(--control-hover); }
-.note-resume-action:is(:hover,:focus) .summary-stop-icon>svg { opacity:0; }
-.note-resume-action:is(:hover,:focus) .summary-stop-square { opacity:1; }
 .summary-stopped { display:flex;flex-direction:column;align-items:flex-start;gap:8px;color:var(--muted);font-size:13px; }
-@media (prefers-reduced-motion:reduce) { .summary-stop-icon>* { transition:none; } }
 
 /* Recovery remains opaque even when the rest of the React tree has been removed. */
 .renderer-recovery { position:relative;display:grid;place-items:center;height:100%;padding:72px 24px 24px;background:var(--bg);color:var(--ink); }
@@ -1422,8 +1435,8 @@ button.primary:disabled { background:var(--control);border-color:transparent;box
 
 /* Two side panels can leave less than 300px for tabs; keep each action reachable. */
 @container note-tabs (width < 300px) {
-  .note-primary-tabs { gap:12px; }
-  .note-primary-tabs [role=tab] { display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+  .note-primary-tabs { --tab-gap:12px; }
+  .note-primary-tabs [role=tab] { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
   .note-primary-tools { flex:none;gap:4px;min-width:0; }
   .note-primary-tools [data-testid=spoken-chip] { width:20px;padding-inline:2px; }
   .note-primary-tools [data-testid=spoken-chip]>span { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }

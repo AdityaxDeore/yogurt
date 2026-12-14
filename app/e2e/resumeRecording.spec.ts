@@ -1,4 +1,4 @@
-import { _electron as electron, expect, test, type Locator } from '@playwright/test'
+import { _electron as electron, expect, test, type Locator, type Page } from '@playwright/test'
 import { mkdtempSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -19,6 +19,49 @@ async function launch(profile: string, env: Record<string, string> = {}) {
   return { app, page }
 }
 
+async function checkSummaryStop(page: Page) {
+  const button = page.getByTestId('summary-stop')
+  const tab = page.getByRole('tab', { name: 'Summary', exact: true })
+  const loader = tab.locator('.note-tab-loader')
+  const square = button.locator('.summary-stop-square')
+  const checkControls = async () => {
+    await expect(button).toHaveAccessibleName('Stop summarizing')
+    await expect(button).toHaveText('Stop')
+    await expect(square).toHaveCSS('opacity', '1')
+    await expect(loader).toHaveCSS('opacity', '1')
+  }
+  await page.mouse.move(0, 0)
+  await expect(button).toHaveAttribute('data-processing', 'true')
+  await expect(button.locator('svg[data-icon="Loader"]')).toHaveCount(0)
+  await expect(square).toBeVisible()
+  await expect(tab).toHaveAttribute('data-working')
+  await expect(tab).toHaveAccessibleDescription('Summarizing…')
+  await expect(loader.locator('svg[data-icon="Loader"]')).toBeVisible()
+  await checkControls()
+  // Coming back to the note, measure once the toolbar has finished sliding into place.
+  let label = await labelPosition(button)
+  await expect.poll(async () => {
+    const before = label
+    label = await labelPosition(button)
+    return label.x === before.x && label.y === before.y
+  }).toBe(true)
+  const width = (await button.boundingBox())!.width
+  await button.hover()
+  await checkControls()
+  expect((await labelPosition(button)).x).toBeCloseTo(label.x, 0)
+  expect((await labelPosition(button)).y).toBeCloseTo(label.y, 0)
+  // The same width, give or take how a display rounds the words (#93).
+  expect(Math.abs((await button.boundingBox())!.width - width)).toBeLessThan(1)
+  await page.mouse.move(0, 0)
+  await checkControls()
+  await button.focus()
+  await expect(button).toBeFocused()
+  await checkControls()
+  expect((await labelPosition(button)).x).toBeCloseTo(label.x, 0)
+  expect((await labelPosition(button)).y).toBeCloseTo(label.y, 0)
+  return button
+}
+
 test('Stop summarizing preserves a saved rewrite and the header label stays still on hover and focus', async () => {
   const { app, page } = await launch(mkdtempSync(join(tmpdir(), 'yogurt-summary-stop-')), { YOGURT_FAKE_LLM_MS: '120' })
   try {
@@ -36,37 +79,8 @@ test('Stop summarizing preserves a saved rewrite and the header label stays stil
     await expect(page.locator('#workspace-actions')).not.toHaveAttribute('data-label-swap')
     const positions = await headerPositions()
     await page.evaluate(id => window.yogurt.notes.writeAgain(id), id)
-    const button = page.getByTestId('summary-stop')
-    await expect(button).toHaveText('Summarizing…')
+    const button = await checkSummaryStop(page)
     expect(await headerPositions()).toEqual(positions)
-    await expect(button).toHaveAttribute('data-processing', 'true')
-    const spinner = button.locator('.summary-stop-icon > svg[data-icon="Loader"]')
-    const square = button.locator('.summary-stop-square')
-    await page.mouse.move(0, 0)
-    await expect(spinner).toHaveCount(1)
-    await expect(square).toHaveCount(1)
-    await expect(spinner).toHaveCSS('opacity', '1')
-    await expect(square).toHaveCSS('opacity', '0')
-    const label = await labelPosition(button)
-    const width = (await button.boundingBox())!.width
-    await button.hover()
-    await expect(button).toHaveAccessibleName('Stop summarizing')
-    await expect(button).toHaveText('Summarizing…')
-    await expect(spinner).toHaveCSS('opacity', '0')
-    await expect(square).toHaveCSS('opacity', '1')
-    expect((await labelPosition(button)).x).toBeCloseTo(label.x, 0)
-    expect((await labelPosition(button)).y).toBeCloseTo(label.y, 0)
-    // the same width, give or take how a display rounds the words (#93: 0.4 px apart on an M5's built-in screen)
-    expect(Math.abs((await button.boundingBox())!.width - width)).toBeLessThan(1)
-    await page.mouse.move(0, 0)
-    await expect(spinner).toHaveCSS('opacity', '1')
-    await expect(square).toHaveCSS('opacity', '0')
-    await button.focus()
-    await expect(button).toBeFocused()
-    await expect(spinner).toHaveCSS('opacity', '0')
-    await expect(square).toHaveCSS('opacity', '1')
-    expect((await labelPosition(button)).x).toBeCloseTo(label.x, 0)
-    expect((await labelPosition(button)).y).toBeCloseTo(label.y, 0)
     await button.press('Enter')
     await expect.poll(async () => (await page.evaluate(id => window.yogurt.notes.get(id), id)).status).toBe('stopped')
     const after = await page.evaluate(id => window.yogurt.notes.get(id), id)
@@ -75,6 +89,7 @@ test('Stop summarizing preserves a saved rewrite and the header label stays stil
     expect(after.mine).toBe(before.mine)
     expect(after.draft).toBe('')
     await expect(button).toBeHidden()
+    await expect(page.getByTestId('note-summary-tab')).not.toHaveAttribute('data-working')
     expect(await headerPositions()).toEqual(positions)
     await page.getByTestId('note-menu-button').click()
     await expect(page.getByRole('menuitem', { name: 'Resume recording' })).toBeEnabled()
@@ -170,42 +185,13 @@ test('the meeting status stops a summary and Resume cancels writing without losi
     await expect.poll(async () => (await page.evaluate((id) => window.yogurt.notes.get(id), id)).status).toBe('writing')
     await expect(page.getByTestId('note-resume')).toBeEnabled()
     await expect(page.getByTestId('note-resume')).toHaveAccessibleName('Resume recording')
-    await expect(page.getByTestId('summary-stop')).toHaveText('Summarizing…')
+    await expect(page.getByTestId('summary-stop')).toHaveText('Stop')
     await page.getByTestId('nav-chat').click()
     await page.evaluate((id) => window.yogurt.nav.go(`/note/${id}`), id)
     await expect(page.getByTestId('note-resume')).toBeEnabled()
-    const stop = page.getByTestId('summary-stop')
-    const spinner = stop.locator('.summary-stop-icon > svg[data-icon="Loader"]')
-    const square = stop.locator('.summary-stop-square')
-    await page.mouse.move(0, 0)
-    await expect(spinner).toHaveCount(1)
-    await expect(square).toHaveCount(1)
-    await expect(spinner).toHaveCSS('opacity', '1')
-    await expect(square).toHaveCSS('opacity', '0')
-    // Coming back to the note, the toolbar is still sliding into place: measure once the label has stopped moving.
-    // Reads a tenth of a second apart: two in the same frame look still while Resume is still growing beside it.
-    let label = { x: NaN, y: NaN }
-    await expect.poll(async () => {
-      const before = label
-      label = await labelPosition(stop)
-      return label.x === before.x && label.y === before.y
-    }, { intervals: [100] }).toBe(true)
-    await stop.hover()
-    await expect(stop).toHaveText('Summarizing…')
-    await expect(spinner).toHaveCSS('opacity', '0')
-    await expect(square).toHaveCSS('opacity', '1')
-    expect((await labelPosition(stop)).x).toBeCloseTo(label.x, 0)
-    expect((await labelPosition(stop)).y).toBeCloseTo(label.y, 0)
-    await page.mouse.move(0, 0)
-    await expect(spinner).toHaveCSS('opacity', '1')
-    await expect(square).toHaveCSS('opacity', '0')
-    await stop.focus()
-    await expect(stop).toBeFocused()
-    await expect(spinner).toHaveCSS('opacity', '0')
-    await expect(square).toHaveCSS('opacity', '1')
-    expect((await labelPosition(stop)).x).toBeCloseTo(label.x, 0)
-    expect((await labelPosition(stop)).y).toBeCloseTo(label.y, 0)
+    const stop = await checkSummaryStop(page)
     await stop.click()
+    await expect(page.getByTestId('note-summary-tab')).not.toHaveAttribute('data-working')
     await page.getByTestId('note-summary-tab').click()
     await expect(page.getByText('No summary yet.', { exact: true })).toBeVisible()
     expect((await page.evaluate(id => window.yogurt.notes.get(id), id)).enhanced).toBeNull()

@@ -4,9 +4,7 @@ import { InlineError } from './InlineError'
 import { t } from '../../../shared/i18n'
 import { transcriptionLabel, type TranscriptionState } from '../../../shared/transcription'
 import { SwapText } from './Swap'
-import { StopIcon } from './StopIcon'
 import { useSwapGuard } from '../useSwapGuard'
-import { summaryActivityLabel } from '../summaryPresentation'
 
 /** Without onStop it only says so: the transcript being finished after Stop has nothing to stop (notes step 'transcribing') */
 export function TranscriptionControl({state,onStop,summarizing=false,arriving=false,leaving=false}:{state?:TranscriptionState;onStop?:()=>void;summarizing?:boolean;arriving?:boolean;leaving?:boolean}) {
@@ -17,8 +15,8 @@ export function TranscriptionControl({state,onStop,summarizing=false,arriving=fa
   </span>
   const title=summarizing?t('Stop summarizing'):state==='preparing'?t('Cancel'):t('Stop transcription')
   return <ActionTooltip visibleText=".swap-text"><button {...guard} className="ghost-btn note-resume-action meeting-status" data-processing="true" aria-busy="true" data-arriving={arriving || undefined} data-leaving={leaving || undefined} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid={summarizing?'summary-stop':'transcription-stop'} aria-label={title} onClick={onStop}>
-    <StopIcon />
-    <SwapText text={summaryActivityLabel(summarizing ? 'summarizing' : 'transcribing')!}/>
+    <span className="summary-stop-square" aria-hidden="true" />
+    <SwapText text={state==='preparing'?t('Cancel'):t('Stop')}/>
   </button></ActionTooltip>
 }
 

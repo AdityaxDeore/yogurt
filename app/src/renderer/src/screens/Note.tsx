@@ -15,7 +15,7 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type
 import { useBoundaryTime } from '../dates'
 import { resumesNote } from '../../../shared/agendaNote'
 import { rememberScrollPositions, useScrollMemory } from '../useScrollMemory'
-import { RotateCcw, Trash2, X, FileText } from '../components/Icons'
+import { RotateCcw, Trash2, X, FileText, Loader } from '../components/Icons'
 import { attendeeMembership } from '../../../shared/people'
 import type { MeetingView, NoteSaveResult, NoteSide, NoteView, SetupState } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
@@ -64,6 +64,10 @@ const readingViews = new Map<string, { primary: 'transcript' | 'notes'; view: 'm
 
 function TabLabel({ children }: { children: string }) {
   return <span className="note-tab-label" data-label={children}>{children}</span>
+}
+
+function TabLoader() {
+  return <span className="note-tab-loader" aria-hidden="true"><Loader size={15} /></span>
 }
 
 /** A meeting keeps its reading tab when revisited; an explicit source or recording action can still switch it. */
@@ -336,6 +340,10 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const status = usePopoverPresence(processing, !reducedMotion, motion.surface)
   const displayedProcessing = modelWaiting ? null : status.value
   const transcriptWorking = !!displayedProcessing && displayedProcessing !== 'summarizing'
+  // Start the exit with the job's completion, before the toolbar finishes fading.
+  const workingTab = !processing || modelWaiting ? null : processing === 'summarizing' ? 'summary' : 'transcript'
+  // ResizeObserver already follows the animated button. Don't ease its underline a second time.
+  useLayoutEffect(() => { setTabPointer(false) }, [workingTab, hasEnhanced])
   const statusShown = useRef<boolean>(undefined), statusArrived = useRef(false)
   if (m && notes) {
     if (statusShown.current === false && processing) statusArrived.current = true
@@ -480,21 +488,21 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
         <div className="note-tabs-header note-page-width">
           <div ref={primaryTabs} className="note-primary-tabs" data-summary-arriving={finishRequested && hasEnhanced && !reducedMotion}>
             <div role="tablist" aria-label={t('Meeting view')} className="contents">
-            {hasEnhanced && <button ref={summaryButton} id="note-summary-tab" data-testid="note-summary-tab" role="tab" aria-selected={primary === 'notes' && shown === 'enhanced'} aria-controls="note-notes-panel"
+            {hasEnhanced && <button ref={summaryButton} id="note-summary-tab" data-working={workingTab === 'summary' || undefined} data-testid="note-summary-tab" role="tab" aria-selected={primary === 'notes' && shown === 'enhanced'} aria-controls="note-notes-panel"
               aria-describedby={displayedProcessing || modelWaiting ? 'note-summary-phase' : undefined}
               tabIndex={primary === 'notes' && shown === 'enhanced' ? 0 : -1} onKeyDown={primaryKey}
               onClick={(e) => pickTab('notes', 'enhanced', e.detail > 0)}>
-              <TabLabel>{t('Summary')}</TabLabel>
+              <TabLabel>{t('Summary')}</TabLabel><TabLoader />
             </button>}
             <button ref={notesButton} id="note-notes-tab" data-testid="note-notes-tab" role="tab" aria-selected={primary === 'notes' && shown === 'mine'} aria-controls="note-notes-panel"
               data-version={shown} tabIndex={primary === 'notes' && shown === 'mine' ? 0 : -1} onKeyDown={primaryKey}
               onClick={(e) => pickTab('notes', 'mine', e.detail > 0)}>
               <TabLabel>{t('My notes')}</TabLabel>
             </button>
-            <button ref={transcriptButton} id="note-transcript-tab" data-testid="note-transcript-toggle" role="tab" aria-selected={primary === 'transcript'} aria-controls="note-transcript-panel"
+            <button ref={transcriptButton} id="note-transcript-tab" data-working={workingTab === 'transcript' || undefined} data-testid="note-transcript-toggle" role="tab" aria-selected={primary === 'transcript'} aria-controls="note-transcript-panel"
               aria-describedby={transcriptWorking ? 'note-transcript-phase' : undefined}
               tabIndex={primary === 'transcript' ? 0 : -1} onKeyDown={primaryKey} onClick={(e) => pickTab('transcript', undefined, e.detail > 0)}>
-              <TabLabel>{t('Transcript')}</TabLabel>
+              <TabLabel>{t('Transcript')}</TabLabel><TabLoader />
             </button>
             </div>
             {transcriptWorking && <span id="note-transcript-phase" hidden>{t('Transcribing…')}</span>}

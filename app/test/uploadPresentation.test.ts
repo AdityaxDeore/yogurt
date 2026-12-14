@@ -128,7 +128,7 @@ it('keeps the upload recovery action and alert in both presentations', () => {
     expect(html.includes('empty-tile')).toBe(!hasLines)
   }
 })
-it('keeps the shared busy button box and label, without the extra inset edge',()=>{
+it('keeps the cancellation action in the shared busy button and leaves progress to the tab',()=>{
  const css=readFileSync(new URL('../src/renderer/src/styles.css',import.meta.url),'utf8')
  const busy=css.match(/\.note-resume-action\[data-processing=true\] \{([^}]+)\}/)![1]
  expect(busy).not.toMatch(/border-color:|background:/)
@@ -143,10 +143,10 @@ it('keeps the shared busy button box and label, without the extra inset edge',()
   expect(control.props['data-processing']).toBe('true')
   expect(control.props['aria-busy']).toBe('true')
   const children=elements(control)
-  expect(children.find(e=>e.type===SwapText)?.props.text).toBe('Transcribing…')
+  expect(children.find(e=>e.type===SwapText)?.props.text).toBe(state==='preparing'?'Cancel':'Stop')
   expect(children.some(e=>e.props.className==='chat-step')).toBe(false)
   const html=renderToStaticMarkup(control)
-  expect(html).toContain('data-icon="Loader"')
+  expect(html).not.toContain('data-icon="Loader"')
   expect(html).toContain('class="summary-stop-square"')
   control.props.onClick()
   expect(onStop).toHaveBeenCalledOnce()
