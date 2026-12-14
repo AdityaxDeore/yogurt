@@ -213,7 +213,8 @@ export function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, show
   </section>
 }
 
-// Treat ordinary words as whole units at the ellipsis. Leave unbroken text
+// Keep people and previews on whole words. Titles use native ellipsis so a
+// long word cannot leave a hole before the attendee separator. Leave unbroken text
 // (such as a URL or a Japanese sentence) to the browser's native truncation.
 const RowText = memo(function RowText({ text }: { text: string }) {
   if (!/\s/.test(text)) return text
@@ -256,7 +257,7 @@ export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, 
             : <time>{timeOf(meetingListTime(c))}</time>}
         </span>
         <span className="meeting-description">
-          <strong>{loading ? <span className="loading-bar" style={{ width: c.title.length * 6, maxWidth: '85%' }} /> : <RowText text={c.title} />}</strong>
+          <strong>{loading ? <span className="loading-bar" style={{ width: c.title.length * 6, maxWidth: '85%' }} /> : c.title}</strong>
           <span data-testid={loading ? undefined : "past-note-attendees"} title={c.attendees.map((p) => p.name).join(', ') || undefined}>
             <span className="block truncate">{loading ? <span className="loading-bar" style={{ width: 110 }} /> : c.attendees.length ? <RowText text={peopleSummary(c.attendees, me)} /> : t('Personal notes')}</span>
           </span>
