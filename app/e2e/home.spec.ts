@@ -43,7 +43,7 @@ test('a new short line replaces the Meetings preview without a reload and keeps 
   } finally { await app.close() }
 })
 
-// Seed prepared notes for calendar events outside the next-meeting card.
+// Seed a prepared note without recording from the title bar.
 async function prepareCalendarNote(page: Page, title: string) {
   const id = await page.evaluate(async (title) => {
     const at = Date.now()
@@ -106,8 +106,13 @@ test('a prepared calendar note keeps its notes without recording; Start recordin
     await expect(standup).toBeVisible()
     await expect(page.getByTestId('past-empty')).toBeVisible()
 
-    await expect(standup.getByRole('link', { name: 'Join meeting' })).toHaveAttribute('href', 'https://meet.google.com/fak-eeve-ntx')
-    await standup.getByRole('button', { name: 'Prepare note', exact: true }).press('Enter')
+    await expect(standup).toContainText('Starts in 5 min')
+    await expect(standup.getByRole('link')).toHaveCount(0)
+    await expect(standup.getByRole('button')).toHaveCount(1)
+    await standup.getByTestId('event-details').press('Enter')
+    const details = page.getByTestId('event-details-content')
+    await expect(details.getByRole('link', { name: 'Join meeting' })).toHaveAttribute('href', 'https://meet.google.com/fak-eeve-ntx')
+    await details.getByRole('button', { name: 'Prepare note', exact: true }).press('Enter')
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'prepared')
     const id = (await routeOf(page)).slice('/note/'.length)
     await expect(page.locator('#home-agenda-toggle')).toHaveAttribute('aria-expanded', 'false')
@@ -131,9 +136,9 @@ test('a prepared calendar note keeps its notes without recording; Start recordin
     await expect.poll(async () => (await page.evaluate((id) => window.yogurt.notes.get(id), id)).mine, { timeout: 5000 }).toContain('pricing')
     await page.getByTestId('nav-home').click()
     await expect(page.getByTestId('past-note-preview')).toContainText('Check the pricing page with Ann')
-    await expect(standup.getByRole('button', { name: 'Open note', exact: true })).toBeVisible()
+    await expect(standup.getByRole('img', { name: 'Has notes' })).toBeVisible()
     await standup.getByTestId('event-details').click()
-    await page.getByTestId('event-open').click()
+    await details.getByRole('button', { name: 'Open note', exact: true }).click()
     expect(await routeOf(page)).toBe(`/note/${id}`)
     expect((await page.evaluate(() => window.yogurt.meetings.cards({ limit: 50 }))).filter((c) => c.state === 'recording')).toEqual([])
     await page.getByTestId('note-transcript-toggle').click()
@@ -190,9 +195,8 @@ test('agenda opens details on demand and the title bar records the current event
     await expect(page.getByTestId('event')).toHaveCount(3)
     await expect(details).toHaveCount(0)
     const events = page.getByTestId('event')
-    await expect(events.getByRole('button', { name: 'Prepare note', exact: true })).toHaveCount(1)
-    await expect(event('Later meeting').getByRole('button', { name: 'Prepare note', exact: true })).toBeVisible()
-    await expect(events.getByRole('button', { name: /^(Open note|Take notes)$/ })).toHaveCount(0)
+    await expect(event('Later meeting')).toContainText('Starts in 10 min')
+    await expect(events.getByRole('button', { name: /^(Prepare note|Open note|Take notes)$/ })).toHaveCount(0)
     await expect(events.getByRole('link', { name: 'Join meeting' })).toHaveCount(0)
     await expect(page.getByTestId('new-note')).toHaveText('Take notes · Current meeting')
     await event('Earlier meeting').getByTestId('event-details').click()

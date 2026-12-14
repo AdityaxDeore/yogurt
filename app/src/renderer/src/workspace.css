@@ -326,7 +326,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .native-meeting-row { position:relative;display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;column-gap:12px;margin-inline:calc(-1 * var(--column-box-inset));padding-inline-end:var(--column-box-inset);border-radius:7px;overflow:hidden; }
 .native-meeting-row:hover:not([data-focus-ring]):not(:has([data-focus-ring])) { background:var(--row-hover); }
 .native-meeting-card { --time-width:62px;--time-gap:16px;--text-inset:calc(var(--column-box-inset) + var(--time-width) + var(--time-gap));grid-area:1 / 1 / 2 / 3;display:grid;grid-template-columns:subgrid;align-items:center;min-width:0;border-radius:inherit; }
-.native-meeting-card:has(.meeting-folder-pill) { grid-template-columns:minmax(0,1fr) fit-content(44%) max-content;column-gap:8px; }
+.native-meeting-card:has(.meeting-folder-pill) { grid-template-columns:minmax(0,1fr) auto auto;column-gap:0; }
 .native-meeting-link {grid-area:1 / 1 / 2 / -1;display:grid;grid-template-columns:subgrid;align-items:center;width:100%;min-width:0;min-height:57px;padding-block:8px;padding-inline:var(--column-box-inset) 0;text-align:start;border-radius:inherit; }
 .native-meeting-card>.row-swap-actions { grid-area:1 / -2; }
 .native-meeting-card .meeting-meta { grid-column:-2; }
@@ -443,7 +443,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .agenda-day>span { font-size:11px;color:var(--muted); }
 .agenda-events { display:flex;flex-direction:column;gap:3px; }
 .agenda-event { position:relative;display:grid;grid-template-columns:57px minmax(0,1fr);align-items:start;gap:10px;margin-inline:calc(-1 * var(--column-box-inset));padding-block:8px;padding-inline:var(--column-box-inset);border-radius:8px;overflow:hidden;cursor:pointer; }
-.agenda-event:not([data-next=true]):hover:not(:has([data-focus-ring])) { background:var(--row-hover); }
+.agenda-event:hover:not(:has([data-focus-ring])) { background:var(--row-hover); }
 .agenda-event-body { display:flex;flex-direction:column;gap:2px;min-width:0;border-inline-start:2px solid var(--line);padding-inline-start:8px; }
 .agenda-event:is(.live,[data-recording=true]) .agenda-event-body { border-inline-start-color:var(--accent); }
 .agenda-event:is(.live,[data-recording=true]) .agenda-title { font-weight:600;letter-spacing:-.1px; }
@@ -459,21 +459,6 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .agenda-event p { font-size:12px;line-height:17px;color:var(--muted);margin-top:0; }
 .agenda-people { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 .agenda-live { display:inline-flex;align-items:center;white-space:nowrap;color:var(--muted);font-size:10px;font-weight:500;line-height:16px;padding:1px 0; }
-/* The next event gets the full width for its title. Time and countdown read together. */
-.agenda-event[data-next=true] { grid-template-columns:max-content minmax(0,1fr);gap:3px 8px;margin:5px 0;padding:12px;background:var(--float);border-radius:10px;box-shadow:inset 0 0 0 1px var(--line),var(--shadow-soft); }
-.agenda-event[data-next=true]:hover { box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent),var(--shadow-soft); }
-.agenda-event[data-next=true] .agenda-event-body { display:contents; }
-.agenda-event[data-next=true] .agenda-heading { grid-area:1/1/2/-1; }
-.agenda-event[data-next=true] .agenda-title { font-size:13px;font-weight:600;line-height:18px;letter-spacing:-.12px;white-space:normal;overflow-wrap:anywhere; }
-.agenda-event[data-next=true] .agenda-time { grid-area:2/1;font-size:12px; }
-.agenda-event[data-next=true] :is(.agenda-live,.agenda-people) { grid-area:2/2;font-size:12px;font-weight:400;line-height:17px;padding:0;white-space:normal;overflow-wrap:anywhere; }
-.agenda-now { font-size:12px;font-weight:500;color:var(--accent); }
-.agenda-event[data-next=true] .agenda-live { color:var(--accent); }
-.agenda-event[data-next=true] :is(.agenda-live,.agenda-people)::before { content:"";display:inline-block;flex:none;width:3px;height:3px;border-radius:50%;background:var(--muted);opacity:.6;margin-inline-end:8px;vertical-align:middle; }
-.agenda-next-actions { grid-column:1/-1;position:relative;display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;margin-top:7px; }
-.agenda-next-actions .workspace-button { flex:auto;min-width:0;max-width:100%;height:auto;min-height:var(--button-height);padding:4px 6px;font-size:12px;white-space:normal;overflow-wrap:anywhere; }
-.agenda-next-actions a.workspace-button { color:var(--accent);text-decoration:none;background:color-mix(in srgb,var(--accent) 8%,var(--float));border-color:transparent; }
-.agenda-next-actions a.workspace-button:hover:not(:active) { color:color-mix(in srgb,var(--accent) 80%,var(--ink));background:color-mix(in srgb,var(--accent) 14%,var(--float)); }
 .agenda-inspector { position:absolute;inset:0 auto auto 0;visibility:hidden;z-index:65;-webkit-app-region:no-drag;max-width:none;overflow:visible;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--float);color:var(--ink);box-shadow:var(--shadow);font-size:12px;line-height:18px;overflow-wrap:anywhere; }
 .agenda-inspector[data-side=top] { transform-origin:bottom center; }
 .agenda-inspector[data-side=bottom] { transform-origin:top center; }
@@ -677,10 +662,51 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .folder-choices button:disabled { opacity:.5; }
 @media (prefers-reduced-motion:reduce) { .folder-icon-grid button { transition:none; } }
 
-/* Keep the time and title aligned. Give several folders their own line in narrow panes. */
+/* Keep the time and title aligned. Give folders their own line in narrow panes. */
 .native-library { container-type:inline-size;container-name:meeting-library; }
 .meeting-description { flex:1 1 220px; }
-.meeting-folders { grid-area:1 / 2;z-index:1;display:flex;gap:6px;min-width:0;overflow:hidden; }
+/* The menu shares the trailing edge with the labels. Only the active row makes
+   room for it. Keep the same line count while the title gives up space. */
+@container meeting-library (width >= 500px) {
+  .native-meeting-card:has(.meeting-folder-pill) .meeting-description { flex-wrap:nowrap; }
+  .native-meeting-card:has(.meeting-folder-pill) .meeting-description>span { flex:none;max-inline-size:38%; }
+}
+.native-meeting-card:has(.meeting-folder-pill) .meeting-meta { grid-column:2;max-inline-size:24cqi;overflow:hidden; }
+.meeting-folders { grid-area:1 / -2;z-index:1;display:flex;min-width:0;overflow:hidden; }
+.meeting-folders:has(.meeting-folder-pill) { margin-inline-start:10px;max-inline-size:min(42cqi,320px); }
+/* Let short titles leave the labels in full view. A long title can take
+   everything except a compact strip until the row becomes active. */
+@container meeting-library (width >= 360px) {
+  .native-meeting-card:has(.meeting-folder-slot + .meeting-folder-slot):not(:has(.meeting-meta)) {
+    grid-template-columns:1fr auto auto;
+    .meeting-content { min-inline-size:calc-size(max-content,min(size,var(--title-limit,min(100cqi,var(--reading-width)) - 162px))); }
+  }
+}
+/* Each slot can shrink while the button keeps its natural width. Clip the
+   covered name just past the next rounded edge, even if that name is short. */
+.meeting-folder-slot { display:flex;min-inline-size:0;overflow:clip;overflow-clip-margin:12px; }
+.meeting-folder-slot:not(:last-child) { padding-inline-end:5px; }
+.meeting-folder-slot:last-child { min-inline-size:calc-size(max-content,min(size,96px)); }
+.meeting-folder-slot:not(:only-child) .meeting-folder-pill { flex:none;background:var(--bg);max-inline-size:100%; }
+.meeting-folder-slot:not(:last-child) .meeting-folder-pill { max-inline-size:calc(100% + 112px); }
+.native-meeting-row[data-selected=true] .meeting-folder-slot .meeting-folder-pill { background:var(--meeting-selection-bg); }
+.meeting-folder-slot .meeting-folder-pill:is(:focus-visible,[data-focus-ring]) { outline-offset:-2px; }
+.native-meeting-row:is(:hover,:focus-within,[data-menu-open=true]) {
+  --title-limit:120px;
+  .native-meeting-card:has(.meeting-folder-pill)>.meeting-more { opacity:1;pointer-events:auto; }
+  .meeting-folders:has(.meeting-folder-pill) { margin-inline-end:36px;max-inline-size:min(58cqi,476px);overflow-x:auto;scrollbar-width:none; }
+  .meeting-folder-slot { min-inline-size:calc-size(max-content,min(size,65px)); }
+  .meeting-folder-slot:not(:last-child) .meeting-folder-pill { max-inline-size:100%; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .meeting-folders { transition:margin-inline-end var(--dur-base) var(--ease-out),max-inline-size var(--dur-base) var(--ease-out); }
+  .meeting-folder-slot { transition:min-inline-size var(--dur-base) ease; }
+  .meeting-folder-slot:not(:last-child) .meeting-folder-pill { transition:max-inline-size var(--dur-base) ease-in-out,background-color var(--dur-micro) ease,color var(--dur-micro) ease,border-color var(--dur-micro) ease; }
+  .native-meeting-card:has(.meeting-folder-slot) .meeting-content { transition:min-inline-size var(--dur-base) ease-in-out; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .native-meeting-card:has(.meeting-folder-pill):not(:has(.meeting-meta))>.meeting-more { transition:none!important; }
+}
 .meeting-folders:empty { display:none; }
 .meeting-folder-suggestion { display:flex;min-width:0; }
 .meeting-folder-pill { display:inline-flex;align-items:center;gap:5px;height:22px;min-width:0;max-width:140px;flex:0 1 auto;padding:0 7px;border:1px solid var(--line);border-radius:11px;background:transparent;color:var(--written);font-size:11px;line-height:20px; }
@@ -698,8 +724,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .meeting-folder-proposal .workspace-icon { width:24px;height:24px; }
 .meeting-folder-proposal button:focus-visible { outline:2px solid var(--accent);outline-offset:-2px; }
 .meeting-folder-proposal button:active { background:var(--control-pressed); }
-/* Contain the stack in the row. The top layer lets the names fan out without
-   reflowing that row or being clipped by the meeting list's scrollport. */
+/* The note’s folder picker previews memberships in the top layer. */
 .folder-stack { display:inline-flex;min-width:0;max-width:100%;anchor-scope:--filed; }
 .folder-stack>button { display:flex;anchor-name:--filed;border-radius:11px; }
 .folder-stack>button:focus-visible { outline-offset:-1px; }
@@ -725,7 +750,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 }
 @container meeting-library (width < 360px) {
   .native-meeting-card:has(.meeting-folder-pill) { grid-template-columns:subgrid; }
-  .native-meeting-day .meeting-folders:has(.meeting-folder-pill) { grid-area:2/1/3/-1;flex-wrap:wrap;margin:0 0 9px;padding-inline-start:var(--column-box-inset); }
+  .native-meeting-day .native-meeting-row .meeting-folders:has(.meeting-folder-pill) { grid-area:2/1/3/-1;justify-self:end;max-inline-size:100cqi;margin:0 0 9px; }
 }
 
 /* Only the filled pane changes; the frame stays fixed. */

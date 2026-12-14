@@ -149,7 +149,7 @@ it('tags the suggested folder where it already sits in the list, without moving 
   expect(normal).not.toContain('>Suggested</span>')
 })
 
-it('keeps the meeting link then More before any folder controls in DOM tab order', () => {
+it('tabs from the meeting to More and directly through each folder in order', () => {
   for (const folders of [[], [alpha], [alpha, suggested]]) {
     const card: MeetingCard = { id: 'meeting', title: 'Budget review', state: 'done', startedAt: 1, endedAt: 2, preview: '', eventId: null, app: null, language: null, titleSource: 'user', attendees: [], folders }
     const html = renderToStaticMarkup(createElement(PastNotes, { cards: [card], day: '', more: false, sentinel() {}, onOpen() {} }))
@@ -157,7 +157,6 @@ it('keeps the meeting link then More before any folder controls in DOM tab order
     expect(buttons[0]).toContain('class="native-meeting-link"')
     expect(buttons[1]).toContain('data-testid="past-note-more"')
     const controls = buttons.slice(2)
-    if (folders.length > 1) expect(controls.shift()).toContain('data-testid="folder-stack"')
     expect(controls).toHaveLength(folders.length)
     controls.forEach((button, index) => {
       expect(button).toContain('data-testid="past-note-folder"')
