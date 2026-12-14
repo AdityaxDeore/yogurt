@@ -25,10 +25,11 @@ for (const theme of ['light', 'dark'] as const) test(`folder labels stay usable 
     const row = page.getByTestId('past-note'), pills = row.getByTestId('past-note-folder')
     const link = row.locator('.native-meeting-link'), group = row.getByTestId('past-note-folders')
     await expect(pills).toHaveText(['Customers', 'Fundraise'])
-    await expect(row.getByTestId('folder-stack')).toHaveCount(0)
+    await expect(row.getByTestId('folder-more')).toHaveCount(0)
     await row.getByText('Budget review', { exact: true }).hover()
     await expect(row.getByRole('button', { name: 'More', exact: true })).toHaveCount(0)
     await group.hover()
+    await expect(page.locator('.folder-fan')).toBeHidden()
     for (const [index, [name, color]] of [['Customers', 'violet'], ['Fundraise', 'amber']].entries()) {
       const pill = pills.nth(index)
       await expect(pill).toHaveAccessibleName(name)

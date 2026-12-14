@@ -1,7 +1,7 @@
 import { expectFolderCount } from './folderCount'
 import { backgroundPixel } from './backgroundPixel'
 import { closeSettings, openFromCorner } from './cornerNavigation'
-import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { _electron as electron, expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -229,14 +229,15 @@ test('a note goes into folders from its menu and its chip, and a new folder from
     await page.getByTestId('folder-name-input').fill('Board')
     await page.keyboard.press('Enter')
     // Both short names fit. Either opens the same picker without a second preview.
-    const stack = page.getByTestId('note-folders'), fan = stack.locator('.folder-fan')
-    const summary = stack.getByTestId('note-folders-summary')
-    const chips = summary.locator('.meeting-folder-slot .meeting-folder-name')
+    const picker = page.getByTestId('note-folders'), fan = page.locator('.folder-fan')
+    const summary = picker.getByTestId('note-folders-summary')
+    const chips = summary.locator('.meeting-folder-name')
     const list = page.getByTestId('folder-chip-list')
-    await expect(stack).toHaveAccessibleName('Acme, Board')
+    await expect(picker).toHaveAccessibleName('Acme, Board')
+    await expect(page.getByTestId('folder-more')).toHaveCount(0)
     await expect(chips).toHaveText(['Acme', 'Board'])
     await expect(summary.locator('.meeting-folder-dot')).toHaveCount(2)
-    await expect(stack.locator('[data-folder-icon]')).toHaveCount(0)
+    await expect(picker.locator('[data-folder-icon]')).toHaveCount(0)
     await expectFolderCount(page, 'Board', 1)
     await chips.first().hover()
     await expect(fan).toBeHidden()
@@ -244,7 +245,7 @@ test('a note goes into folders from its menu and its chip, and a new folder from
     await expect(list.getByTestId('folder-option')).toHaveText(['Acme', 'Board'])
     await expect(list.getByTestId('folder-option').first()).toBeFocused()
     await page.keyboard.press('Escape')
-    await expect(stack).toBeFocused()
+    await expect(picker).toBeFocused()
     await expect(list).toHaveCount(0)
 
     await chips.last().click()
@@ -254,28 +255,28 @@ test('a note goes into folders from its menu and its chip, and a new folder from
     await list.getByTestId('folder-option').filter({ hasText: 'Acme' }).click()
     await expect(page.getByTestId('note-folders-summary')).toHaveText('Board')
     await page.keyboard.press('Escape')
-    await expect(stack).toBeFocused()
-    await expect(stack).toHaveAccessibleName('Board')
+    await expect(picker).toBeFocused()
+    await expect(picker).toHaveAccessibleName('Board')
 
     await openNote(page, 'Budget review')
     await page.getByTestId('note-folders').click()
     await page.getByTestId('folder-chip-list').getByTestId('folder-option').filter({ hasText: 'Board' }).click()
     await expect(page.getByTestId('note-folders-summary')).toHaveText('Board')
 
-    // Keep choosing in the same picker as the trigger changes between empty, single and stacked.
+    // Keep choosing in the same picker as the number of named pills changes.
     const acme = list.getByTestId('folder-option').filter({ hasText: 'Acme' })
     const board = list.getByTestId('folder-option').filter({ hasText: 'Board' })
     await acme.click()
     await expect(acme).toHaveAttribute('aria-checked', 'true')
     await expect(chips).toHaveText(['Acme', 'Board'])
     await acme.click()
-    await expect(stack.getByTestId('note-folders-summary')).toHaveText('Board')
+    await expect(summary).toHaveText('Board')
     await board.click()
-    await expect(stack).toHaveAccessibleName('Add to folder')
+    await expect(picker).toHaveAccessibleName('Add to folder')
     await board.click()
-    await expect(stack).toHaveAccessibleName('Board')
+    await expect(picker).toHaveAccessibleName('Board')
     await page.keyboard.press('Escape')
-    await expect(stack).toBeFocused()
+    await expect(picker).toBeFocused()
 
     // the folder's page: its meetings, newest first, as on Meetings
     await folder(page, 'Board').getByTestId('sidebar-folder-open').click()
@@ -285,11 +286,14 @@ test('a note goes into folders from its menu and its chip, and a new folder from
   } finally { await app.close() }
 })
 
-test('crowded folder chips reveal every name in picker order on hover and keyboard focus', async () => {
+test('two named pills stay put while +7 reveals all folders in picker order on Meetings and the note', async () => {
   const { app, page } = await launch()
   try {
+    await page.setViewportSize({ width: 720, height: 740 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await withMeetings(app, page)
-    const names = ['Team operations and weekly planning', 'Quarterly business reviews', 'Design feedback and user research']
+    const names = ['Team operations and weekly planning', 'Quarterly business reviews and forecasts',
+      'Design', 'Research', 'Fundraising', 'Marketing', 'Support', 'Sales', 'Board']
     await page.evaluate(async names => {
       const [meeting] = await window.yogurt.meetings.cards({ limit: 1 })
       const ids: string[] = []
@@ -301,39 +305,81 @@ test('crowded folder chips reveal every name in picker order on hover and keyboa
       if (!await window.yogurt.folders.reorder(ids)) throw new Error('Could not reorder fixture folders')
     }, names)
     const row = page.getByTestId('past-note').filter({ hasText: 'Budget review' })
-    await expect(row.getByTestId('past-note-folder')).toHaveText(names)
+    const more = page.getByTestId('folder-more'), fan = page.locator('.folder-fan')
+    const checkOverflow = async (pills: Locator, precedingButton: Locator) => {
+      await expect(pills).toHaveText(names.slice(0, 2))
+      await expect(more).toHaveText('+7')
+      await expect(more).toHaveAccessibleName('Folders +7')
+      await expect(more).toBeInViewport({ ratio: 1 })
+      await expect(more.locator('.meeting-folder-dot')).toHaveCount(0)
+      for (const [i, pill] of (await pills.all()).entries()) {
+        await expect(pill).toHaveAttribute('title', names[i])
+        const label = pill.locator('.meeting-folder-name')
+        await expect(label).toHaveCSS('text-overflow', 'ellipsis')
+        expect(await label.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
+      }
+      const positions = () => pills.or(more).evaluateAll(items => items.map(item => {
+        const { left, right, top } = item.getBoundingClientRect()
+        return { left, right, top }
+      }))
+      const resting = await positions()
+      expect(resting[0].right).toBeLessThanOrEqual(resting[1].left)
+      expect(resting[1].right).toBeLessThanOrEqual(resting[2].left)
+      await pills.first().hover()
+      await expect(fan).toBeHidden()
+      expect(await positions()).toEqual(resting)
+      await more.hover()
+      await expect(more).toHaveAttribute('aria-expanded', 'true')
+      await expect(fan.locator('.meeting-folder-name')).toHaveText(names)
+      await expect(fan.locator('.meeting-folder-dot')).toHaveCount(names.length)
+      expect(await positions()).toEqual(resting)
+      await page.mouse.move(320, 40)
+      await expect(fan).toBeHidden()
+      await precedingButton.press('Tab')
+      await expect(more).toBeFocused()
+      await expect(fan).toBeVisible()
+      expect(await positions()).toEqual(resting)
+      await page.keyboard.press('Tab')
+      await expect(fan.getByRole('button').first()).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(fan).toBeHidden()
+      await expect(more).toHaveAttribute('aria-expanded', 'false')
+      await expect(more).toBeFocused()
+    }
+
+    const links = row.getByTestId('past-note-folder')
+    await checkOverflow(links, links.last())
+    await more.click()
+    await fan.getByRole('button', { name: 'Board' }).click()
+    await expect(page.getByTestId('folder-title')).toHaveText('Board')
+    await page.getByTestId('nav-back').click()
     await row.getByText('Budget review', { exact: true }).click()
-    const stack = page.getByTestId('note-folders'), fan = stack.locator('.folder-fan')
-    await expect(stack).toHaveAccessibleName(names.join(', '))
-    await expect(stack.getByTestId('note-folders-summary').locator('.meeting-folder-slot .meeting-folder-name')).toHaveText(names)
+    const picker = page.getByTestId('note-folders')
+    await expect(picker).toHaveAccessibleName(names.join(', '))
     await page.getByTestId('note-notes-tab').focus()
-    await page.getByTestId('nav-home').hover()
-    const pills = stack.getByTestId('note-folders-summary').locator('.meeting-folder-pill')
-    const positions = () => pills.evaluateAll(items => items.map(item => {
-      const { x, y, width } = item.getBoundingClientRect()
-      return [x, y, width]
-    }))
-    const resting = await positions()
-    await stack.hover()
-    await expect(fan).toBeVisible()
-    await expect.poll(positions).toEqual(resting)
-    await expect(fan.locator('.meeting-folder-name')).toHaveText(names)
-    await expect(fan.locator('.meeting-folder-dot')).toHaveCount(names.length)
-    await page.getByTestId('nav-home').hover()
-    await expect(fan).toBeHidden()
-    await stack.focus()
-    await expect(fan).toBeVisible()
-    await expect.poll(positions).toEqual(resting)
-    await page.keyboard.press('Escape')
-    await expect(fan).toBeHidden()
-    await expect(stack).toBeFocused()
+    const pills = picker.getByTestId('note-folders-summary').locator('.meeting-folder-pill')
+    await checkOverflow(pills, picker)
     await page.keyboard.press('Enter')
+    await fan.getByRole('button', { name: 'Board' }).click()
     const options = page.getByTestId('folder-chip-list').getByTestId('folder-option')
     await expect(options).toHaveText(names)
     await expect(options.first()).toBeFocused()
     await expect(fan).toBeHidden()
+    await expect(options.last()).toHaveAttribute('aria-checked', 'true')
+    await options.first().click()
+    await expect(more).toHaveText('+6')
+    await expect(pills).toHaveText(names.slice(1, 3))
     await page.keyboard.press('Escape')
-    await expect(stack).toBeFocused()
+    await expect(picker).toBeFocused()
+
+    // The narrow list hides filed tags, while the note still offers its picker and full list.
+    await page.setViewportSize({ width: 390, height: 740 })
+    await expect(picker).toBeVisible()
+    await expect(more).toBeVisible()
+    await page.getByTestId('nav-back').click()
+    await expect(row).toBeVisible()
+    await expect(links).toHaveText(names.slice(1, 3))
+    await expect(row.getByTestId('past-note-folders')).toBeHidden()
   } finally { await app.close() }
 })
 

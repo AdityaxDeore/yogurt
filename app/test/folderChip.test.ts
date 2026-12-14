@@ -3,6 +3,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { FolderGlyph, FolderPill } from '../src/renderer/src/components/FolderAppearance'
 import type { FolderIconId } from '../src/shared/folderAppearance'
+import { language, setLanguage } from '../src/shared/i18n'
 import type { Folder, Meeting, MeetingCard } from '../src/shared/types'
 import { PastNotes } from '../src/renderer/src/screens/Home'
 import { FolderChip, FolderPicker } from '../src/renderer/src/components/FolderPicker'
@@ -60,7 +61,7 @@ it('shows the filed chip when another folder was chosen', () => {
   expect(html).toContain('>Alpha</span>')
 })
 
-it.each([1, 2, 3, 6])('shows a chip for each folder inside one note picker button (%i folders)', count => {
+it.each([1, 2, 3, 6])('keeps the full picker label with up to two named pills and a separate overflow button (%i folders)', count => {
   state.mine = [
     { ...alpha, icon: 'star' as const, color: 'amber' as const },
     suggested,
@@ -69,18 +70,35 @@ it.each([1, 2, 3, 6])('shows a chip for each folder inside one note picker butto
   ].slice(0, count)
   const html = chip()
   const names = state.mine.map(folder => folder.name)
-  const buttons = html.match(/<button\b[^>]*>/g) ?? []
-  expect(buttons).toHaveLength(1)
+  const buttons = html.match(/<button\b[^>]*>.*?<\/button>/g) ?? []
+  expect(buttons).toHaveLength(count > 2 ? 2 : 1)
+  expect(buttons[0]).toContain('data-testid="note-folders"')
   expect(buttons[0]).toContain('aria-haspopup="menu"')
   expect(buttons[0]).toContain('aria-expanded="false"')
   expect(buttons[0]).toContain(`aria-label="${names.join(', ')}"`)
-  expect(buttons[0]).not.toMatch(/disabled|tabindex="-1"/)
+  for (const button of buttons) expect(button).not.toMatch(/disabled|tabindex="-1"/)
   expect(html).not.toContain('data-folder-icon=')
-  expect([...html.matchAll(/class="meeting-folder-name">([^<]+)</g)].map(match => match[1])).toEqual(names)
-  expect([...html.matchAll(/class="meeting-folder-pill" data-folder-color="([^"]+)"/g)].map(match => match[1])).toEqual(state.mine.map(folder => folder.color))
-  expect(html.match(/class="meeting-folder-slot"/g)).toHaveLength(count)
-  expect(html).not.toContain('folder-count')
-  expect(html).not.toContain('popover=')
+  const labels = [names.slice(0, 2).join('')]
+  if (count > 2) labels.push(`+${count - 2}`)
+  expect(buttons.map(button => button.replace(/<[^>]*>/g, ''))).toEqual(labels)
+  expect([...html.matchAll(/data-folder-color="([^"]+)"/g)].map(match => match[1])).toEqual(state.mine.slice(0, 2).map(folder => folder.color))
+  if (count > 2) {
+    expect(buttons[1]).toContain('data-testid="folder-more"')
+    expect(buttons[1]).toContain('aria-expanded="false"')
+    expect(buttons[1]).not.toContain('meeting-folder-dot')
+  }
+})
+
+it.each([['de', 'Ordner', ', '], ['ar', 'المجلدات', '، ']])('localizes the overflow label and full picker name in %s', (locale, folders, separator) => {
+  const initial = language()
+  try {
+    setLanguage(locale)
+    state.mine = [alpha, suggested, { ...alpha, id: 'third', name: 'Design' }]
+    const html = chip()
+    expect(html).toContain(`aria-label="${state.mine.map(f => f.name).join(separator)}"`)
+    const count = new Intl.NumberFormat(locale).format(1)
+    expect(html).toContain(`aria-label="${folders} +${count}"`)
+  } finally { setLanguage(initial) }
 })
 
 it('shows both filed chips in the same order as the checked picker options on the note and Meetings row', () => {
@@ -94,7 +112,6 @@ it('shows both filed chips in the same order as the checked picker options on th
   const row = createElement(PastNotes, { cards: [card], day: '', more: false, sentinel() {}, onOpen() {} })
   for (const target of [note, row]) {
     const html = renderToStaticMarkup(createElement(WorkspaceFolders, { value: state.all }, target))
-    expect(html.match(/class="meeting-folder-slot"/g)).toHaveLength(2)
     expect([...html.matchAll(/class="meeting-folder-name">([^<]+)</g)].map(match => match[1])).toEqual(checked)
     if (target === note) expect(html).toContain(`aria-label="${checked.join(', ')}"`)
   }

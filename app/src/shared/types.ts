@@ -542,6 +542,7 @@ export type MeetingSearch = {
 export type MeetingSearchPage = { results: SearchResult[]; total: number }
 export type SearchResult = {
   meetingId: string; title: string; startedAt: number; attendees: Person[]; folder?: Pick<Folder, 'id' | 'name' | 'color'> & Partial<Pick<Folder, 'icon'>>
+  folders?: MeetingCard['folders']
   preview: string; parts: SnippetPart[]; confident?: boolean; snippetField?: Exclude<SearchField, 'title'>
 }
 

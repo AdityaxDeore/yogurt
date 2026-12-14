@@ -228,8 +228,8 @@ export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, 
   const status = loading ? undefined : meetingStatus(c)
   const preview = c.gist ?? c.preview
   const folders = useOrderedFolders(c.folders ?? [])
-  const filed = <FolderSlots folders={folders}>{folder =>
-    <FolderPill folder={folder} loading={loading} data-testid={loading ? undefined : "past-note-folder"} data-opens={!!openFolder && !loading}
+  const filed = <FolderSlots folders={folders} loading={loading}>{(folder, inPanel) =>
+    <FolderPill key={folder.id} folder={folder} loading={loading} data-testid={loading || inPanel ? undefined : "past-note-folder"} data-opens={!!openFolder && !loading}
       onFocus={e => e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
       onClick={e => { e.stopPropagation(); if (openFolder) openFolder(folder.id); else onOpen(c.id) }} />
   }</FolderSlots>

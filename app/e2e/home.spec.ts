@@ -488,7 +488,8 @@ test('Meetings stays centred as panels toggle and long rows leave room for folde
     })
     await page.reload()
     const row = page.getByTestId('past-note')
-    await expect(row.getByTestId('past-note-folder')).toHaveCount(3)
+    await expect(row.getByTestId('past-note-folder')).toHaveText(['Customers', 'Planning'])
+    await expect(row.getByTestId('folder-more')).toHaveText('+1')
     await expect(row.getByTestId('past-note-preview')).toBeVisible()
     const check = async (sidebar: boolean, agenda: boolean) => {
       await expect(page.getByTestId(sidebar ? 'sidebar-collapse' : 'sidebar-expand')).toBeVisible()
@@ -503,6 +504,7 @@ test('Meetings stays centred as panels toggle and long rows leave room for folde
       })
       expect(preview).toBeLessThanOrEqual(text)
       expect(chip - Math.max(text, preview)).toBeGreaterThanOrEqual(10)
+      await expect(row.getByTestId('folder-more')).toBeInViewport({ ratio: 1 })
     }
     await check(true, true)
     await page.getByRole('button', { name: 'Hide Agenda' }).press('Enter')

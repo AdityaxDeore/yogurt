@@ -119,21 +119,26 @@ it('keeps the full preview text in reading order for short, long and mixed-scrip
   }
 })
 
-it.each([1, 2, 5])('offers one direct button per folder in membership order (%i folders)', count => {
-  const names = ['Studio', 'Launch', 'Research', 'Customer interviews and follow-ups', '1:1'].slice(0, count)
+it.each([1, 2, 3, 9])('links the first two folders and counts only the rest (%i folders)', count => {
+  const names = ['Customer interviews and follow-ups', 'Launch', 'Research', 'Studio', '1:1', 'Investors', 'Sales', 'Design', 'Planning'].slice(0, count)
   const folders = names.map((name, i) => ({
     name, id: String(i), icon: 'star' as const, color: 'violet' as const,
   }))
   const html = render({ c: { ...meeting, folders }, openFolder() {} })
-  expect(html).not.toContain('data-testid="folder-stack"')
-  expect(html).not.toContain(`<bdi>${count}</bdi>`)
-  expect(html).not.toContain('popover=')
   const links = html.match(/<button\b[^>]*data-testid="past-note-folder"[^>]*>.*?<\/button>/g) ?? []
-  expect(links.map(link => link.replace(/<[^>]*>/g, ''))).toEqual(names)
-  for (const link of links) {
+  expect(links.map(link => link.replace(/<[^>]*>/g, ''))).toEqual(names.slice(0, 2))
+  for (const [i, link] of links.entries()) {
+    expect(link).toContain(`title="${names[i]}"`)
     expect(link).toContain('data-opens="true"')
     expect(link).not.toMatch(/disabled|tabindex="-1"/)
     expect(link).toContain('class="meeting-folder-dot" aria-hidden="true"')
+  }
+  const more = html.match(/<button\b[^>]*data-testid="folder-more"[^>]*>.*?<\/button>/g) ?? []
+  expect(more.map(button => button.replace(/<[^>]*>/g, ''))).toEqual(count > 2 ? [`+${count - 2}`] : [])
+  if (count > 2) {
+    expect(more[0]).toContain(`aria-label="Folders +${count - 2}"`)
+    expect(more[0]).toContain('aria-expanded="false"')
+    expect(more[0]).not.toMatch(/disabled|tabindex="-1"|meeting-folder-dot/)
   }
   expect(html).not.toContain('data-folder-icon')
   const loading = render({ c: { ...meeting, folders }, loading: true })

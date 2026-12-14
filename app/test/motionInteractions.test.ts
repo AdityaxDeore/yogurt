@@ -1328,14 +1328,23 @@ it('ignores an older page after editing the full search and opens the current ma
   expect(position.current).toBe(0)
   cancel?.(); draw(); run()
   await vi.advanceTimersByTimeAsync(120)
-  const row: SearchResult = { meetingId: 'm1', title: 'Blue sample', startedAt: 4, parts: [{ text: 'blue', hit: true }], snippetField: 'mine', preview: 'A short local summary.', attendees: [] }
+  const row: SearchResult = {
+    meetingId: 'm1', title: 'Blue sample', startedAt: 4, parts: [{ text: 'blue', hit: true }], snippetField: 'mine', preview: 'A short local summary.', attendees: [],
+    folders: ['Accounts', 'Projects', 'Sales'].map(name => ({ id: name, name, icon: 'star' as const, color: 'teal' as const })),
+  }
   pending[1]({ results: [row], total: 1 }); await Promise.resolve()
   pending[0]({ results: [], total: 0 }); await Promise.resolve()
   const results = find(draw(), 'Results')
-  expect(renderToStaticMarkup(results)).toContain('My notes · ')
-  expect(renderToStaticMarkup(results)).toContain('A short local summary.')
+  const markup = renderToStaticMarkup(results)
+  expect(markup).toContain('My notes · ')
+  expect(markup).toContain('A short local summary.')
+  expect(markup).toContain('Accounts')
+  expect(markup).toContain('Projects')
+  expect(markup).toContain('Folders +1')
   expect(read).toHaveBeenCalledTimes(2)
-  results.props.children[0].props.children.props.onClick()
+  const result = find(results, 'full-result')
+  expect(renderToStaticMarkup(result)).not.toContain('folder-more')
+  result.props.onClick()
   expect(open).toHaveBeenCalledExactlyOnceWith('m1')
 })
 

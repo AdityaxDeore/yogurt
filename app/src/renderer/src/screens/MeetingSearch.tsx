@@ -1,12 +1,13 @@
 import { ActionTooltip } from '../components/ActionTooltip'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import type { Folder, MeetingSearch as SearchRequest, MeetingSearchPage, Person, SearchField } from '../../../shared/types'
+import type { Folder, MeetingSearch as SearchRequest, MeetingSearchPage, Person, SearchField, SearchResult } from '../../../shared/types'
 import { language, t } from '../../../shared/i18n'
 import { markWords } from '../../../shared/highlight'
 import { matchSearchPeople, searchPersonKey, uniqueSearchPeople } from '../../../shared/searchPeople'
 import { parseSearchQuery, SEARCH_PAGE_SIZE } from '../../../shared/searchQuery'
 import { Search, X } from '../components/Icons'
-import { FolderGlyph, FolderPill } from '../components/FolderAppearance'
+import { FolderGlyph, FolderSlots } from '../components/FolderAppearance'
+import { useOrderedFolders } from '../folders'
 import { peopleSummary, useMyName } from '../components/People'
 import { LibraryEmpty } from './Home'
 import { SearchFilter } from '../components/SearchFilter'
@@ -14,6 +15,17 @@ import { InlineError } from '../components/InlineError'
 import { Marked } from '../components/Search'
 import { dayLabel, timeOf } from '../dates'
 import { searchDateLabel } from '../searchFilters'
+
+function SearchFolders({ hit, open }: { hit: SearchResult; open: (id: string) => void }) {
+  const members: SearchResult['folders'] = hit.folders?.length ? hit.folders
+    : hit.folder ? [{ ...hit.folder, icon: hit.folder.icon ?? 'folder' }] : []
+  const folders = useOrderedFolders(members)
+  if (!folders.length) return null
+  // Names still open the result. FolderSlots stops clicks on the count and its popover.
+  return <span id={`search-folders-${hit.meetingId}`} className="search-folder-group" onClick={() => open(hit.meetingId)}>
+    <FolderSlots folders={folders} />
+  </span>
+}
 
 export function MeetingSearch({ state, change, position, folders, open }: {
   state: SearchRequest; change: (s: SearchRequest) => void; position: RefObject<number>; folders?: Folder[]; open: (id: string) => void
@@ -115,16 +127,17 @@ export function MeetingSearch({ state, change, position, folders, open }: {
       </div>
       {failed ? <InlineError testId="search-page-error" retry={refresh} /> : data && (data.results.length ? <>
         <ul className="full-list" aria-label={t('Results')}>{data.results.map(hit => <li key={hit.meetingId}>
-          <button onClick={() => open(hit.meetingId)}>
-            <span className="full-row-main"><span className="meeting-description"><strong><Marked parts={markWords(hit.title, state.text, true)} /></strong>
+          <button className="full-result" onClick={() => open(hit.meetingId)}
+            aria-describedby={hit.folders?.length || hit.folder ? `search-folders-${hit.meetingId}` : undefined}>
+            <span className="meeting-description"><strong><Marked parts={markWords(hit.title, state.text, true)} /></strong>
               <span title={hit.attendees.map(p => p.name || p.email).filter(Boolean).join(', ')}>{hit.attendees.length ? peopleSummary(hit.attendees, me) : t('Personal notes')}</span></span>
-              {hit.folder && <FolderPill folder={{ ...hit.folder, icon: hit.folder.icon ?? 'folder' }} />}
-              <time dateTime={new Date(hit.startedAt).toISOString()}>{dayLabel(hit.startedAt)} · {timeOf(hit.startedAt)}</time></span>
+            <time dateTime={new Date(hit.startedAt).toISOString()}>{dayLabel(hit.startedAt)} · {timeOf(hit.startedAt)}</time>
             {!!hit.parts.length && !hit.confident && <span className="full-snippet">
               {hit.snippetField && <span>{fieldLabels[hit.snippetField]} · </span>}<Marked parts={hit.parts} /></span>}
             {(!hit.parts.length || hit.confident) && state.text.includes('@') && <span className="full-snippet"><Marked parts={markWords(hit.attendees.map(p => p.email || p.name).filter(Boolean).join(', '), state.text)} /></span>}
             {hit.preview && <span className="full-preview"><Marked parts={markWords(hit.preview, state.text)} /></span>}
           </button>
+          <SearchFolders hit={hit} open={open} />
         </li>)}</ul>
         {data.total > SEARCH_PAGE_SIZE && <div className="search-page-controls">
           <button className="workspace-button" disabled={!offset} onClick={() => set({ offset: Math.max(0, offset - SEARCH_PAGE_SIZE) })}>{t('Previous page')}</button>
