@@ -5,7 +5,8 @@ import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { dirOf, language, t } from '../../../shared/i18n'
 import { Check, ChevronDown, Info } from './Icons'
 import { ActionTooltipPopup } from './ActionTooltipPopup'
-import { RecordingPill } from './RecordingPill'
+import { Logo } from './Logo'
+import { RecordingPill, StillMeter } from './RecordingPill'
 import { settingsDetailRoute, type SettingsSection, type SettingsDetail } from '../../../shared/routes'
 
 // Rows, titles and groups share the settings-* styles; these keep repeated state and action markup consistent.
@@ -116,7 +117,12 @@ export function SettingsChoices({ id, value, items, onValueChange, preview, ...p
           <rect x="10" y="21" width="13" height="4" rx="1" fill="var(--primary)" />
           <path d="M11 29h10m-10 5h7" stroke="var(--preview-mark)" strokeWidth="2" strokeLinecap="round" />
           <path d="M33 23h20m-20 6h32m-32 6h26" stroke="var(--preview-mark)" strokeWidth="2" strokeLinecap="round" />
-        </svg>) : item.value === 'pill' ? <RecordingPill time="" illustration /> : item.value === 'notch' ? <span className="settings-notch-preview" /> : null}
+        </svg>) : item.value === 'pill' ? <RecordingPill time="" illustration /> : item.value === 'notch' ? (
+          <span className="settings-notch-preview" dir="ltr">
+            <Logo size={20} className="text-white" />
+            <StillMeter />
+          </span>
+        ) : null}
       </span>
       <span>{item.label}</span>
     </label>)}

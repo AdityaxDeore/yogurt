@@ -571,10 +571,13 @@ it.each([
   expect(options.map((o: any) => o.value)).toEqual(notchAvailable ? ['pill', 'notch', 'off'] : ['pill', 'off'])
   expect(select.props.value).toBe(recordingIndicator === 'notch' && !notchAvailable ? 'pill' : recordingIndicator)
   expect(options.at(-1).disabled).not.toBe(true)
-  const hint = renderToStaticMarkup(find(tree, select.props['aria-describedby']))
-  expect(hint).toContain(os === 'darwin' && (appVisibility === 'both' || appVisibility === 'dock') ? 'When off, the Dock icon shows you’re recording.'
-    : os === 'win32' ? 'When off, the taskbar icon shows you’re recording.' : 'Appears while you record with Yogurt in the background.')
-  expect(hint.includes('The Notch option uses your MacBook’s built-in screen.')).toBe(os === 'darwin' && (notchAvailable || recordingIndicator === 'notch'))
+  const [description, notchInfo] = select.props['aria-describedby'].split(' ')
+  const explanation = find(tree, description)
+  expect(explanation.props.children).toBe('Appears only when you’re recording and Yogurt is in the background.')
+  expect(explanation.props.hidden).not.toBe(true)
+  expect(explanation.props.className).not.toContain('sr-only')
+  expect(!!notchInfo).toBe(os === 'darwin' && (notchAvailable || recordingIndicator === 'notch'))
+  if (notchInfo) expect(find(tree, notchInfo).props.children).toBe('The Notch option uses your MacBook’s built-in screen.')
 })
 
 it('gives a library read failure a quiet message and keeps its working retry', async () => {

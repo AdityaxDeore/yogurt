@@ -70,13 +70,13 @@ it('translates the app location choice and removes the old Mac toggle labels', (
   }
 })
 
-it('explains the recording icon with Off in every locale and retires the menu-bar restriction', () => {
-  const old = 'Show Yogurt in the menu bar to turn this off.'
-  expect(keys).not.toContain(old)
+it('translates the background indicator and retires the Off hints in every locale', () => {
+  const retired = ['Show Yogurt in the menu bar to turn this off.', 'When off, the Dock icon shows you’re recording.', 'When off, the taskbar icon shows you’re recording.', 'Appears while you record with Yogurt in the background.']
+  for (const key of retired) expect(keys).not.toContain(key)
   for (const { id } of LOCALES) {
     const table = load(id)
-    expect(table).not.toHaveProperty(old)
-    for (const key of ['When off, the Dock icon shows you’re recording.', 'When off, the taskbar icon shows you’re recording.', 'Yogurt is recording']) {
+    for (const key of retired) expect(table).not.toHaveProperty(key)
+    for (const key of ['Appears only when you’re recording and Yogurt is in the background.', 'The Notch option uses your MacBook’s built-in screen.', 'Yogurt is recording']) {
       expect(keys).toContain(key)
       if (id === 'en' && key === 'Yogurt is recording') continue // The existing English label uses the key fallback.
       expect(table[key]).toBeTypeOf('string')

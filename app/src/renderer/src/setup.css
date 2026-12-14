@@ -622,9 +622,18 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 }
 .settings-choice-preview[data-value=light] [data-tone=dark],.settings-choice-preview[data-value=dark] [data-tone=light] { display:none; }
 .settings-choice-preview[data-value=system] [data-tone=dark] { clip-path:inset(0 0 0 50%); }
+.settings-screen .settings-indicator { row-gap:10px; }
+.settings-indicator .settings-row-copy { flex-basis:210px; }
+.settings-choices[data-preview=indicator] { margin-inline-start:0;align-items:start; }
+.settings-choices[data-preview=indicator] label { text-align:center;overflow-wrap:anywhere; }
 .settings-choices[data-preview=indicator] .settings-choice-preview { display:grid;place-items:center; }
 .settings-choice-preview .widget-pill { position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.5);transform-origin:center; }
-.settings-notch-preview { position:absolute;inset:0 16px auto;height:12px;border-radius:0 0 5px 5px;background:var(--ink); }
+/* Match the pill’s half scale. The hardware cutout is black in both themes. */
+.settings-notch-preview {
+  position:absolute;top:-1px;left:50%;transform:translateX(-50%) scale(.5);transform-origin:top center;
+  display:flex;align-items:center;justify-content:space-between;width:96px;height:34px;padding:0 10px 1px 8px;
+  border-radius:0 0 12px 12px;background:#000;color:#fff;box-shadow:0 0 0 1px #ffffff26;
+}
 .settings-status { display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:12px;line-height:18px;color:var(--muted);overflow-wrap:anywhere; }
 .settings-status>svg { flex:none; }
 .settings-status[role=alert] { color:var(--danger); }

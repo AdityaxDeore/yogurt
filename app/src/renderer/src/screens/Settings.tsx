@@ -174,6 +174,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
       </ul></LoadingContent>
     </>
   }
+  const showNotchInfo = onMac() && (prefs?.notchAvailable || prefs?.recordingIndicator === 'notch')
   const detectionOff = prefs?.detectMeetingsAutomatically === false
   const transcriptionTiming = prefs?.transcriptionTiming ?? 'live'
   const summaryTiming = prefs?.summaryTiming ?? 'after-call'
@@ -319,16 +320,14 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
           <section aria-labelledby="settings-recording-visibility-heading">
           <h2 id="settings-recording-visibility-heading" className="settings-section-heading">{t('Recording visibility')}</h2>
           <div className="settings-group"><LoadingContent pending={!prefs}>
-            <div className="settings-row">
+            <div className="settings-row settings-indicator">
               <div className="settings-row-copy">
                 <SettingsLabel htmlFor="recording-indicator" className="settings-label">{t('Recording indicator')}</SettingsLabel>
-                <SettingsInfo id="recording-indicator-description">{osWords({
-                    mac: prefs?.appVisibility === 'menu-bar' || prefs?.appVisibility === 'none' ? t('Appears while you record with Yogurt in the background.') : t('When off, the Dock icon shows you’re recording.'),
-                    windows: t('When off, the taskbar icon shows you’re recording.'),
-                    linux: t('Appears while you record with Yogurt in the background.'),
-                  }) + (onMac() && (prefs?.notchAvailable || prefs?.recordingIndicator === 'notch') ? ` ${t('The Notch option uses your MacBook’s built-in screen.')}` : '')}</SettingsInfo>
+                {showNotchInfo && <SettingsInfo id="recording-indicator-notch-info">{t('The Notch option uses your MacBook’s built-in screen.')}</SettingsInfo>}
+                <p id="recording-indicator-description" className="settings-description">{t('Appears only when you’re recording and Yogurt is in the background.')}</p>
               </div>
-              <SettingsChoices preview="indicator" id="recording-indicator" data-testid="recording-indicator" aria-describedby="recording-indicator-description"
+              <SettingsChoices preview="indicator" id="recording-indicator" data-testid="recording-indicator"
+                  aria-describedby={showNotchInfo ? 'recording-indicator-description recording-indicator-notch-info' : 'recording-indicator-description'}
                   value={prefs?.recordingIndicator === 'notch' && !prefs.notchAvailable ? 'pill' : prefs?.recordingIndicator ?? 'pill'}
                   disabled={!prefs || general.busy('recording-indicator-retry')} onValueChange={next => {
                     const value = next as RecordingIndicator
