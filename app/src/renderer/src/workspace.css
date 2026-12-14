@@ -817,6 +817,9 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 /* In RTL the gap already clears part of the native inset, including during collapse. */
 :root[data-chrome=overlay] .workspace:dir(rtl) .workspace-toolbar { right:max(0px,calc(var(--controls-end) - (100vw - 100cqw))); }
 :root[data-chrome=overlay] .workspace:dir(rtl) #workspace-agenda-actions { right:calc(17px + max(0px,calc(var(--controls-end) - (100vw - 100cqw)))); }
+/* The panel's first row is the window bar there: Agenda starts below it, with the bar's width back. */
+:root[data-chrome=overlay]:not([data-fullscreen]) .workspace:dir(ltr) .home-agenda-panel>.native-agenda { padding-block-start:52px; }
+:root[data-chrome=overlay]:not([data-fullscreen]) .workspace:dir(ltr) .home-agenda-panel .agenda-header { padding-inline-end:var(--agenda-inset); }
 
 /* Keep the library's box clearance; the toolbar stays on the workspace edge. */
 .workspace-content:has(.native-library) { --library-toolbar-end:calc(56px + var(--controls-end,0px)); }
