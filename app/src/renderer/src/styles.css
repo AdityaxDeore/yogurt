@@ -3,6 +3,7 @@
 
 :root {
   --button-height: 30px;
+  --icon-button-size: 28px;
   --column-box-inset: 12px;
   --dur-micro: 120ms;
   --dur-base: 180ms;
@@ -1261,7 +1262,7 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
 [data-testid=transcript-latest] { bottom:18px; }
 .text-action:disabled,.ghost-btn:disabled,.workspace-button:disabled { opacity:.45;cursor:default; }
 .text-action:focus-visible,.ghost-btn:focus-visible,.workspace-button:focus-visible { outline:2px solid var(--focus);outline-offset:2px; }
-.workspace-icon { width:28px;height:28px;padding:0; }
+.workspace-icon { width:var(--icon-button-size);height:var(--icon-button-size);padding:0; }
 .modal-actions>.workspace-button { width:100%; }
 .widget-preview { --float:var(--pill);--ink:var(--pill-ink);--line:var(--widget-line);--control-hover:#FFFFFF14;--control-pressed:#FFFFFF20;--focus:var(--pill-accent); }
 
