@@ -15,6 +15,7 @@ it('centers the recorder and meeting actions with native chrome without padding 
   expect(css).toMatch(/#workspace-agenda-actions \{[^}]*top:var\(--titlebar-icon-top\)/)
   expect(css).toMatch(/\.home-agenda-panel \.agenda-header \{[^}]*--button-height:var\(--icon-button-size\);[^}]*padding-block-start:var\(--titlebar-padding\)/)
   expect(css).toContain('.workspace-toolbar-actions { display:flex;align-items:center;')
+  expect(css).toContain('#workspace-note-actions,#workspace-actions { --icon-button-size:var(--button-height); }')
   expect(workspace).toMatch(/<header className="workspace-toolbar"[^]*id="workspace-note-actions"[^]*id="workspace-actions"[^]*<RecordingReturn[^]*<\/header>/)
   expect(css).not.toContain('.workspace-toolbar :is([aria-current]')
 })

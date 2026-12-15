@@ -24,7 +24,7 @@ it('keeps Agenda full height and compacts note actions inside their own toolbar 
   expect(css).not.toMatch(/\.workspace-toolbar[^{}]*\{[^}]*grid-column:1 \/ -1/)
   expect(css).not.toMatch(/\.home-agenda-panel \{[^}]*inset-block-start:52px/)
   expect(css).toMatch(/\.home-agenda-panel \.agenda-header \{[^}]*height:52px/)
-  expect(css).toContain('#workspace-note-actions [data-testid=share-button] { width:28px;padding:0; }')
+  expect(css).toContain('#workspace-note-actions [data-testid=share-button] { width:var(--icon-button-size);padding:0; }')
   expect(css).not.toMatch(/#workspace-note-actions \{[^}]*display:none/)
 })
 
