@@ -5,6 +5,7 @@ import type { PermissionKind } from '../../../shared/types'
 import { AppIcon, Logo } from './Logo'
 import { language, t } from '../../../shared/i18n'
 import { RecordingPill } from './RecordingPill'
+import { LevelBars } from './LevelBars'
 import { DictationPill } from '../windows/Dictation'
 import { ShortcutKeys } from './ShortcutKeys'
 import { shortcutLabel, type DictationView } from '../../../shared/dictation'
@@ -112,13 +113,19 @@ export function nextMeterTurn(active: readonly Channel[], finished: Channel) {
 }
 
 export function RecordArt({ active }: { active: readonly Channel[] }) {
-  const previous = useRef(active)
+  const granted = useRef(active)
   const [speaker, setSpeaker] = useState<Channel | undefined>(active[0])
   useEffect(() => {
-    const added = active.find(kind => !previous.current.includes(kind))
-    previous.current = active
+    const added = active.find(kind => !granted.current.includes(kind))
+    granted.current = active
     if (!speaker || !active.includes(speaker)) setSpeaker(added)
   }, [active, speaker])
+  // A grant during a phrase changes who goes next without restarting the current meter.
+  const handOff = useCallback(() => {
+    const allowed = granted.current
+    setSpeaker(current => current && nextMeterTurn(allowed, current))
+  }, [])
+  const speaking = speaker && active.includes(speaker) ? speaker : undefined
   const lanes = [
     { kind: 'mic' as const, Icon: Mic, who: t('You'), from: t('Microphone') },
     { kind: 'systemAudio' as const, Icon: AudioLines, who: t('Everyone else'), from: t('Call audio') },
@@ -127,12 +134,11 @@ export function RecordArt({ active }: { active: readonly Channel[] }) {
     <div data-testid="record-art" className="ob-scene">
       <div className="ob-card ob-record">
         {lanes.map(({ kind, Icon, who, from }) => (
-          <div key={kind} className="ob-lane" data-active={active.includes(kind)} data-channel={kind} data-speaking={active.includes(kind) && speaker === kind}>
+          <div key={kind} className="ob-lane" data-active={active.includes(kind)} data-channel={kind} data-speaking={speaking === kind}>
             <span className="ob-lane-icon"><Icon size={15} /></span>
             <span className="ob-lane-copy"><span className="ob-lane-from">{from}</span><span className="ob-lane-who">{who}</span></span>
-            <span className="ob-wave">{[.54, .8, 1, .72, .42].map((peak, j) =>
-              <i key={j} style={{ ['--peak' as string]: peak, ['--lag' as string]: `${-j * 30}ms` }}
-                onAnimationEnd={j === 0 && speaker === kind ? () => setSpeaker(nextMeterTurn(active, kind)) : undefined} />)}</span>
+            <LevelBars testId={`permission-meter-${kind}`} height={16} source="illustration" paused={speaking !== kind}
+              stillBars={active.includes(kind)} onPhraseEnd={active.includes(kind) ? handOff : undefined} />
           </div>
         ))}
       </div>
