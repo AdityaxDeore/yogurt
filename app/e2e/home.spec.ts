@@ -647,7 +647,9 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 test('500 past meetings: the list opens fast, grouped by day, and loads more as you scroll', async () => {
-  const { app, page } = await launch()
+  // Short lines are written for the meetings meanwhile, and each one makes the list read itself again. At the stand-in's
+  // usual speed that is twice a second, and on a busy machine no read finishes before the next; a real model takes seconds.
+  const { app, page } = await launch({ YOGURT_FAKE_LLM_MS: '1000' })
   try {
     await fake(app, 'manyMeetings', 500)
     await page.reload()
@@ -696,7 +698,9 @@ test('search: from any screen, as you type, arrows and Enter, Esc closes; a slow
     await expect(page.getByTestId('note-title')).toHaveText(title)
     await page.keyboard.press('Meta+k')
     await expect(search).toBeVisible()
-    await page.keyboard.type('zzqx')
+    // longer than the fake's slow queries: short lines are still being written for the 40 meetings, and each one
+    // starts the search again, so a query that takes a second would not settle until they are all done
+    await page.keyboard.type('zzqxv')
     await expect(search.getByTestId('search-result')).toHaveCount(0)
     await expect(search.getByTestId('search-primary-hint')).toHaveText('↵Search')
     await page.keyboard.press('Escape')
