@@ -55,9 +55,11 @@ it('refreshes an open list through transcription, summary and completion on meet
   for (const [patch, label] of [
     [{ state: 'done', summaryStatus: undefined }, undefined],
     [{ summaryStatus: 'transcribing' }, 'Transcribing'],
-    [{ summaryStatus: 'waiting' }, 'Waiting'],
+    [{ summaryStatus: 'waiting' }, 'Summarizing'],
     [{ summaryStatus: 'writing' }, 'Summarizing'],
-    [{ summaryStatus: undefined, transcriptionState: 'transcribing' }, 'Transcribing'],
+    [{ summaryStatus: undefined, transcriptionState: 'waiting-model' }, 'Waiting'],
+    [{ transcriptionState: 'queued' }, 'Transcribing'],
+    [{ transcriptionState: 'transcribing' }, 'Transcribing'],
     [{ transcriptionState: 'done' }, undefined],
   ] as [Partial<MeetingCard>, string | undefined][]) {
     card = { ...card, ...patch }

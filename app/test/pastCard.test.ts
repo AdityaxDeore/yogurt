@@ -116,16 +116,16 @@ it('keeps the document icon and deletion label in Trash', () => {
   expect(html).not.toContain('<time>')
 })
 
-it('leads running work with a loader and waiting work with a still dot', () => {
+it('shows a loader for queued work and a still dot when transcription is blocked', () => {
   for (const [state, icon, label] of [
     [{ transcriptionState: 'preparing' }, 'Loader', 'Transcribing'],
+    [{ transcriptionState: 'queued' }, 'Loader', 'Transcribing'],
     [{ transcriptionState: 'transcribing' }, 'Loader', 'Transcribing'],
     [{ summaryStatus: 'transcribing' }, 'Loader', 'Transcribing'],
+    [{ summaryStatus: 'waiting' }, 'Loader', 'Summarizing'],
     [{ summaryStatus: 'writing' }, 'Loader', 'Summarizing'],
-    [{ transcriptionState: 'queued' }, 'Circle', 'Waiting'],
     [{ transcriptionState: 'waiting-model' }, 'Circle', 'Waiting'],
     [{ transcriptionState: 'waiting-recording' }, 'Circle', 'Waiting'],
-    [{ summaryStatus: 'waiting' }, 'Circle', 'Waiting'],
   ] as const) {
     const html = render({ c: { ...meeting, ...state }, showFolders: false })
     expect(html.match(/data-icon="(\w+)".*?<\/svg>([^<]+)/)?.slice(1)).toEqual([icon, label])
