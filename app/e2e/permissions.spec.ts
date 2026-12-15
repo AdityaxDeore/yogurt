@@ -326,7 +326,7 @@ test('names from calls: optional, asked with the Mac\'s own prompt once, then on
     await expect(page.getByTestId('permission-group').getByRole('heading')).toHaveText(['Optional'])
     await expect(ax.getByTestId('permission-detail')).toHaveText('Turned off before. Turn it on in System Settings.')
     await expect(page.getByTestId('step-continue')).toBeEnabled()
-    await expect(page.getByTestId('permissions-need')).toHaveCount(0)
+    await expect(page.getByTestId('step-later')).toHaveCount(0)
     await ax.getByTestId('permission-allow').click()
     await expect(page.getByTestId('settings-guide')).toBeVisible()
     await page.getByTestId('step-continue').click()

@@ -230,9 +230,8 @@ function Permissions({ steps, answered, back, change, onNext }: { steps: Onboard
       artLabel={shown ? t('Turn on Yogurt in System Settings') : undefined}
       actions={gated || on.length === steps.length
         ? <>
-          <button data-testid="step-continue" data-primary disabled={need.length > 0} aria-describedby={need.length > 0 ? 'permissions-need' : undefined} onClick={onNext} className="ob-button primary no-drag">{t('Continue')}</button>
-          {need.length > 0 && <p id="permissions-need" data-testid="permissions-need" className="ob-note">{t('Turn on the microphone and call audio to continue.')}</p>}
-          {need.length > 0 && <button data-testid="step-later" onClick={onNext} className="text-action no-drag">{t('Set up later')}</button>}
+          {need.length > 0 && <button data-testid="step-later" onClick={onNext} className="workspace-button no-drag">{t('Set up later')}</button>}
+          <button data-testid="step-continue" data-primary disabled={need.length > 0} onClick={onNext} className="ob-button primary no-drag">{t('Continue')}</button>
         </>
         : <button data-testid="step-later" onClick={onNext} className="workspace-button no-drag">{t('Not now')}</button>}
     >

@@ -227,14 +227,13 @@
 /*
  * The buttons stay at the bottom of the page's box (its padding included) when the page is too long for the window.
  * What scrolls under them fades out in the row's own top padding, so nothing is covered while the page fits.
- * Back starts the row and the page's own button ends it. Set up later sits beside what Continue waits for.
+ * Back starts the row. Set up later and Not now sit beside the primary action.
  */
 .ob-actions,.granola-actions>div { display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 12px; }
 .ob-actions { position:sticky;inset-block-end:calc(-1 * var(--ob-main-pad));font-size:13px;line-height:18px;min-height:60px;margin-block:12px -12px;padding-block:12px;background:linear-gradient(to bottom,transparent,var(--bg) 12px); }
 :is(.ob-actions,.granola-actions>div)>.ob-back { grid-area:1/1; }
 :is(.ob-actions,.granola-actions>div)>:is(.ob-button,.workspace-button):not(.ob-back) { grid-area:1/3;justify-self:end; }
 :is(.ob-actions,.granola-actions>div)>:is(.text-action,.ob-row-state) { grid-area:2/3;justify-self:end; }
-.ob-actions>.ob-note { grid-area:2/1/auto/3;max-width:none; }
 .ob-actions>:is(.granola-actions,.ob-progress) { grid-column:1/-1; }
 .ob-actions .workspace-button { height:36px;min-width:112px;border-radius:9px;font-size:13px; }
 .ob-actions .workspace-button.ob-back { gap:4px;min-width:0;padding-inline:10px 14px; }

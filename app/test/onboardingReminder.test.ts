@@ -25,16 +25,16 @@ it('shows one picture for the whole permissions page, whichever rows are open', 
   expect(html).not.toContain('data-testid="step-later"')
 })
 
-it('Continue waits for the microphone and call audio, says so, and leaves a way on', () => {
+it('offers Set up later before Continue while a required permission is missing', () => {
   const html = renderToStaticMarkup(createElement(Onboarding, {
     state: { phase: 'ready', fraction: 1 },
     plan: { intro: false, steps: [{ kind: 'mic', status: 'unknown' }, { kind: 'notifications', status: 'unknown' }] },
     onDone: () => {},
   }))
 
-  expect(html).toMatch(/data-testid="step-continue"[^>]*disabled/)
-  expect(html).toContain('Turn on the microphone and call audio to continue.')
-  expect(html).toContain('Set up later')
+  expect(html).toMatch(/data-testid="step-later"[^>]*>Set up later<\/button><button data-testid="step-continue"[^>]*disabled/)
+  expect(html).not.toContain('Turn on the microphone and call audio to continue.')
+  expect(html).not.toContain('permissions-need')
   // two groups, each under its own heading, and each row's button is described by its group
   expect(Array.from(html.matchAll(/class="ob-group-label">(\w+)</g), m => m[1])).toEqual(['Required', 'Optional'])
   expect(html).toMatch(/id="permission-allow-mic"[^>]*aria-describedby="permissions-required permission-detail-mic"/)
