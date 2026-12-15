@@ -2,7 +2,7 @@ import { InlineError, ReadError } from '../components/InlineError'
 import { meetingStatus } from '../../../shared/meetingStatus'
 import { LoadingContent } from '../components/LoadingContent'
 import { StartRecording } from '../components/StartRecording'
-import { Search, Check, Circle, FileText } from '../components/Icons'
+import { Search, Check, Circle, FileText, Loader, Pause } from '../components/Icons'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { MeetingCard, MeetingCardsRequest, MeetingCursor } from '../../../shared/types'
 import { useScrollMemory } from '../useScrollMemory'
@@ -356,11 +356,11 @@ export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, 
       </span>
       {!loading && (when || status) && <span className="meeting-meta row-swap-meta">
         {when ? <span className="whitespace-nowrap">{when}</span> : recording ? <span className="meeting-live-label">
-          <span className="meeting-live" aria-hidden={!!c.paused}><Circle size={6} fill="currentColor" aria-hidden="true" />{t('Recording')}</span>
-          <span className="meeting-live" aria-hidden={!c.paused}><Circle size={6} fill="currentColor" aria-hidden="true" />{t('Paused')}</span>
+          <span className="meeting-live" data-kind="recording" aria-hidden={!!c.paused}><Circle size={6} fill="currentColor" />{t('Recording')}</span>
+          <span className="meeting-live" data-kind="paused" aria-hidden={!c.paused}><Pause size={12} fill="currentColor" />{t('Paused')}</span>
         </span> : status && <span className="meeting-live" data-kind={status.kind}>
-          {status.kind === 'working' && !status.active && <Circle size={6} fill="currentColor" aria-hidden="true" />}
-          <span className={status.active ? 'chat-step' : undefined}>{status.label}</span>
+          {status.kind === 'working' && (status.active ? <Loader size={15} /> : <Circle size={6} fill="currentColor" />)}
+          {status.label}
         </span>}
       </span>}
       {!loading && !fixed && !status && preview && <span className="meeting-excerpt" data-testid="past-note-preview"><RowText text={preview} /></span>}

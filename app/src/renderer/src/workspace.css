@@ -348,12 +348,13 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 }
 .native-meeting-day>h2 span,.meeting-day-exit span { font-size:12px;font-weight:400;color:var(--muted); }
 .native-home :is(h1, [data-row-heading])[tabindex="-1"]:focus { outline:none; }
-.native-meeting-row { position:relative;display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;column-gap:12px;margin-inline:calc(-1 * var(--column-box-inset));padding-inline-end:var(--column-box-inset);border-radius:7px;overflow:hidden; }
+.native-meeting-row { position:relative;display:grid;grid-template-columns:minmax(0,1fr) [status] max-content;align-items:center;column-gap:12px;margin-inline:calc(-1 * var(--column-box-inset));padding-inline-end:var(--column-box-inset);border-radius:7px;overflow:hidden; }
 .native-meeting-row:hover:not([data-focus-ring]):not(:has([data-focus-ring])) { background:var(--row-hover); }
 .native-meeting-card { --time-width:62px;--time-gap:16px;--text-inset:calc(var(--column-box-inset) + var(--time-width) + var(--time-gap));grid-area:1 / 1 / 2 / 3;display:grid;grid-template-columns:subgrid;align-items:center;min-width:0;border-radius:inherit; }
-.native-meeting-card:has(.meeting-folder-pill) { grid-template-columns:minmax(0,1fr) auto auto;column-gap:0; }
+/* The status stays in the meeting button. Independent folder controls precede it in the grid. */
+.native-meeting-card:has(.meeting-folder-pill) { grid-template-columns:minmax(0,1fr) [folders] auto [status] max-content;column-gap:0; }
 .native-meeting-link {grid-area:1 / 1 / 2 / -1;display:grid;grid-template-columns:subgrid;align-items:center;width:100%;min-width:0;min-height:57px;padding-block:8px;padding-inline:var(--column-box-inset) 0;text-align:start;border-radius:inherit; }
-.native-meeting-card .meeting-meta { grid-column:-2; }
+.native-meeting-card .meeting-meta { grid-column:status; }
 .native-meeting-day .native-meeting-link { padding-block:9px;align-items:start; }
 .native-meeting-day .meeting-folders { align-self:start;margin-top:10px; }
 .native-meeting-day .meeting-content { align-items:start;gap:var(--time-gap); }
@@ -402,9 +403,11 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 }
 .meeting-drag-preview { position:fixed;inset-block-start:0;inset-inline-start:0;display:flex;align-items:center;gap:9px;width:max-content;max-width:280px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--float);color:var(--ink);box-shadow:var(--shadow);pointer-events:none; }
 .meeting-drag-preview strong { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:19px;font-weight:500; }
-.meeting-live { display:flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--accent); }
-.meeting-live[data-kind] { color:var(--written);white-space:nowrap; }
-.meeting-live[data-kind]>svg { color:inherit;fill:currentColor;stroke:none; }
+.meeting-live { display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:12px;line-height:20px;font-weight:500;white-space:nowrap; }
+.meeting-live[data-kind=recording] { color:var(--accent); }
+@media (prefers-reduced-motion:no-preference) {
+  .meeting-live[data-kind=recording][aria-hidden=false]>svg { animation:rec-pulse 1.6s ease-in-out infinite; }
+}
 .meeting-live-label { display:grid; }
 .meeting-live-label>span { grid-area:1/1; }
 .meeting-live-label>[aria-hidden=true] { visibility:hidden; }
@@ -696,14 +699,14 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 /* Keep the time and title aligned. Give folders their own line in narrow panes. */
 .native-library { container-type:inline-size;container-name:meeting-library; }
 .meeting-description { flex:1 1 220px; }
-/* Keep the title and names together when there is room for both. */
+/* With both folders and a status, let names wrap instead of squeezing out the title. */
 @container meeting-library (width >= 500px) {
-  .native-meeting-card:has(.meeting-folder-pill) .meeting-description { flex-wrap:nowrap; }
-  .native-meeting-card:has(.meeting-folder-pill) .meeting-description>span { flex:none;max-inline-size:38%; }
+  .native-meeting-card:has(.meeting-folder-pill):not(:has(.meeting-meta)) .meeting-description { flex-wrap:nowrap; }
+  .native-meeting-card:has(.meeting-folder-pill):not(:has(.meeting-meta)) .meeting-description>span { flex:none;max-inline-size:38%; }
 }
-.native-meeting-card:has(.meeting-folder-pill) .meeting-meta { grid-column:2;max-inline-size:24cqi;overflow:hidden; }
-.meeting-folders { grid-area:1 / -2;z-index:1;display:flex;min-width:0; }
+.meeting-folders { grid-area:1 / folders;z-index:1;display:flex;min-width:0; }
 .meeting-folders:has(.meeting-folder-pill) { margin-inline-start:18px;gap:5px;max-inline-size:min(48cqi,324px); }
+.native-meeting-card:has(.meeting-meta) .meeting-folders { margin-top:8px;margin-inline-end:18px;max-inline-size:min(36cqi,324px); }
 @container meeting-library (width >= 360px) { .native-meeting-card:has(.meeting-folder-pill) .meeting-excerpt { grid-column:1; } }
 .meeting-folder-slot { display:inline-flex;min-width:0; }
 .meeting-folder-slot>.meeting-folder-pill { max-inline-size:min(140px,100%); }
@@ -752,6 +755,12 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
   .native-meeting-card:has(.meeting-folder-pill) { grid-template-columns:subgrid; }
   .native-meeting-day .meeting-folders:has(.meeting-folder-slot) { display:none; }
   .native-meeting-day .meeting-folders:has(.meeting-folder-proposal) { grid-area:2/1/3/-1;justify-self:end;max-inline-size:100cqi;margin:0 0 9px; }
+}
+@container meeting-library (width < 500px) {
+  .native-meeting-card:has(.meeting-meta) { grid-template-columns:subgrid; }
+  .native-meeting-card:has(.meeting-meta) .meeting-folders:has(.meeting-folder-pill) {
+    display:flex;grid-area:2 / 1;justify-self:start;margin:0 0 9px;margin-inline-start:var(--text-inset);max-inline-size:calc(100% - var(--text-inset));
+  }
 }
 
 /* Clip the fill so the icon keeps its layout throughout the slide. */

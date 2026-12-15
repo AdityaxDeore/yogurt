@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { MeetingCard } from '../src/shared/types'
@@ -113,6 +114,33 @@ it('keeps the document icon and deletion label in Trash', () => {
   expect(html).toContain('data-icon="FileText"')
   expect(html).toContain('Deletes tomorrow')
   expect(html).not.toContain('<time>')
+})
+
+it('leads running work with a loader and waiting work with a still dot', () => {
+  for (const [state, icon, label] of [
+    [{ transcriptionState: 'preparing' }, 'Loader', 'Transcribing'],
+    [{ transcriptionState: 'transcribing' }, 'Loader', 'Transcribing'],
+    [{ summaryStatus: 'transcribing' }, 'Loader', 'Transcribing'],
+    [{ summaryStatus: 'writing' }, 'Loader', 'Summarizing'],
+    [{ transcriptionState: 'queued' }, 'Circle', 'Waiting'],
+    [{ transcriptionState: 'waiting-model' }, 'Circle', 'Waiting'],
+    [{ transcriptionState: 'waiting-recording' }, 'Circle', 'Waiting'],
+    [{ summaryStatus: 'waiting' }, 'Circle', 'Waiting'],
+  ] as const) {
+    const html = render({ c: { ...meeting, ...state }, showFolders: false })
+    expect(html.match(/data-icon="(\w+)".*?<\/svg>([^<]+)/)?.slice(1)).toEqual([icon, label])
+    expect(html).not.toContain('chat-step')
+  }
+})
+
+it('places folders before the trailing status while keeping the meeting first in tab order', () => {
+  const folder = { id: 'studio', name: 'Studio', icon: 'folder', color: 'orange' } as const
+  for (const folders of [[], [folder]]) {
+    const html = render({ c: { ...meeting, state: 'recording', folders } })
+    expect(html).toMatch(/class="native-meeting-link"[^>]*>.*Recording.*<\/button>.*data-testid="(past-note-folder|row-suggestion)"/)
+  }
+  const css = readFileSync(new URL('../src/renderer/src/workspace.css', import.meta.url), 'utf8')
+  expect(css).toMatch(/grid-template-columns:[^;]*\[folders\][^;]*\[status\]/)
 })
 
 it.each([false, true])('keeps the start time and a preview without a duration (selected %s)', selected => {
