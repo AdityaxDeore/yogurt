@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { dayLabel, timeOf } from '../src/shared/dates'
+import { meetingLayout, meetingAt } from '../src/renderer/src/meetingLayout'
 import { railBuckets } from '../src/shared/meetingRail'
-import { railCard, railKey, railSliceStart, railWindow, tickName, ticksOnScreen } from '../src/renderer/src/meetingRail'
+import { railCard, railKey, railWindow, tickName, ticksOnScreen } from '../src/renderer/src/meetingRail'
 
 const date = (n: number) => new Date(2026, 8, 14 - n, 10, 15).getTime()
 const rows = (n: number, spacing = 1) => Array.from({ length: n }, (_, i) => ({
@@ -39,22 +40,14 @@ describe('the window of meeting dates', () => {
     expect(railKey('ArrowDown', 34, 30, 5.5)).toBe(34)
   })
 
-  it('shows the same dates before and after adding rows above an anchored page', () => {
+  it('keeps the highlighted period and travel in sync through a busy day', () => {
     const data = rows(60).flatMap(r => [r, { ...r, id: r.id + 'b' }])
-    const positions = new Map(data.map((r, i) => [r.id, i]))
+    const { slots } = meetingLayout(data, 800)
     const rail = railBuckets(data, 1)
-    const at = (start: number, above: number) => {
-      const base = railSliceStart(data.slice(start), positions)
-      const first = base + above
-      return {
-        visible: ticksOnScreen(rail, { first, last: first + 5 }),
-        window: railWindow(rail, first + .5, first + 5.5),
-      }
-    }
-    expect(at(61, 0).visible).toEqual([30, 33])
-    expect(at(61, 0)).toEqual(at(21, 40))
-    expect(at(61, 0)).toEqual(at(0, 61))
-    expect(railSliceStart([{ id: 'new' }, data[62]], positions)).toBe(61)
+    const top = meetingAt(slots, slots[61].top)
+    const bottom = meetingAt(slots, slots[67].top)
+    expect(ticksOnScreen(rail, { first: top.index, last: bottom.index })).toEqual([30, 33])
+    expect(railWindow(rail, top.position, bottom.position)).toEqual(railWindow(rail, 61, 67))
   })
 })
 

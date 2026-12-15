@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { MeetingCardsRequest } from '../src/shared/types'
-import { extendPage, keepMeetingPosition, loadAround, meetingCursor, reloadRange } from '../src/renderer/src/paging'
+import { extendPage, loadAround, meetingCursor, reloadRange } from '../src/renderer/src/paging'
 
 function library(size: number) {
   const rows = Array.from({ length: size }, (_, i) => ({
@@ -70,27 +70,5 @@ describe('Paging around a date', () => {
     const from = meetingCursor(rows[75])
     rows.splice(75)
     expect(await reloadRange(read, { from, count: 25 }, 40)).toEqual({ cards: rows.slice(-40), newer: true, more: false })
-  })
-
-  it.each([false, true])('keeps the same row in place after a prepend with browser anchoring %s', anchored => {
-    const { rows } = library(3)
-    let preceding = 0
-    const root = Object.assign(new EventTarget(), {
-      scrollTop: 5, contains: () => true, getBoundingClientRect: () => ({ top: 0, bottom: 10 }),
-      querySelectorAll: () => rows.map((row, i) => ({
-        dataset: { rowId: row.id },
-        getBoundingClientRect() {
-          const top = preceding + i * 4 - root.scrollTop
-          return { top, bottom: top + 4 }
-        },
-      })),
-    })
-    const position = () => root.querySelectorAll()[2].getBoundingClientRect().top
-    const before = position()
-    const restore = keepMeetingPosition(root as unknown as HTMLElement, rows.slice(2))
-    preceding += 17
-    if (anchored) root.scrollTop += 17
-    restore!()
-    expect(position()).toBe(before)
   })
 })

@@ -1,8 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
 import { dayLabel, daysAgo, timeOf } from '../../shared/dates'
 import { language, t } from '../../shared/i18n'
-import { railBuckets, weekStartsOn, type MeetingRail, type RailBucket, type RailUnit } from '../../shared/meetingRail'
-import { burst } from './burst'
+import { weekStartsOn, type MeetingRail, type RailBucket, type RailUnit } from '../../shared/meetingRail'
 
 /** Like search, follow the device's regional week even if the person chose a different language for the app. */
 export function railWeekStart(lang: string, locale = globalThis.navigator?.language): number {
@@ -10,12 +8,9 @@ export function railWeekStart(lang: string, locale = globalThis.navigator?.langu
 }
 
 /** Show the rail past three screens or one calendar month, if there is another period to jump to. */
-export function railVisible({ rail, listHeight, screen, loaded }: { rail: MeetingRail; listHeight: number; screen: number; loaded?: number }): boolean {
+export function railVisible({ rail, listHeight, screen }: { rail: MeetingRail; listHeight: number; screen: number }): boolean {
   if (rail.buckets.length < 2 || rail.oldest == null) return false
-  // On tall displays even a full first page may fit. Estimate the rest using the loaded rows.
-  const total = rail.buckets.reduce((sum, bucket) => sum + bucket.count, 0)
-  const height = loaded && total > loaded ? listHeight * total / loaded : listHeight
-  if (screen > 0 && height > 3 * screen) return true
+  if (screen > 0 && listHeight > 3 * screen) return true
   // Count from the oldest meeting itself. Clamp dates such as January 31 to the end of the next month.
   const first = new Date(rail.oldest)
   const lastDay = new Date(first.getFullYear(), first.getMonth() + 2, 0).getDate()
@@ -30,16 +25,6 @@ export function tickStep(count: number, most: number): 1 | 2 | 3 | 4 {
 
 export const WINDOW_TICKS = 30
 export const TICK_PITCH = 9
-
-/** Keep the visible dates highlighted when a new meeting reaches the list before the rail refreshes. */
-export function railSliceStart(cards: { id: string }[], positions?: ReadonlyMap<string, number>) {
-  if (!positions) return 0
-  for (const [i, card] of cards.entries()) {
-    const position = positions.get(card.id)
-    if (position != null) return Math.max(0, position - i)
-  }
-  return 0
-}
 
 /** The read and the list use the same order, including meetings with identical timestamps. */
 function tickAt({ buckets }: MeetingRail, row: number) {
@@ -111,30 +96,4 @@ export function tickName(bucket: RailBucket, unit: RailUnit): string {
   const { heading, count, detail } = railCard(bucket, unit)
   const parts = unit === 'meeting' ? [heading, detail] : count ? [heading, count] : [heading]
   return new Intl.ListFormat(language(), { style: 'short', type: 'unit' }).format(parts)
-}
-
-/** Keep dates in sync with the list while combining frequent updates during a recording. */
-export function useMeetingRail(lang: string) {
-  const [result, setResult] = useState<{ weekStart: number; rail: MeetingRail; positions: Map<string, number> }>()
-  const weekStart = useMemo(() => railWeekStart(lang), [lang])
-  useEffect(() => {
-    let live = true, seq = 0
-    const read = async () => {
-      const mine = ++seq
-      try {
-        const rows = await window.yogurt.meetings.rail()
-        if (!live || mine !== seq) return
-        const positions = new Map(rows.map((row, i) => [row.id, i]))
-        setResult(previous => ({ weekStart, rail: railBuckets(rows, weekStart, previous?.rail.unit), positions }))
-      } catch {
-        if (live && mine === seq) setResult(undefined)
-      }
-    }
-    void read()
-    const changes = burst(read, 150, 600)
-    const off = window.yogurt.meetings.onChange(changes.changed)
-    const offFolders = window.yogurt.folders.onChange(changes.changed)
-    return () => { live = false; off(); offFolders(); changes.stop() }
-  }, [weekStart])
-  return { rail: result?.weekStart === weekStart ? result.rail : undefined, positions: result?.positions, weekStart }
 }

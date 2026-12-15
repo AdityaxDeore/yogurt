@@ -170,10 +170,10 @@ describe('rail and the list', () => {
     expect(shown(at(2026, 2, 1), at(2026, 3, 1))).toBe(false)
     expect(shown(at(2026, 2, 1), at(2026, 3, 2))).toBe(true)
   })
-  it('counts unloaded pages toward the threshold for a busy month', () => {
+  it('uses the full height for a busy month regardless of how many cards have loaded', () => {
     const rail = railBuckets(weekly(4).flatMap(meeting => Array.from({ length: 20 }, (_, i) => row(meeting.at - i))), 1)
-    expect(railVisible({ rail, loaded: 40, listHeight: 2, screen: 1 })).toBe(true)
-    expect(railVisible({ rail, loaded: 80, listHeight: 2, screen: 1 })).toBe(false)
+    expect(railVisible({ rail, listHeight: 4, screen: 1 })).toBe(true)
+    expect(railVisible({ rail, listHeight: 2, screen: 1 })).toBe(false)
   })
   it('draws busier periods longer, in four steps', () => {
     expect([1, 3, 4, 6, 7, 9, 12].map(count => tickStep(count, 12))).toEqual([1, 1, 2, 2, 3, 3, 4])

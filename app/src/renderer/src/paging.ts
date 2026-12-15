@@ -66,23 +66,3 @@ export async function extendPage<C extends Card>(fetch: Fetch<C>, current: Meeti
   if (prepend) return { cards: all.slice(0, keep), newer: got.length === page, more: more || all.length > keep }
   return { cards: all.slice(-keep), newer: newer || all.length > keep, more: got.length === page }
 }
-
-/** Preserve a surviving visible row across an insertion, removal or change in day grouping.
- * Measure the difference after layout so native scroll anchoring isn't applied a second time. */
-export function keepMeetingPosition(root: HTMLElement, next: Card[]) {
-  const incoming = new Set(next.map(c => c.id))
-  const view = root.getBoundingClientRect()
-  for (const row of root.querySelectorAll<HTMLElement>('[data-row-id]')) {
-    const rect = row.getBoundingClientRect()
-    if (rect.top >= view.bottom) break
-    if (rect.bottom <= view.top || !incoming.has(row.dataset.rowId!)) continue
-    return () => {
-      if (!root.contains(row)) return
-      const shift = row.getBoundingClientRect().top - rect.top
-      if (!shift) return
-      root.scrollTop += shift
-      // Update the pinned month and visible ticks in this layout pass, even when the slice kept its size.
-      root.dispatchEvent(new Event('scroll'))
-    }
-  }
-}

@@ -1052,6 +1052,24 @@ pre.answer-word { display:block; }
 .search-filter-option:has(input:disabled) { opacity:.45;cursor:default; }
 
 /* The month has 8px of clear space above and below its line. Land below the whole fade. */
+/* The native thumb spans the whole history even when only nearby days are mounted. */
+.native-home>.native-library { overflow-anchor:none; }
+.meeting-history { position:relative; }
+.meeting-history-retry { position:sticky;top:var(--month-band);height:0;z-index:5; }
+.meeting-history>.native-meeting-day { position:absolute;inset-inline:0;margin:0; }
+.meeting-history .native-meeting-card { align-self:start; }
+@container meeting-library (width < 360px) {
+  /* Use the free end of the time line for the suggestion and its actions. */
+  .meeting-history .native-meeting-day .meeting-folders:has(.meeting-folder-proposal) {
+    grid-area:1/1/2/-1;align-self:start;margin:6px 0 0;max-inline-size:calc(100cqi - 92px);
+  }
+}
+@container meeting-library (width >= 500px) {
+  /* Let names truncate on the title line so arriving details never push the next row down. */
+  .meeting-history .native-meeting-day .meeting-description { flex-wrap:nowrap; }
+  .meeting-history .meeting-description>span { flex:none;max-inline-size:38%; }
+}
+
 .native-home>.native-library {
   --month-band:34px;--month-cover:calc(var(--month-band) + 20px);
   scroll-padding-block-start:var(--month-cover);

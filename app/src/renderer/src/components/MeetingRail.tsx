@@ -1,19 +1,19 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { meetingListTime } from '../../../shared/dates'
+import { flushSync } from 'react-dom'
+import { meetingAt, type MeetingLayout } from '../meetingLayout'
 import { t } from '../../../shared/i18n'
-import { railStart, type MeetingRail as Rail } from '../../../shared/meetingRail'
-import type { MeetingCard } from '../../../shared/types'
+import { railBuckets, railStart, type MeetingRail as Rail } from '../../../shared/meetingRail'
 import { visibleFocus } from '../focusNavigation'
 import { useLanguage } from '../i18n'
 import { useReducedMotion } from '../motion'
-import { fullTicks, monthLabel, railCard, railKey, railSliceStart, railVisible, railWindow, TICK_PITCH, tickName, ticksOnScreen, tickStep, useMeetingRail } from '../meetingRail'
+import { fullTicks, monthLabel, railCard, railKey, railVisible, railWindow, TICK_PITCH, tickName, ticksOnScreen, tickStep, railWeekStart } from '../meetingRail'
 
 type ListDays = { month: number; labelled: boolean; first: number; last: number; top: number; bottom: number; listHeight: number; screen: number; outset: number }
 type RailProps = {
   root: HTMLElement
   day: string
   failed?: boolean
-  onJump: (at: number, id: string, individual: boolean, distance: number) => void
+  onJump: (at: number, id: string, individual: boolean) => void
 }
 
 /** Hide the rail when the margin cannot fit it clear of row actions and the scrollbar. */
@@ -25,68 +25,61 @@ function railOutset(root: HTMLElement, row: HTMLElement) {
   return Math.max(24, margin - 16)
 }
 
-/** Keep the pinned month and highlighted dates in sync with the rows in view. */
-function useListDays(root: HTMLElement, cards: MeetingCard[], base: number) {
+/** Measure the full history, even if a fast scroll is still fetching the visible cards. */
+function useListDays(root: HTMLElement, layout: MeetingLayout) {
   const [days, setDays] = useState<ListDays>()
   useLayoutEffect(() => {
-    const heading = root.querySelector<HTMLElement>('[data-row-heading]')
-    const section = heading?.closest('section')
-    if (!section || !heading) return
-    const rows = section.querySelectorAll<HTMLElement>('.native-meeting-row')
-    if (!rows.length) return
+    const section = root.querySelector<HTMLElement>('.meeting-history')
+    if (!section) return
     const style = getComputedStyle(root)
     const band = parseFloat(style.getPropertyValue('--month-band'))
     const cover = parseFloat(style.scrollPaddingTop)
+    const { slots } = layout
     let outset = 0
-    // Include the space for a day heading in the distance to its first meeting.
-    const locate = (y: number) => {
-      let low = 0, high = rows.length - 1
-      while (low < high) {
-        const mid = (low + high) >> 1
-        if (rows[mid].getBoundingClientRect().bottom > y) high = mid
-        else low = mid + 1
-      }
-      const start = low ? rows[low - 1].getBoundingClientRect().bottom : heading.getBoundingClientRect().top
-      const box = rows[low].getBoundingClientRect()
-      const progress = Math.max(0, Math.min(1, (y - start) / Math.max(1, box.bottom - start)))
-      return { index: low, position: low + progress, inGap: y <= box.top }
-    }
     const measure = () => {
       const view = root.getBoundingClientRect()
       if (!view.height) return
-      const labelled = heading.getBoundingClientRect().top <= view.top + cover
-      const top = locate(view.top + (labelled ? band : 0))
-      const bottom = locate(view.bottom)
-      const month = meetingListTime(cards[top.index])
+      const y = view.top - section.getBoundingClientRect().top
+      const labelled = slots[0].heading <= y + cover
+      const top = meetingAt(slots, y + (labelled ? band : 0))
+      const bottom = meetingAt(slots, y + view.height)
       const next = {
-        month, labelled, first: base + top.index, last: base + Math.max(top.index, bottom.index - Number(bottom.inGap)),
-        top: base + top.position, bottom: base + bottom.position, listHeight: root.scrollHeight, screen: root.clientHeight, outset,
+        month: slots[top.index].at, labelled, first: top.index, last: Math.max(top.index, bottom.index - Number(bottom.inGap)),
+        top: top.position, bottom: bottom.position, listHeight: root.scrollHeight, screen: root.clientHeight, outset,
       }
       setDays(current => current && (Object.keys(next) as (keyof ListDays)[]).every(k => next[k] === current[k]) ? current : next)
     }
-    const layout = () => { outset = railOutset(root, rows[0]); measure() }
-    layout()
-    // A direct jump can replace every row before the first scroll event.
+    const update = () => {
+      const row = section.querySelector<HTMLElement>('.native-meeting-row')
+      if (row) outset = railOutset(root, row)
+      measure()
+    }
+    const resize = new ResizeObserver(update)
+    update()
     root.addEventListener('meetingjump', measure)
-    root.addEventListener('scroll', measure, { passive: true })
-    const resize = new ResizeObserver(layout)
+    // A thumb drag can cross a month in a single frame. Paint its label with the rows.
+    const scroll = () => flushSync(measure)
+    root.addEventListener('scroll', scroll, { passive: true })
     resize.observe(root)
     resize.observe(section)
-    return () => { root.removeEventListener('meetingjump', measure); root.removeEventListener('scroll', measure); resize.disconnect() }
-  }, [root, cards, base])
+    return () => { root.removeEventListener('meetingjump', measure); root.removeEventListener('scroll', scroll); resize.disconnect() }
+  }, [root, layout])
   return days
 }
 
-export function MeetingDates({ root, cards, day, failed, onJump }: RailProps & { cards: MeetingCard[] }) {
+export function MeetingDates({ root, layout, day, failed, onJump }: RailProps & { layout: MeetingLayout }) {
   const lang = useLanguage()
-  const { rail, weekStart, positions } = useMeetingRail(lang)
-  const days = useListDays(root, cards, railSliceStart(cards, positions))
+  const weekStart = useMemo(() => railWeekStart(lang), [lang])
+  const previous = useRef<Rail['unit']>(undefined)
+  const rail = useMemo(() => railBuckets(layout.slots, weekStart, previous.current), [layout, weekStart])
+  useLayoutEffect(() => { previous.current = rail.unit }, [rail])
+  const days = useListDays(root, layout)
   if (!days) return null
   return <div className="meeting-dates" style={{ '--pane-height': `${days.screen}px`, '--rail-outset': `${days.outset}px` } as CSSProperties}>
     <div className="meeting-month" aria-hidden="true" data-shown={days.labelled}>
       <span>{monthLabel(days.month)}</span>
     </div>
-    {days.outset > 0 && rail && railVisible({ rail, ...days, loaded: cards.length }) &&
+    {days.outset > 0 && railVisible({ rail, ...days }) &&
       <MeetingRail rail={rail} weekStart={weekStart} days={days} root={root} day={day} failed={failed} onJump={onJump} />}
   </div>
 }
@@ -140,7 +133,7 @@ function MeetingRail({ rail, weekStart, days, root, day, failed, onJump }: RailP
     const b = buckets[i]
     cancel()
     setPressed(b.id)
-    onJump(b.newest, b.id, unit === 'meeting', Math.abs(b.first - days.top))
+    onJump(b.newest, b.id, unit === 'meeting')
   }
   const preview = (y: number) => {
     if (pressed != null || performance.now() < quietUntil.current) return

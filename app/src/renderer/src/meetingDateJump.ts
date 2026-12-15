@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { daysAgo, meetingListTime, type MeetingTime } from '../../shared/dates'
-import type { MeetingCursor } from '../../shared/types'
+import { DAY_HEADING } from './meetingLayout'
+import type { MeetingWindow } from './useMeetingWindow'
 import { glide, motion, scrollBehavior } from './motion'
 
 type Destination = { kind: 'top' | 'page' | 'empty' } | { kind: 'day' | 'bottom'; key: string }
@@ -53,10 +54,10 @@ function markLanded(root: HTMLElement, heading: HTMLElement) {
   }
 }
 
-export function landOnHeading(root: HTMLElement, heading: HTMLElement, top: number, direct = false, meeting?: HTMLElement | null, replaced = false) {
+export function landOnHeading(root: HTMLElement, heading: HTMLElement, top: number, direct = false, meeting?: HTMLElement | null) {
   const distance = top - root.scrollTop
   const smooth = scrollBehavior() === 'smooth'
-  const instant = direct && (replaced || railTravel(distance, root.clientHeight, !smooth) === 'instant')
+  const instant = direct && railTravel(distance, root.clientHeight, !smooth) === 'instant'
   if (instant) {
     root.dataset.landing = ''
     root.scrollTop = top
@@ -76,59 +77,53 @@ export function landOnHeading(root: HTMLElement, heading: HTMLElement, top: numb
   return interrupt
 }
 
-/** The rail jumps directly to distant dates. The command bar still glides over the last screen. */
-export function useMeetingDateJump(request: { at: number; id?: string; anchor?: MeetingCursor; direct?: boolean } | undefined, past: {
-  cards?: ListedMeeting[]; root: HTMLElement | null; more: boolean; failed?: string; next: () => void
-  newer?: boolean; previous?: () => void; landed?: MeetingCursor; seek?: (anchor: MeetingCursor) => () => void
-}, ready: boolean) {
-  const { cards, root, more, failed, next, newer, previous, seek, landed } = past
-  const anchor = request?.anchor
-  useLayoutEffect(() => {
-    if (anchor && anchor !== landed) return seek?.(anchor)
-  }, [anchor, seek, landed])
+/** Resolve against the full order. Mount a distant target in the same layout
+ * pass, so the first frame at the new position already contains its heading. */
+export function useMeetingDateJump(request: { at: number; id?: string; direct?: boolean } | undefined, history: MeetingWindow, ready: boolean) {
+  const { root, layout, reveal } = history
   const handled = useRef<typeof request>(undefined)
   const cleanup = useRef<(() => void) | undefined>(undefined)
-  // A rail period refers to an existing day, even for a note prepared ahead of its calendar event.
-  const target = request && cards && resolveMeetingDate(request.at, cards, more, request.direct ? request.at : undefined, request.id)
-  const key = target && 'key' in target ? target.key : undefined
-  const kind = target?.kind
-  // Paging and live refreshes can rerender Home during the glide. A new command replaces it.
   useLayoutEffect(() => () => { cleanup.current?.(); handled.current = undefined }, [request])
   useLayoutEffect(() => {
-    if (!request || handled.current === request || (anchor && landed !== anchor) || !ready || !root || !kind || kind === 'empty' || (failed && kind !== 'top')) return
-    // A nearby tick or command may refer to a day cut off at the start of this slice.
-    const upper = request.direct ? request.at : new Date(request.at).setHours(24, 0, 0, 0) - 1
-    if (!anchor && newer && cards?.length && (kind === 'top' || upper >= meetingListTime(cards[0]))) {
-      previous?.()
+    if (!request || handled.current === request || !ready || !root || !layout.slots.length) return
+    const target = resolveMeetingDate(request.at, layout.slots, false, request.direct ? request.at : undefined, request.id)
+    const { kind } = target
+    if (kind === 'empty' || kind === 'page') return
+    if (kind === 'top') {
+      handled.current = request
+      if (!root.scrollTop) return
+      reveal(0)
+      const heading = root.querySelector<HTMLElement>('h1')
+      if (heading) cleanup.current = landOnHeading(root, heading, 0)
       return
     }
-    if (kind === 'page') { next(); return }
-    if (kind === 'top' && root.scrollTop === 0) { handled.current = request; return }
-    const heading = root.querySelector<HTMLElement>(kind === 'top' ? 'h1' : `[data-row-heading="${key}"]`)
-    if (!heading) return
-    const meeting = request.id ? root.querySelector<HTMLButtonElement>(`[data-meeting-id="${CSS.escape(request.id)}"]`) : null
+    const section = root.querySelector<HTMLElement>('.meeting-history')
+    if (!section) return
     const max = root.scrollHeight - root.clientHeight
-    let top = 0, pin = false
-    if (kind === 'bottom') top = max
+    const inset = parseFloat(getComputedStyle(root).scrollPaddingTop)
+    const origin = root.scrollTop + section.getBoundingClientRect().top - root.getBoundingClientRect().top
+    if (!('key' in target)) return
+    const index = request.id ? layout.positions.get(request.id) : undefined
+    const slot = index != null ? layout.slots[index] : layout.slots.find(row => row.day === target.key)
+    if (!slot) return
+    let top = kind === 'bottom' ? max : 0
+    let pin = false
     if (kind === 'day') {
-      // The heading lands clear of the month fixed at the top of the list.
-      const style = getComputedStyle(root)
-      const inset = parseFloat(style.scrollPaddingTop) || parseFloat(style.paddingTop)
-      const day = heading.getBoundingClientRect()
-      const origin = root.scrollTop - root.getBoundingClientRect().top - inset
-      top = origin + day.top
-      const row = meeting?.closest('[data-row-id]')?.getBoundingClientRect()
-      if (row && row.bottom - day.top > root.clientHeight - inset) {
-        // On a very busy day, keep the day in view directly above the chosen row.
-        pin = true
-        top = origin + row.top - day.height - parseFloat(getComputedStyle(heading).marginBottom)
-      }
-      // Load enough rows below the heading to align it with the top of the pane.
-      if (more && top > max) { next(); return }
+      pin = !!request.id && slot.bottom - slot.heading > root.clientHeight - inset
+      top = Math.max(0, Math.min(max, origin + (pin ? slot.top - DAY_HEADING : slot.heading) - inset))
+    }
+    const heading = root.querySelector<HTMLElement>(`[data-row-heading="${slot.day}"]`)
+    const meeting = request.id ? root.querySelector<HTMLButtonElement>(`[data-meeting-id="${CSS.escape(request.id)}"]`) : null
+    const first = layout.slots[history.span.start], last = layout.slots[history.span.end - 1]
+    if (!heading || (index != null && !meeting) || !first || !last ||
+        (history.span.start > 0 && top - origin < first.top) ||
+        (history.span.end < layout.slots.length && top + root.clientHeight - origin > last.bottom)) {
+      reveal(top)
+      return
     }
     handled.current = request
     if (pin) heading.dataset.pinned = ''
-    const stop = landOnHeading(root, heading, Math.max(0, Math.min(max, top)), request.direct, meeting, !!anchor)
+    const stop = landOnHeading(root, heading, top, request.direct, meeting)
     if (request.direct) root.dispatchEvent(new Event('meetingjump'))
     const unpin = () => { delete heading.dataset.pinned }
     if (pin) meeting?.addEventListener('blur', unpin, { once: true })
@@ -136,5 +131,5 @@ export function useMeetingDateJump(request: { at: number; id?: string; anchor?: 
       stop()
       if (pin) { meeting?.removeEventListener('blur', unpin); unpin() }
     }
-  }, [request, ready, root, failed, kind, key, more, next, anchor, landed, newer, previous, cards])
+  }, [request, ready, root, layout, reveal, history.span])
 }

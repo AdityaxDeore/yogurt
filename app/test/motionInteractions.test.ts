@@ -9,6 +9,7 @@ import { App } from '../src/renderer/src/App'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createElement, useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { useDialogFocus } from '../src/renderer/src/useDialogFocus'
+import { meetingLayout } from '../src/renderer/src/meetingLayout'
 import { useMeetingDateJump } from '../src/renderer/src/meetingDateJump'
 import { useSearchRecents } from '../src/renderer/src/useSearchRecents'
 import { Search } from '../src/renderer/src/components/Search'
@@ -854,16 +855,17 @@ it.each([0, 3200])('returns a scrolled list to zero and leaves focus alone if al
   vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
   const heading = { focus: vi.fn() }
   const root = Object.assign(new EventTarget(), { scrollTop, clientHeight: 500, scrollHeight: 3700, querySelector: vi.fn(() => heading) })
-  const next = vi.fn()
+  const reveal = vi.fn()
   renderer(() => {
     useMeetingDateJump({ at: new Date(2026, 11, 12).getTime() }, {
-      cards: [{ startedAt: new Date(2026, 10, 20).getTime() }], root: root as unknown as HTMLElement, more: true, failed: 'page', next,
+      layout: meetingLayout([{ id: 'm', at: new Date(2026, 10, 20).getTime(), title: 'Planning', summary: '' }], 800),
+      root: root as unknown as HTMLElement, span: { start: 0, end: 1 }, details: new Map(), reveal,
     }, true)
     return null
   })()
   for (const [effect] of vi.mocked(useLayoutEffect).mock.calls) effect()
   expect(root.scrollTop).toBe(0)
-  expect(next).not.toHaveBeenCalled()
+  expect(reveal).toHaveBeenCalledTimes(scrollTop ? 1 : 0)
   if (scrollTop) expect(root.querySelector).toHaveBeenCalledWith('h1')
   expect(heading.focus).toHaveBeenCalledTimes(scrollTop ? 1 : 0)
 })

@@ -3,10 +3,10 @@ import { meetingStatus } from '../../../shared/meetingStatus'
 import { LoadingContent } from '../components/LoadingContent'
 import { StartRecording } from '../components/StartRecording'
 import { Search, Check, Circle, FileText } from '../components/Icons'
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { MeetingCard, MeetingCardsRequest, MeetingCursor } from '../../../shared/types'
 import { useScrollMemory } from '../useScrollMemory'
-import { extendPage, keepMeetingPosition, loadAround, meetingCursor, reloadRange, type Direction, type MeetingPage, type MeetingRange } from '../paging'
+import { extendPage, loadAround, meetingCursor, reloadRange, type MeetingPage, type MeetingRange } from '../paging'
 import { burst } from '../burst'
 import { useMeetingDateJump } from '../meetingDateJump'
 import { meetingListTime } from '../../../shared/dates'
@@ -24,10 +24,11 @@ import { emptySelection, meetingSelection, meetingTargets, selectsMeeting } from
 import { MeetingSelectionBar } from '../components/MeetingSelectionBar'
 import { meetingRowPeople, useMyName } from '../components/People'
 import { MeetingDates } from '../components/MeetingRail'
+import { DAY_HEADING, type MeetingSlot } from '../meetingLayout'
+import type { RailRow } from '../../../shared/meetingRail'
+import { useMeetingWindow, type MeetingWindow } from '../useMeetingWindow'
 
 const PAGE = 40
-const MIN_ROW_HEIGHT = 57 // minimum height of a meeting link
-const ANCHOR_MARGIN = 360
 const loadedRanges = new Map<string, MeetingRange>()
 
 /** The saved meetings list; the workspace owns the calendar beside it. */
@@ -38,31 +39,28 @@ export function Home({ open, openSearch, openFolder, agendaJump, searching, onCa
   const day = useDay()
   const [emptyActions, setEmptyActions] = useState<HTMLDivElement | null>(null)
   const [listReady, setListReady] = useState(false)
-  const [railJump, setRailJump] = useState<{ at: number; id?: string; anchor?: MeetingCursor; direct: true; after: typeof agendaJump }>()
-  // A new command supersedes a rail jump, including one still waiting for older pages.
+  const [railJump, setRailJump] = useState<{ at: number; id?: string; direct: true; after: typeof agendaJump }>()
+  // A new command supersedes the last rail jump.
   if (railJump && railJump.after !== agendaJump) setRailJump(undefined)
-  useMeetingDateJump(railJump ?? agendaJump, past, listReady && !searching)
+  const history = useMeetingWindow(past, day)
+  useMeetingDateJump(railJump ?? agendaJump, history, listReady && !searching)
   return <div data-testid="home" className="native-home">
     <StartRecording testId="new-note" emptyActions={emptyActions} onGone={onCalendarGone} />
     <div className="native-library" ref={past.setRoot} tabIndex={-1}>
-      {listReady && past.root && !!past.cards?.length && <MeetingDates root={past.root} cards={past.cards} day={day}
-        failed={!!past.failed} onJump={(at, id, individual, distance) => {
-          // If an adjacent page could still be within two panes, keep the current rows.
-          // The final geometry, including day headings, decides whether to glide.
-          const nearby = distance * MIN_ROW_HEIGHT <= 2 * past.root!.clientHeight
-          const anchor = nearby || past.cards?.some(card => card.id === id) ? undefined : { at, id }
-          setRailJump({ at, id: individual ? id : undefined, anchor, direct: true, after: agendaJump })
-        }} />}
-      {!past.newer && <div className="library-page-heading justify-between">
+      {listReady && past.root && history.layout.slots.length > 0 && <MeetingDates root={past.root} layout={history.layout} day={day}
+        failed={past.failed} onJump={(at, id, individual) => setRailJump({ at, id: individual ? id : undefined, direct: true, after: agendaJump })} />}
+      <div className="library-page-heading justify-between">
         <h1>{t('Meetings')}</h1>
         <button className="workspace-search home-search" aria-label={t('Search meetings')} onClick={openSearch} aria-haspopup="dialog" aria-keyshortcuts={onMac() ? 'Meta+K' : 'Control+K'} title={`${t('Search meetings')} (${keys('⌘K')})`}>
           <Search size={16} aria-hidden="true" /><span>{t('Search')}</span><kbd aria-hidden="true">{keys('⌘K')}</kbd>
         </button>
+      </div>
+      {past.failed && !!past.rows?.length && <div className="meeting-history-retry">
+        <InlineError testId="meetings-read-error" retry={past.retry} />
       </div>}
-      {past.failed && !!past.cards?.length && <InlineError testId="meetings-read-error" retry={past.retry} />}
       <LoadingContent pending={!past.cards && !past.failed} onReady={() => setListReady(true)}
         testId="meetings-loading" skeleton={<MeetingListLoading />} className="library-load">
-        {past.cards?.length ? <PastNotes cards={past.cards} day={day} more={past.more} sentinel={past.setSentinel}
+        {past.rows?.length ? <PastNotes cards={past.cards!} history={history} day={day} more={false} sentinel={past.setSentinel}
           onOpen={open} openFolder={openFolder} /> :
           <LibraryEmpty testId="past-empty" icon={<FileText size={28} aria-hidden="true" />} title={t('Your notes will show up here')}
             description={t('Your summary appears after you stop recording.')} retry={past.failed ? past.retry : undefined}>
@@ -87,66 +85,48 @@ export function LibraryEmpty({ testId, icon, title, description, retry, children
   </section>
 }
 
-/** Remember the loaded range alongside its scroll position. Ordinary lists start at the
- * newest meeting. A date jump can open the same list in the middle with either end paged. */
+/** Keep a bounded set of detailed cards near the viewport. The compact order
+ * provides the whole scroll range, independently of any card request in flight.
+ * Folders keep their ordinary next-page control and scroll memory. */
 export function usePastNotes(folder?: string, enabled = true) {
   const [cards, setCards] = useState<MeetingCard[]>()
+  const [rows, setRows] = useState<RailRow[]>()
   const [more, setMore] = useState(false)
-  const [newer, setNewer] = useState(false)
-  const [landed, setLanded] = useState<MeetingCursor>()
-  const [failed, setFailed] = useState<'list' | Direction>()
+  const [failed, setFailed] = useState(false)
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null)
   const memoryKey = folder ? `folder/${folder}` : 'meetings'
   const scroll = useScrollMemory<HTMLDivElement>(memoryKey, !!cards)
-  const restore = useRef<(() => void) | undefined>(undefined)
-  useLayoutEffect(() => { restore.current?.(); restore.current = undefined }, [cards])
   const animateRows = useMeetingRowMotion(scroll, memoryKey)
   const attachRoot = useCallback((el: HTMLDivElement | null) => { scroll.current = el; setRoot(el) }, [scroll])
   const shown = useRef(loadedRanges.get(memoryKey) ?? { count: 0 })
-  const pending = useRef<MeetingCursor | undefined>(undefined)
-  const loading = useRef(false)
   const seq = useRef(0)
+  const pageSeq = useRef(0)
   const read = useCallback((o: MeetingCardsRequest) => window.yogurt.meetings.cards(folder ? { ...o, folder } : o), [folder])
 
-  const publish = useCallback((page: MeetingPage<MeetingCard>, preserve: boolean) => {
+  const publish = useCallback((page: MeetingPage<MeetingCard>) => {
     const { cards, newer, more } = page
-    restore.current = preserve && scroll.current ? keepMeetingPosition(scroll.current, cards) : undefined
     shown.current = { count: cards.length, from: newer && cards.length ? meetingCursor(cards[0]) : undefined }
     loadedRanges.set(memoryKey, shown.current)
-    loading.current = false
-    setFailed(undefined)
+    setFailed(false)
     setCards(cards)
-    setMore(more)
-    setNewer(newer)
-  }, [memoryKey, scroll])
+    setMore(!!folder && more)
+  }, [memoryKey, folder])
 
   const reload = useCallback(() => {
     const mine = ++seq.current
-    const anchor = pending.current
-    loading.current = true
-    // Mount just the destination and a scroll buffer. Scale up for unusually tall panes.
-    const size = anchor ? Math.max(30, 2 * Math.ceil((scroll.current?.clientHeight ?? 0) / MIN_ROW_HEIGHT)) : PAGE
-    void readMeetingRows(() => anchor ? loadAround(read, anchor, size) : reloadRange(read, shown.current, PAGE)).then(page => {
+    pageSeq.current++
+    void readMeetingRows(() => Promise.all([
+      reloadRange(read, shown.current, PAGE),
+      folder ? undefined : window.yogurt.meetings.rail(),
+    ])).then(([page, order]) => {
       if (mine !== seq.current) return
-      if (anchor) {
-        pending.current = undefined
-        setLanded(anchor)
-      } else animateRows(page.cards)
-      publish(page, !anchor && !!shown.current.from)
-    }).catch(() => { if (mine === seq.current) { loading.current = false; setFailed('list') } })
-  }, [read, animateRows, publish, scroll])
-
-  const seek = useCallback((anchor: MeetingCursor) => {
-    pending.current = anchor
-    reload()
-    return () => {
-      if (pending.current !== anchor) return
-      pending.current = undefined
-      seq.current++
-      loading.current = false
-    }
-  }, [reload])
+      pageSeq.current++
+      animateRows(page.cards)
+      publish(page)
+      setRows(order)
+    }).catch(() => { if (mine === seq.current) setFailed(true) })
+  }, [read, animateRows, publish, folder])
 
   useEffect(() => {
     if (!enabled) return
@@ -157,54 +137,68 @@ export function usePastNotes(folder?: string, enabled = true) {
     const offFolders = window.yogurt.folders.onChange(changes.changed)
     const offPause = onMeetingPause((id, paused) => setCards(current => current?.map(card =>
       card.id === id && card.state === 'recording' ? { ...card, paused: paused || undefined } : card)))
-    return () => { off(); offFolders(); offPause(); changes.stop(); seq.current++ }
+    return () => { off(); offFolders(); offPause(); changes.stop(); seq.current++; pageSeq.current++ }
   }, [reload, enabled])
 
-  const extend = useCallback((direction: Direction) => {
-    if (loading.current || !cards?.length || !(direction === 'newer' ? newer : more)) return
-    loading.current = true
-    const mine = ++seq.current
-    // Retain several screens on both sides. Never prune a selection or a folder list.
-    const keep = newer && root && !root.querySelector('[data-selecting=true]') ? Math.max(3 * PAGE, Math.ceil(root.clientHeight / MIN_ROW_HEIGHT) * 3) : Infinity
-    void readMeetingRows(() => extendPage(read, { cards, more, newer }, direction, PAGE, keep)).then(page => {
-      if (mine !== seq.current) return
-      publish(page, direction === 'newer' || page.cards[0]?.id !== cards[0].id)
-    }).catch(() => { if (mine === seq.current) { loading.current = false; setFailed(direction) } })
-  }, [cards, more, newer, read, root, publish])
-  const next = useCallback(() => extend('older'), [extend])
-  const previous = useCallback(() => extend('newer'), [extend])
-
   useEffect(() => {
-    if (!sentinel || !root || !more || failed) return
-    const rootMargin = newer ? `${ANCHOR_MARGIN}px 0px` : '800px 0px'
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) next() }, { root, rootMargin })
+    if (!sentinel || !root || !more || failed || !cards?.length) return
+    const io = new IntersectionObserver(es => {
+      if (!es.some(e => e.isIntersecting)) return
+      io.disconnect()
+      const mine = ++pageSeq.current
+      void readMeetingRows(() => extendPage(read, { cards, more, newer: false }, 'older', PAGE)).then(page => {
+        if (mine === pageSeq.current) publish(page)
+      }).catch(() => { if (mine === pageSeq.current) setFailed(true) })
+    }, { root, rootMargin: '800px 0px' })
     io.observe(sentinel)
     return () => io.disconnect()
-  }, [sentinel, root, more, newer, next, failed])
+  }, [sentinel, root, more, failed, cards, read, publish])
 
-  useEffect(() => {
-    if (!root || !newer || failed) return
-    const first = root.querySelector('[data-row-id]')
-    if (!first) return
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) previous() },
-      { root, rootMargin: `${ANCHOR_MARGIN}px 0px` })
-    io.observe(first)
-    return () => io.disconnect()
-  }, [root, newer, previous, failed])
-
-  const retry = failed === 'newer' ? previous : failed === 'older' ? next : reload
-  return { cards, root, more, newer, next, previous, seek, landed, failed, retry, setRoot: attachRoot, setSentinel }
+  const fetchAround = useCallback((anchor: MeetingCursor, count: number) => {
+    const mine = ++pageSeq.current
+    void readMeetingRows(() => loadAround(read, anchor, count)).then(page => {
+      if (mine === pageSeq.current) publish(page)
+    }).catch(() => { if (mine === pageSeq.current) setFailed(true) })
+    return () => { pageSeq.current++ }
+  }, [publish, read])
+  return { cards, rows, root, more, fetchAround, failed, retry: reload, setRoot: attachRoot, setSentinel }
 }
 
 /** Delete on a row moves the meeting to the Trash at once (Undo in the note at the bottom) */
-export const PastNotes = memo(function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, showFolders = true, loading = false }: { loading?: boolean; cards: MeetingCard[]; day: string; more: boolean; sentinel: (el: HTMLDivElement | null) => void; onOpen: (id: string) => void; openFolder?: (id: string) => void; showFolders?: boolean }) {
+export const PastNotes = memo(function PastNotes({ cards, history, day, more, sentinel, onOpen, openFolder, showFolders = true, loading = false }: { loading?: boolean; history?: MeetingWindow; cards: MeetingCard[]; day: string; more: boolean; sentinel: (el: HTMLDivElement | null) => void; onOpen: (id: string) => void; openFolder?: (id: string) => void; showFolders?: boolean }) {
   const lang = useLanguage()
   const me = useMyName()
   const [selection, select] = useReducer(meetingSelection, emptySelection)
   const [busy, setBusy] = useState(false)
   const pending = useRef(false), list = useRef<HTMLElement>(null)
-  const visible = useMemo(() => cards.map(card => card.id), [cards])
-  const memberships = useMemo(() => Object.fromEntries(cards.map(card => [card.id, (card.folders ?? []).map(folder => folder.id)])), [cards])
+  // A focused control, open menu or drag may outlive its page.
+  const held = useRef<MeetingCard | undefined>(undefined)
+  const [activePreview, setActivePreview] = useState<string>()
+  const dragging = useRef(false)
+  const hold = (target: EventTarget) => {
+    if (!history || !(target instanceof Element)) return
+    const id = target.closest<HTMLElement>('[data-row-id]')?.dataset.rowId
+    if (id && held.current?.id !== id) held.current = history.details.get(id)
+  }
+  useLayoutEffect(() => {
+    if (activePreview && history) {
+      const index = history.layout.positions.get(activePreview)
+      if (index == null || index < history.span.start || index >= history.span.end) setActivePreview(undefined)
+    }
+    if (!history || !held.current || dragging.current) return
+    const row = list.current?.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(held.current.id)}"]`)
+    if (!row || !(row.matches(':focus-within, :active') || row.dataset.menuOpen === 'true')) held.current = undefined
+  }, [history, activePreview])
+  const order = history?.layout.slots ?? cards
+  const visible = useMemo(() => order.map(card => card.id), [order])
+  // A selected meeting can scroll out of the page without leaving the selection.
+  const retained = useRef<Record<string, string[]>>({})
+  const memberships = useMemo(() => ({
+    ...retained.current, ...Object.fromEntries(cards.map(card => [card.id, (card.folders ?? []).map(folder => folder.id)])),
+  }), [cards])
+  useLayoutEffect(() => {
+    retained.current = Object.fromEntries(selection.ids.map(id => [id, memberships[id] ?? []]))
+  }, [selection, memberships])
   const selected = selection.ids.filter(id => visible.includes(id))
   useEffect(() => { select({ type: 'prune', visible }) }, [visible])
   useEffect(() => {
@@ -231,35 +225,72 @@ export const PastNotes = memo(function PastNotes({ cards, day, more, sentinel, o
     } finally { pending.current = false; setBusy(false) }
   }
   const days = useMemo(() => {
-    const out: Array<{ key: string; label: string; date?: string; cards: MeetingCard[] }> = []
-    for (const c of cards) {
+    type Entry = MeetingCard | MeetingSlot
+    const out: Array<{ key: string; label: string; date?: string; first?: MeetingSlot; cards: Entry[] }> = []
+    const items: Entry[] = history ? history.layout.slots.slice(history.span.start, history.span.end) : cards
+    if (history && held.current) {
+      const i = history.layout.positions.get(held.current.id)
+      if (i != null && i < history.span.start) items.unshift(history.layout.slots[i])
+      if (i != null && i >= history.span.end) items.push(history.layout.slots[i])
+    }
+    for (const c of items) {
       const at = meetingListTime(c)
       const key = new Date(at).toDateString()
       if (out.at(-1)?.key === key) out.at(-1)!.cards.push(c)
       else {
         const age = daysAgo(at)
         const date = age >= -1 && age < 7 ? new Date(at).toLocaleDateString(language(), { month: 'short', day: 'numeric' }) : undefined
-        out.push({ key, label: dayLabel(at, { weekday: true }), date, cards: [c] })
+        out.push({ key, label: dayLabel(at, { weekday: true }), date, first: 'heading' in c ? c : undefined, cards: [c] })
       }
     }
     return out
-  }, [cards, day, lang])
-  return <section ref={list} aria-label={t('Saved meetings')} data-selecting={selected.length > 0} onKeyDown={e => {
+  }, [cards, day, lang, history])
+
+  const row = (item: MeetingCard | MeetingSlot, index: number, group: Array<MeetingCard | MeetingSlot>) => {
+    const slot = 'heading' in item ? item : undefined
+    const previous = group[index - 1]
+    const style = slot && { height: slot.bottom - slot.top, marginTop: previous && 'bottom' in previous ? slot.top - previous.bottom : 0 }
+    const meeting = 'heading' in item ? history?.details.get(item.id) ?? (held.current?.id === item.id ? held.current : undefined) : item
+    const click = (e: MouseEvent) => {
+      if (selectsMeeting(selected.length, command(e), e.shiftKey)) {
+        e.preventDefault(); e.stopPropagation(); select({ type: e.shiftKey ? 'range' : 'toggle', id: item.id, visible })
+      }
+    }
+    // A thumb drag can outrun the card read. Show the actual meeting immediately.
+    // Leave the same button under a press or keyboard focus until the interaction ends.
+    if (!meeting || activePreview === item.id) return <li className="native-meeting-row" key={item.id} style={style} data-row-id={item.id} data-selected={selected.includes(item.id)} onClickCapture={click}>
+      <div className="native-meeting-card">
+        <button className="native-meeting-link" onClick={() => onOpen(item.id)} data-meeting-id={item.id}
+          onPointerDown={() => setActivePreview(item.id)} onPointerCancel={() => setActivePreview(undefined)}
+          onFocus={() => setActivePreview(item.id)} onBlur={() => setActivePreview(undefined)}>
+          <span className="meeting-content">
+            <span className="meeting-identity"><time>{timeOf(item.startedAt)}</time></span>
+            <span className="meeting-description"><strong>{item.title}</strong></span>
+          </span>
+          {slot?.summary && <span className="meeting-excerpt">{slot.summary}</span>}
+        </button>
+      </div>
+    </li>
+    if (loading) return <li className="native-meeting-row" key={meeting.id}><PastCard c={meeting} onOpen={onOpen} me="" showFolders={showFolders} loading /></li>
+    return <MeetingRow key={meeting.id} id={meeting.id} style={style} recording={meeting.state === 'recording'} paused={!!meeting.paused} selected={selected.includes(meeting.id)} targets={meetingTargets(selected, meeting.id)} memberships={memberships} busy={busy}
+      onSelect={() => select({ type: 'select', id: meeting.id, visible })} onTrash={ids => void trash(ids)}
+      onClick={click}>
+      {openFolders => <PastCard c={meeting} onOpen={onOpen} openFolder={openFolder} openFolders={openFolders} me={me} selected={selected.includes(meeting.id)} dragIds={meetingTargets(selected, meeting.id)} showFolders={showFolders} />}
+    </MeetingRow>
+  }
+  return <section ref={list} className={history && 'meeting-history'} style={history && { height: history.layout.height }}
+    onFocusCapture={e => hold(e.target)} onContextMenuCapture={e => hold(e.target)}
+    onDragStartCapture={e => { dragging.current = true; hold(e.target) }} onDragEndCapture={() => { dragging.current = false }}
+    aria-label={t('Saved meetings')} data-selecting={selected.length > 0} onKeyDown={e => {
     if (!list.current?.contains(e.target as Node) || (e.target as HTMLElement).closest('input,textarea,[contenteditable=true],[role="menu"]')) return
-    if (command(e) && e.key.toLowerCase() === 'a' && !e.altKey && !e.shiftKey) { e.preventDefault(); select({ type: 'all', visible }) }
-    else if (e.key === 'Escape') { e.preventDefault(); select({ type: 'clear' }) }
+    if (command(e) && e.key.toLowerCase() === 'a' && !e.altKey && !e.shiftKey) {
+      e.preventDefault()
+      select({ type: 'all', visible: history ? visible.slice(history.span.start, history.span.end) : visible })
+    } else if (e.key === 'Escape') { e.preventDefault(); select({ type: 'clear' }) }
   }}>
-    {days.map((group) => <div className="native-meeting-day" key={group.key}>
-      <h2 data-row-heading={loading ? undefined : group.key} data-testid={loading ? undefined : "past-day"}>{loading ? <span className="loading-bar" style={{ width: 48 }} /> : <>{group.label}{group.date && <span>{group.date}</span>}</>}</h2>
-      <ul>{group.cards.map((meeting) => loading ? <li className="native-meeting-row" key={meeting.id}><PastCard c={meeting} onOpen={onOpen} me="" showFolders={showFolders} loading /></li> : <MeetingRow key={meeting.id} id={meeting.id} recording={meeting.state === 'recording'} paused={!!meeting.paused} selected={selected.includes(meeting.id)} targets={meetingTargets(selected, meeting.id)} memberships={memberships} busy={busy}
-        onSelect={() => select({ type: 'select', id: meeting.id, visible })} onTrash={ids => void trash(ids)}
-        onClick={e => {
-          if (selectsMeeting(selected.length, command(e), e.shiftKey)) {
-            e.preventDefault(); e.stopPropagation(); select({ type: e.shiftKey ? 'range' : 'toggle', id: meeting.id, visible })
-          }
-        }}>
-        {openFolders => <PastCard c={meeting} onOpen={onOpen} openFolder={openFolder} openFolders={openFolders} me={me} selected={selected.includes(meeting.id)} dragIds={meetingTargets(selected, meeting.id)} showFolders={showFolders} />}
-      </MeetingRow>)}</ul>
+    {days.map(({ key, label, date, first, cards }) => <div className="native-meeting-day" key={key} style={first && { top: first.heading }}>
+      <h2 data-row-heading={loading ? undefined : key} data-testid={loading ? undefined : "past-day"}>{loading ? <span className="loading-bar" style={{ width: 48 }} /> : <>{label}{date && <span>{date}</span>}</>}</h2>
+      <ul style={first && { paddingTop: first.top - first.heading - DAY_HEADING }}>{cards.map(row)}</ul>
     </div>)}
     {more && <div data-testid="past-more" ref={sentinel} className="h-8" aria-hidden="true" />}
     {!loading && selected.length > 0 && <MeetingSelectionBar ids={selected} memberships={memberships} list={list} busy={busy} clear={() => select({ type: 'clear' })} trash={() => void trash(selected)} />}
