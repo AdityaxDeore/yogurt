@@ -268,6 +268,7 @@ export function hookNotes(p: {
   })
 
   const notes = {
+    writing: () => writingPeople.size > 0,
     catchUpGists: gists.catchUp,
     stopGists: gists.stop,
     view,

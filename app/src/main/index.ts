@@ -42,7 +42,7 @@ import { pathToFileURL } from 'node:url'
 import { isFake, isPreview, modelsFolder, userDataDir } from './paths'
 import { ensureDesktopEntry } from './linuxDesktopEntry'
 import { linkInArgs, linkRoute, registersLinks } from './meetingLink'
-import { logToFile } from './log'
+import { logToFile, watchMainThread } from './log'
 import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, callOnMic, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { systemLocale } from './locale'
@@ -1146,6 +1146,16 @@ app.whenReady().then(() => {
     // the notes are written: the meeting goes into the library for chat across meetings
     changed: () => { win?.webContents.send('meetings:changed'); void indexer.schedule() },
   })
+  if (!isFake() && process.env.NODE_ENV !== 'test') {
+    const stalls = watchMainThread(() => `recording=${!!activeMeeting()} writing=${notes.writing()} dictating=${dictating}`)
+    powerMonitor.on('suspend', stalls.suspend)
+    powerMonitor.on('resume', stalls.resume)
+    app.on('will-quit', () => {
+      stalls.stop()
+      powerMonitor.off('suspend', stalls.suspend)
+      powerMonitor.off('resume', stalls.resume)
+    })
+  }
   let finishing = false, discardUnsaved = false
   // transcribing a saved recording (an upload, a meeting transcribed after the call) counts too: quitting lost it (#241)
   busyNow = () => !!activeMeeting() || transcribing() || queue.busy() || setup.state.phase === 'checking' || setup.state.phase === 'downloading'
