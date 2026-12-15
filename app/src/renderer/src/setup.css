@@ -302,28 +302,38 @@
 /* when the picker wraps under its label it starts where the label does */
 .ob-shortcut .settings-shortcut-control { margin-inline-start:0; }
 
-/* Dictation, as it goes: the shortcut held and the pill listening, then the words where the cursor was */
-.ob-scene.ob-dictation { gap:18px; }
-.ob-dictation-field { min-height:104px; }
-.ob-dictation-field p { margin-top:12px;font-size:13px;line-height:19px;color:var(--ink); }
+/* Keep the live pill at its native scale so the width measured for the words matches their rendered width. */
+.ob-scene.ob-dictation { --depth:6px;zoom:1;max-width:320px;font-size:13px;gap:12px; }
+.ob-card.ob-dictation-field { display:grid;align-items:center;min-height:56px;padding-block:8px; }
+.ob-dictation-field p { line-height:19px;color:var(--ink); }
 .ob-dictation-field i { display:inline-block;width:1.5px;height:15px;margin-inline-start:1px;border-radius:1px;background:var(--accent);vertical-align:-2px; }
+.ob-dictation-pill { width:100%;min-height:38px; }
+.ob-dictation-pill .dictation-stage { display:flex;justify-content:center;width:100%; }
 .ob-dictation:is([data-phase=rest],[data-phase=typed]) .ob-dictation-pill { opacity:0; }
-.ob-dictation-keys .search-keys { gap:clamp(4px,1.5cqw,8px); }
+.ob-dictation-keys { display:flex;padding-bottom:var(--depth); }
+.ob-dictation-keys .search-keys { display:flex;gap:clamp(4px,1.5cqw,8px); }
 /* The base stays put as the face and legend travel down to meet it. */
-.ob-dictation-keys .search-key { --depth:6px;isolation:isolate;position:relative;min-width:clamp(30px,9cqw,42px);height:42px;padding-inline:clamp(5px,1.8cqw,10px);border-radius:10px;background:none;font-size:clamp(13px,3.2cqw,16px);font-weight:550;color:var(--ink); }
+.ob-dictation-keys .search-key { isolation:isolate;position:relative;min-width:clamp(30px,9cqw,42px);height:42px;padding-inline:clamp(5px,1.8cqw,10px);border-radius:10px;background:none;font-size:clamp(13px,3.2cqw,16px);font-weight:550;color:var(--ink); }
 .ob-dictation-keys .search-key:only-child { min-width:52px;height:48px;font-size:18px; }
 .ob-dictation-keys .search-key::before,.ob-dictation-keys .search-key::after { content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit; }
 .ob-dictation-keys .search-key::before { background:var(--control-pressed);box-shadow:var(--shadow-soft);transform:translateY(var(--depth)); }
 .ob-dictation-keys .search-key::after { background:var(--float);border:1px solid var(--line); }
 @media (prefers-reduced-motion:no-preference) {
+  .ob-dictation[data-phase=typed] .ob-dictation-field p { animation:ob-out var(--dur-base) var(--ease-out) forwards; }
   .ob-dictation-field span { transition:opacity var(--dur-base) var(--ease-out) var(--dur-micro); }
   @starting-style { .ob-dictation-field span { opacity:0; } }
   .ob-dictation-pill { transition:opacity var(--dur-micro) var(--ease-out),transform var(--dur-micro) var(--ease-out); }
+  /* Stay halfway between the field and the moving key face. */
+  .ob-dictation[data-phase=held] .ob-dictation-pill { transform:translateY(calc(var(--depth) / 2)); }
+  .ob-dictation[data-phase=finishing] .ob-dictation-pill { opacity:0;transition-delay:calc(var(--dur-micro) + var(--dur-surface)),0s; }
   .ob-dictation:is([data-phase=rest],[data-phase=typed]) .ob-dictation-pill { transform:scale(.96); }
   .ob-dictation-keys .search-key,.ob-dictation-keys .search-key::before { transition:transform var(--dur-micro) var(--ease-out); }
-  .ob-dictation[data-phase=held] .search-key { transform:translateY(var(--depth));color:var(--accent); }
+  .ob-dictation[data-phase=held] .search-key { transform:translateY(var(--depth)); }
   .ob-dictation[data-phase=held] .search-key::before { transform:none; }
-  .ob-dictation[data-phase=held] .search-key::after { background:var(--accent-soft);border-color:var(--accent); }
+  .ob-dictation[data-phase=held] .search-key::after { background:var(--control-pressed);box-shadow:inset 0 2px 3px #0003; }
+}
+@media (prefers-reduced-motion:no-preference) and (prefers-color-scheme:dark) {
+  .ob-dictation[data-phase=held] .search-key::after { background:var(--bg); }
 }
 
 .ob-stage { grid-area:1/2/4/3;container-type:inline-size;position:relative;display:grid;place-items:center;min-width:0;min-height:0;margin:10px;margin-inline-start:0;overflow:hidden;border:1px solid var(--ob-stage-line);border-radius:14px;background:var(--ob-stage-bg); }

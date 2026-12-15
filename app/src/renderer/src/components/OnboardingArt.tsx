@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AudioLines, CalendarDays, Check, FileText, Mic, PhoneOff, Plus, Video, X } from './Icons'
 import type { GranolaStatus } from '../../../shared/granola'
 import type { PermissionKind } from '../../../shared/types'
 import { AppIcon, Logo } from './Logo'
-import { t } from '../../../shared/i18n'
+import { language, t } from '../../../shared/i18n'
 import { RecordingPill } from './RecordingPill'
 import { DictationPill } from '../windows/Dictation'
 import { ShortcutKeys } from './ShortcutKeys'
-import { shortcutLabel } from '../../../shared/dictation'
+import { shortcutLabel, type DictationView } from '../../../shared/dictation'
 import { onMac } from '../keys'
-import { useReducedMotion } from '../motion'
+import { motion, useReducedMotion } from '../motion'
 import ninaPhoto from '../assets/onboarding/nina.webp'
 import lincolnPhoto from '../assets/onboarding/lincoln.webp'
 import mayaPhoto from '../assets/onboarding/maya.webp'
@@ -30,7 +30,7 @@ const maya = { name: 'Maya', photo: mayaPhoto, clip: clips['../assets/onboarding
 
 /** The clips are silent. Follow presented frames so a pause or a buffering video can't leave the meter running. */
 export function playCallClip(video: HTMLVideoElement, role: 'speaker' | 'listener', onSpeech?: (speaking: boolean) => void) {
-  video.defaultPlaybackRate = video.playbackRate = .85
+  video.defaultPlaybackRate = video.playbackRate = .7
   if (role === 'speaker' && !onSpeech) return
   let speaking = false
   const speech = (next: boolean) => {
@@ -205,24 +205,52 @@ export function SpeakerNamesArt() {
   )
 }
 
-/** Demonstrate the chosen shortcut once. The real pill is in illustration mode and records nothing. */
+type DictationStep = { phase: 'rest' | 'held' | 'finishing' | 'typed'; view: DictationView; ms: number }
+
+/** Reveal the translated example at word boundaries, including in languages without spaces. */
+export function dictationDemo(text: string): DictationStep[] {
+  const words = [...new Intl.Segmenter(language(), { granularity: 'word' }).segment(text)].filter(word => word.isWordLike)
+  const prefix = (part: number) => text.slice(0, words[Math.round(words.length * part)]?.index).trimEnd()
+  const first = prefix(1 / 3), second = prefix(2 / 3)
+  const listening = (words: string, previous: string, ms: number, paused = false): DictationStep => ({
+    phase: 'held', view: { state: 'listening', words, held: previous.length, paused }, ms,
+  })
+  return [
+    { phase: 'rest', view: { state: 'starting' }, ms: 900 },
+    listening('', '', 360),
+    listening(first, '', 600),
+    listening(second, first, 600),
+    listening(second, first, 540, true),
+    listening(text, second, 660),
+    listening(text, second, 480, true),
+    { phase: 'finishing', view: { state: 'finishing' }, ms: motion.micro + motion.surface + motion.micro },
+    { phase: 'typed', view: { state: 'starting' }, ms: 2100 },
+  ]
+}
+
+/** Use the live pill in illustration mode. No microphone or dictation session is started. */
 export function DictationArt({ shortcut }: { shortcut: string }) {
   const reduced = useReducedMotion()
   const keys = shortcutLabel(shortcut, onMac())
-  const [step, setStep] = useState<'rest' | 'held' | 'typed'>('rest')
+  const text = t("I'll send a draft by Friday.")
+  const steps = useMemo(() => dictationDemo(text), [text])
+  const [index, setIndex] = useState(0)
+  const still = reduced || !keys
+  const step = steps[still ? 0 : index]
   useEffect(() => {
-    setStep('rest')
-    if (reduced || !keys) return
-    const press = setTimeout(() => setStep('held'), 1000)
-    const release = setTimeout(() => setStep('typed'), 3400)
-    return () => { clearTimeout(press); clearTimeout(release) }
-  }, [keys, reduced])
-  const phase = reduced ? 'still' : !keys ? 'typed' : step
-  const heard = phase === 'typed' || phase === 'still'
+    if (still) { setIndex(0); return }
+    const timer = setTimeout(() => setIndex(i => (i + 1) % steps.length), step.ms)
+    return () => clearTimeout(timer)
+  }, [step, steps, still])
+  const phase = still ? 'still' : step.phase
   return (
     <div data-testid="dictation-art" data-phase={phase} className="ob-scene ob-dictation">
-      <div className="ob-card ob-dictation-field"><p>{heard && <span>{t("I'll send a draft by Friday.")}</span>}<i /></p></div>
-      <div className="ob-dictation-pill"><DictationPill view={{ state: phase === 'held' ? 'listening' : 'starting' }} illustration /></div>
+      <div className="ob-card ob-dictation-field">
+        <p style={phase === 'typed' ? { animationDelay: `${step.ms - motion.base}ms` } : undefined}>
+          {still || phase === 'typed' ? <span>{text}<i /></span> : <i />}
+        </p>
+      </div>
+      <div className="ob-dictation-pill"><DictationPill view={step.view} illustration /></div>
       {keys && <div className="ob-dictation-keys"><ShortcutKeys value={keys} /></div>}
     </div>
   )

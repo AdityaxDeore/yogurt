@@ -3,10 +3,12 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
 import { LevelBars } from '../src/renderer/src/components/LevelBars'
 import { RecordingPill } from '../src/renderer/src/components/RecordingPill'
-import { DictationArt, playCallClip, RecordArt, SpeakerNamesArt, WelcomeArt } from '../src/renderer/src/components/OnboardingArt'
+import { DictationArt, dictationDemo, playCallClip, RecordArt, SpeakerNamesArt, WelcomeArt } from '../src/renderer/src/components/OnboardingArt'
 import { AccessibilityPanel } from '../src/renderer/src/windows/AccessibilityPanel'
+import { DictationPill } from '../src/renderer/src/windows/Dictation'
+import { LOCALES, setLanguage, t } from '../src/shared/i18n'
 
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => { vi.unstubAllGlobals(); setLanguage('en') })
 
 it('asks to turn on Yogurt first, offers dragging only if missing and keeps Close outside the drag target', () => {
   vi.stubGlobal('window', { yogurt: { os: 'darwin' } })
@@ -97,6 +99,46 @@ it('slows both clips and loops only the calmer part of the listener clip', () =>
   stopListener?.()
 })
 
+it('keeps each translation intact as the dictation demo adds words and pauses', () => {
+  for (const { id } of LOCALES) {
+    setLanguage(id)
+    const text = t("I'll send a draft by Friday.")
+    let previous = ''
+    for (const { phase, view } of dictationDemo(text)) {
+      if (view.state !== 'listening') continue
+      expect(phase).toBe('held')
+      const words = view.words ?? ''
+      expect(text.startsWith(words) && words.startsWith(previous), id).toBe(true)
+      if (view.paused) expect(words).toBe(previous)
+      else {
+        expect(view.held, id).toBe(previous.length)
+        if (words) expect(words.length, id).toBeGreaterThan(previous.length)
+      }
+      previous = words
+    }
+    expect(previous, id).toBe(text)
+  }
+})
+
+it('shows live words in the pill, rests the dots in pauses and finishes before typing', () => {
+  const text = "I'll send a draft by Friday."
+  const demo = dictationDemo(text)
+  expect(demo[0]).toMatchObject({ phase: 'rest', view: { state: 'starting' } })
+  const pills = demo.filter(step => step.phase === 'held').map(({ view }) =>
+    renderToStaticMarkup(createElement(DictationPill, { view, illustration: true })))
+  expect(pills.map(html => html.replace(/<[^>]*>/g, '').replaceAll('&#x27;', "'"))).toEqual([
+    '', "I'll send", "I'll send a draft", "I'll send a draft", text, text,
+  ])
+  expect(pills[0]).not.toContain('live-dots')
+  for (const html of pills.slice(1)) {
+    expect(html).toContain('data-testid="dictation-words"')
+    expect(html).toContain('live-dots')
+  }
+  expect(pills.map(html => html.includes('data-paused'))).toEqual([false, false, false, true, false, true])
+  expect(demo.at(-2)).toMatchObject({ phase: 'finishing', view: { state: 'finishing' } })
+  expect(demo.at(-1)).toMatchObject({ phase: 'typed', view: { state: 'starting' } })
+})
+
 it('shows the original call photos and completed dictation under reduced motion', () => {
   vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
   for (const [art, count] of [[WelcomeArt, 2], [SpeakerNamesArt, 3]] as const) {
@@ -108,4 +150,6 @@ it('shows the original call photos and completed dictation under reduced motion'
   expect(dictation).toContain('Fn')
   expect(dictation).toContain('send a draft by Friday.')
   expect(dictation).toContain('data-testid="dictation-pill"')
+  expect(dictation).toContain('data-state="starting"')
+  expect(dictation).not.toContain('live-dots')
 })
