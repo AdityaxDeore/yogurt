@@ -253,7 +253,8 @@ it.each(['ltr', 'rtl'])('tracks only the captured pointer and saves the last wid
   const tree = render()
   const gap = { dataset: {}, style: { setProperty: vi.fn() } }
   find(tree, 'workspace-sidebar-gap').props.ref.current = gap
-  const cleanup = vi.mocked(useLayoutEffect).mock.calls.at(-1)![0]() as () => void
+  const cleanups = vi.mocked(useLayoutEffect).mock.calls.map(([run]) => run())
+  const cleanup = () => cleanups.forEach(stop => stop?.())
   const edge = Object.assign(new EventTarget(), {
     ariaValueNow: '300', matches: () => dir === 'rtl', focus: vi.fn(),
     setPointerCapture: vi.fn(), hasPointerCapture: () => true, releasePointerCapture: vi.fn(),

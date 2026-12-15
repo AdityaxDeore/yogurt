@@ -862,7 +862,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 @media(prefers-reduced-motion:no-preference) {
   .note-layout[data-tab-pointer=true] .note-tab-indicator { transition:transform var(--dur-base) var(--ease-out),width var(--dur-base) var(--ease-out); }
   /* The tab gap changes in compact panes. Follow the moving tab without a second glide. */
-  .workspace-agenda[data-agenda-motion=true] .note-tab-indicator { transition:none; }
+  .workspace[data-panel-motion] .note-tab-indicator { transition:none; }
 }
 .note-content { min-height:0;min-width:0;flex:1; }
 /* The summary grows past the fold while it streams; with a classic scrollbar, a gutter that appears mid-stream would shift the centred text sideways. */
