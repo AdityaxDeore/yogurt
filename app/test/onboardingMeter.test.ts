@@ -99,12 +99,17 @@ it('slows both clips and loops only the calmer part of the listener clip', () =>
   stopListener?.()
 })
 
-it('keeps each translation intact as the dictation demo adds words and pauses', () => {
+it('dictates each translated example in turn and types exactly what the pill heard', () => {
   for (const { id } of LOCALES) {
     setLanguage(id)
-    const text = t("I'll send a draft by Friday.")
+    const typed: string[] = []
     let previous = ''
-    for (const { phase, view } of dictationDemo(text)) {
+    for (const { phase, view, text } of dictationDemo()) {
+      if (phase === 'rest') previous = ''
+      if (phase === 'typed') {
+        expect(previous, id).toBe(text)
+        typed.push(text)
+      }
       if (view.state !== 'listening') continue
       expect(phase).toBe('held')
       const words = view.words ?? ''
@@ -116,18 +121,19 @@ it('keeps each translation intact as the dictation demo adds words and pauses', 
       }
       previous = words
     }
-    expect(previous, id).toBe(text)
+    expect(typed, id).toEqual([t("I'll send it today."), t('Can we meet at ten?'), t("I'm on my way.")])
+    expect(new Set(typed).size, id).toBe(3)
   }
 })
 
 it('shows live words in the pill, rests the dots in pauses and finishes before typing', () => {
-  const text = "I'll send a draft by Friday."
-  const demo = dictationDemo(text)
+  const text = "I'll send it today."
+  const demo = dictationDemo().filter(step => step.text === text)
   expect(demo[0]).toMatchObject({ phase: 'rest', view: { state: 'starting' } })
   const pills = demo.filter(step => step.phase === 'held').map(({ view }) =>
     renderToStaticMarkup(createElement(DictationPill, { view, illustration: true })))
   expect(pills.map(html => html.replace(/<[^>]*>/g, '').replaceAll('&#x27;', "'"))).toEqual([
-    '', "I'll send", "I'll send a draft", "I'll send a draft", text, text,
+    '', "I'll", "I'll send it", "I'll send it", text, text,
   ])
   expect(pills[0]).not.toContain('live-dots')
   for (const html of pills.slice(1)) {
@@ -148,7 +154,8 @@ it('shows the original call photos and completed dictation under reduced motion'
   }
   const dictation = renderToStaticMarkup(createElement(DictationArt, { shortcut: 'Fn' }))
   expect(dictation).toContain('Fn')
-  expect(dictation).toContain('send a draft by Friday.')
+  expect(dictation).toContain('send it today.')
+  expect(dictation).not.toContain('Can we meet at ten?')
   expect(dictation).toContain('data-testid="dictation-pill"')
   expect(dictation).toContain('data-state="starting"')
   expect(dictation).not.toContain('live-dots')

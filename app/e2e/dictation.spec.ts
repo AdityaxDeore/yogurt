@@ -249,7 +249,7 @@ test('the first run asks about dictation: Turn on turns it on, and the sidebar n
     await expect(page.getByTestId('dictation-on')).toHaveText('On')
     await expect(page.getByTestId('dictation-turn-on')).toHaveCount(0)
     await page.getByTestId('dictation-continue').click()
-    await expect(page.getByTestId('setup-open')).toHaveAccessibleName('Done')
+    await expect(page.getByTestId('setup-open')).toHaveAccessibleName('Get started')
     await page.getByTestId('setup-open').click()
     await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
     expect(await offered(page)).toBeNull()

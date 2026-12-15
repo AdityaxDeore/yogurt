@@ -10,10 +10,11 @@ it('keeps translated explanations concise and on one line', () => {
     setLanguage(id)
     for (const kind of FINISH_SETUP_KINDS) {
       const text = finishSetupReason(kind)
-      // Copy-length guard; rendered checks measure the 340px card with each localized button.
+      // The reminders use the full row under the button. Other explanations share its line.
+      const limit = /^(ja|ko|zh)/.test(id) ? 20 : kind === 'notifications' ? 51 : 45
       const length = [...new Intl.Segmenter(id, { granularity: 'grapheme' }).segment(text)].length
       expect(text, `${id}/${kind}`).not.toMatch(/[\n\r]/)
-      expect(length, `${id}/${kind}: ${text}`).toBeLessThanOrEqual(/^(ja|ko|zh)/.test(id) ? 20 : 45)
+      expect(length, `${id}/${kind}: ${text}`).toBeLessThanOrEqual(limit)
     }
   }
 })

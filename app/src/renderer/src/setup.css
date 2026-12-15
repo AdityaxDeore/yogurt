@@ -180,6 +180,9 @@
 .finish-setup-item { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;min-height:44px; }
 .finish-setup-copy { min-width:0;font-size:12px;line-height:18px;font-weight:500; }
 .finish-setup-detail { font-size:12px;line-height:18px;font-weight:400;color:var(--muted);overflow-wrap:anywhere; }
+/* Give the two reminders the full line below the title and action in the compact checklist. */
+.finish-setup [data-kind=notifications]>.finish-setup-copy { display:contents; }
+.finish-setup [data-kind=notifications] .finish-setup-detail { grid-area:2/1/3/-1; }
 
 .modal-guide { padding:0 20px 18px; }
 .modal-guide .ob-settings { width:100%; }

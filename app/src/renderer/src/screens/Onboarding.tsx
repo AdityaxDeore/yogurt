@@ -164,8 +164,6 @@ const rowReason = (kind: PermissionKind) => {
     // only the Mac's name for it mentions the screen
     case 'systemAudio': return onMac() ? t('Call audio only, never your screen.') : finishSetupReason(kind)
     case 'calendar': return t('Adds meeting titles and attendees.')
-    // the card that asks to record shows without notifications; these are what turning them on adds
-    case 'notifications': return t('Reminds you before meetings and when a recording ends.')
     case 'accessibility': return t('Names speakers. Pastes dictation.')
     default: return finishSetupReason(kind)
   }
@@ -429,7 +427,7 @@ function Import({ back, onNext }: { back?: () => void; onNext(): void }) {
 
 /**
  * The last page. finish: the first run ends here, on one line about what happens next, the download and Open at
- * login (on unless turned off). Done finishes setup once recording is ready. Without finish (a later launch that
+ * login (on unless turned off). Get started finishes setup once recording is ready. Without finish (a later launch that
  * waits for a model) it is only the download, and home takes over by itself.
  */
 function Ready({ state, back, finish }: { state: SetupState; back?: () => void; finish?: (openAtLogin: boolean) => void }) {
@@ -456,9 +454,9 @@ function Ready({ state, back, finish }: { state: SetupState; back?: () => void; 
   if (!finish) return <Page testId="setup-ready" title={c.title} text={c.text} art={art} actions={progress} />
   return (
     <Page testId="setup-ready" back={back} art={art} title={ready ? t('All set') : c.title}
-      text={t('When a call starts, Yogurt asks if you want notes.')} textTestId="setup-next"
+      text={t('Join your next call and Yogurt will offer to take notes.')} textTestId="setup-next"
       actions={<button data-testid="setup-open" data-primary aria-describedby="setup-percent" disabled={!ready || leaving} className="ob-button primary no-drag"
-        onClick={() => { setLeaving(true); finish(login) }}>{t('Done')}</button>}
+        onClick={() => { setLeaving(true); finish(login) }}>{t('Get started')}</button>}
     >
       {progress}
       <div className="finish-setup-item ob-row ob-login settings-group">

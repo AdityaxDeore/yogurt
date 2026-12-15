@@ -104,16 +104,21 @@ export function ScreenArt({ kind }: { kind: PermissionKind }) {
   }
 }
 
-/** Play each allowed source once, in the order it was turned on. The meters are illustrative. */
-export function RecordArt({ active }: { active: readonly PermissionKind[] }) {
+type Channel = 'mic' | 'systemAudio'
+
+/** A single source plays once. With both allowed, each phrase hands over to the other source. */
+export function nextMeterTurn(active: readonly Channel[], finished: Channel) {
+  return active.find(kind => kind !== finished)
+}
+
+export function RecordArt({ active }: { active: readonly Channel[] }) {
   const previous = useRef(active)
-  const [turns, setTurns] = useState(active)
+  const [speaker, setSpeaker] = useState<Channel | undefined>(active[0])
   useEffect(() => {
-    const added = active.filter(kind => !previous.current.includes(kind))
-    const removed = previous.current.some(kind => !active.includes(kind))
+    const added = active.find(kind => !previous.current.includes(kind))
     previous.current = active
-    if (added.length || removed) setTurns(queue => [...queue.filter(kind => active.includes(kind)), ...added])
-  }, [active])
+    if (!speaker || !active.includes(speaker)) setSpeaker(added)
+  }, [active, speaker])
   const lanes = [
     { kind: 'mic' as const, Icon: Mic, who: t('You'), from: t('Microphone') },
     { kind: 'systemAudio' as const, Icon: AudioLines, who: t('Everyone else'), from: t('Call audio') },
@@ -122,12 +127,12 @@ export function RecordArt({ active }: { active: readonly PermissionKind[] }) {
     <div data-testid="record-art" className="ob-scene">
       <div className="ob-card ob-record">
         {lanes.map(({ kind, Icon, who, from }) => (
-          <div key={kind} className="ob-lane" data-active={active.includes(kind)} data-channel={kind} data-speaking={turns[0] === kind}>
+          <div key={kind} className="ob-lane" data-active={active.includes(kind)} data-channel={kind} data-speaking={active.includes(kind) && speaker === kind}>
             <span className="ob-lane-icon"><Icon size={15} /></span>
             <span className="ob-lane-copy"><span className="ob-lane-from">{from}</span><span className="ob-lane-who">{who}</span></span>
             <span className="ob-wave">{[.54, .8, 1, .72, .42].map((peak, j) =>
               <i key={j} style={{ ['--peak' as string]: peak, ['--lag' as string]: `${-j * 30}ms` }}
-                onAnimationEnd={j === 0 ? () => setTurns(queue => queue.slice(1)) : undefined} />)}</span>
+                onAnimationEnd={j === 0 && speaker === kind ? () => setSpeaker(nextMeterTurn(active, kind)) : undefined} />)}</span>
           </div>
         ))}
       </div>
@@ -207,9 +212,15 @@ export function SpeakerNamesArt() {
 
 type DictationStep = { phase: 'rest' | 'held' | 'finishing' | 'typed'; view: DictationView; ms: number }
 
+export function dictationDemo() {
+  const examples = [t("I'll send it today."), t('Can we meet at ten?'), t("I'm on my way.")]
+  const segmenter = new Intl.Segmenter(language(), { granularity: 'word' })
+  return examples.flatMap(text => dictationSteps(text, segmenter).map(step => ({ ...step, text })))
+}
+
 /** Reveal the translated example at word boundaries, including in languages without spaces. */
-export function dictationDemo(text: string): DictationStep[] {
-  const words = [...new Intl.Segmenter(language(), { granularity: 'word' }).segment(text)].filter(word => word.isWordLike)
+function dictationSteps(text: string, segmenter: Intl.Segmenter): DictationStep[] {
+  const words = [...segmenter.segment(text)].filter(word => word.isWordLike)
   const prefix = (part: number) => text.slice(0, words[Math.round(words.length * part)]?.index).trimEnd()
   const first = prefix(1 / 3), second = prefix(2 / 3)
   const listening = (words: string, previous: string, ms: number, paused = false): DictationStep => ({
@@ -232,8 +243,7 @@ export function dictationDemo(text: string): DictationStep[] {
 export function DictationArt({ shortcut }: { shortcut: string }) {
   const reduced = useReducedMotion()
   const keys = shortcutLabel(shortcut, onMac())
-  const text = t("I'll send a draft by Friday.")
-  const steps = useMemo(() => dictationDemo(text), [text])
+  const steps = useMemo(dictationDemo, [language()])
   const [index, setIndex] = useState(0)
   const still = reduced || !keys
   const step = steps[still ? 0 : index]
@@ -247,7 +257,7 @@ export function DictationArt({ shortcut }: { shortcut: string }) {
     <div data-testid="dictation-art" data-phase={phase} className="ob-scene ob-dictation">
       <div className="ob-card ob-dictation-field">
         <p style={phase === 'typed' ? { animationDelay: `${step.ms - motion.base}ms` } : undefined}>
-          {still || phase === 'typed' ? <span>{text}<i /></span> : <i />}
+          {still || phase === 'typed' ? <span>{step.text}<i /></span> : <i />}
         </p>
       </div>
       <div className="ob-dictation-pill"><DictationPill view={step.view} illustration /></div>

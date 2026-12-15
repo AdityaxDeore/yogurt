@@ -146,7 +146,7 @@ test('one page asks for every permission: each row says why and whether recordin
     await expect(groups.getByRole('heading')).toHaveText(['Required', 'Optional'])
     await expect(groups.nth(0).locator('[id^="permission-title-"]')).toHaveText(['Microphone', 'Screen & System Audio Recording'])
     await expect(groups.nth(1).locator('[id^="permission-title-"]')).toHaveText(['Calendars', 'Notifications', 'Accessibility'])
-    await expect(rows.getByTestId('permission-detail')).toHaveText(['Captures your voice.', 'Call audio only, never your screen.', 'Adds meeting titles and attendees.', 'Reminds you before meetings and when a recording ends.', 'Names speakers. Pastes dictation.'])
+    await expect(rows.getByTestId('permission-detail')).toHaveText(['Captures your voice.', 'Call audio only, never your screen.', 'Adds meeting titles and attendees.', 'Reminds you before meetings and when a call starts.', 'Names speakers. Pastes dictation.'])
     const row = (kind: string) => permissionRow(page, kind)
     const allow = (kind: string) => row(kind).getByTestId('permission-allow')
     await expect(allow('mic')).toHaveAccessibleName('Allow Microphone')
@@ -280,7 +280,7 @@ test('everything put off: home lists what is missing, essentials first, and can 
     await expect(items.nth(0).getByTestId('finish-setup-detail')).toHaveText('Captures your voice.')
     await expect(items.nth(1)).toHaveAttribute('data-kind', 'systemAudio')
     await expect(items.nth(2)).toHaveAttribute('data-kind', 'notifications')
-    await expect(items.nth(2).getByTestId('finish-setup-detail')).toHaveText('Tells you when a recording ends.')
+    await expect(items.nth(2).getByTestId('finish-setup-detail')).toHaveText('Reminds you before meetings and when a call starts.')
     const originalHeight = await page.getByTestId('finish-setup').evaluate(el => el.getBoundingClientRect().height)
     for (const item of await items.all()) {
       await expect(item.locator('svg')).toHaveCount(0)

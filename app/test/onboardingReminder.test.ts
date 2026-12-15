@@ -16,8 +16,7 @@ it('shows one picture for the whole permissions page, whichever rows are open', 
   expect(html).toContain('data-active="true" data-channel="mic"')
   expect(html).toContain('data-active="true" data-channel="systemAudio"')
   expect(html).not.toContain('data-testid="notice-art"')
-  // the row says what notifications add; the card that asks to record at a call's start shows without them
-  expect(html).toContain('data-testid="permission-detail" class="finish-setup-detail">Reminds you before meetings and when a recording ends.<')
+  expect(html).toContain('data-testid="permission-detail" class="finish-setup-detail">Reminds you before meetings and when a call starts.<')
   expect(html).not.toContain('Asks you to record when a call starts.')
   // the only row open is optional: its group says so, there is no Required group, and Continue does not wait for it
   expect(Array.from(html.matchAll(/class="ob-group-label">(\w+)</g), m => m[1])).toEqual(['Optional'])

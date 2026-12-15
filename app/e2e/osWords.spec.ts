@@ -30,7 +30,7 @@ for (const platform of ['win32', 'linux', 'darwin'] as const) {
       if (asksDictation(platform)) await page.getByTestId('dictation-later').click()
       // the last page says one thing about what happens next, the same on every computer
       const w = WORDS[platform]
-      await expect(page.getByTestId('setup-next')).toHaveText('When a call starts, Yogurt asks if you want notes.')
+      await expect(page.getByTestId('setup-next')).toHaveText('Join your next call and Yogurt will offer to take notes.')
       await page.getByTestId('setup-open').click()
       await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
       await openFromCorner(page, 'settings-open')

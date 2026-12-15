@@ -40,7 +40,7 @@ export function finishSetupReason(k: PermissionKind): string {
   switch (k) {
     case 'mic': return t('Captures your voice.')
     case 'systemAudio': return t('Captures the other speakers.')
-    case 'notifications': return t('Tells you when a recording ends.')
+    case 'notifications': return t('Reminds you before meetings and when a call starts.')
     case 'accessibility': return t('Names speakers in your transcript.')
     case 'calendar': return permissionCopy(k).reason
   }
