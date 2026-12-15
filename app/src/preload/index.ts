@@ -54,7 +54,14 @@ const api: YogurtApi = {
       ipcRenderer.on('prompt:state', on)
       return () => { ipcRenderer.removeListener('prompt:state', on) }
     },
-    act: (a: PromptAction) => { void ipcRenderer.invoke('prompt:act', a) },
+    size: (key, width) => {
+      void ipcRenderer.invoke('prompt:size', key, width).then(version => {
+        if (version === undefined) return
+        // Let the resized card paint a frame before it appears.
+        requestAnimationFrame(() => requestAnimationFrame(() => { void ipcRenderer.invoke('prompt:painted', version) }))
+      })
+    },
+    act: (a: PromptAction, reminderKey) => { void ipcRenderer.invoke('prompt:act', a, reminderKey) },
   },
   widget: {
     state: () => ipcRenderer.invoke('widget:state'),

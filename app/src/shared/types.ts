@@ -77,7 +77,9 @@ export type YogurtApi = {
   prompt: {
     state(): Promise<PromptView | null>
     onState(cb: (view: PromptView) => void): () => void
-    act(action: PromptAction): void
+    /** A reminder fits its content. The live call offer returns to its fixed width. */
+    size(key: string, width?: number): void
+    act(action: PromptAction, reminderKey?: string): void
   }
   /** the small recording widget */
   widget: {
