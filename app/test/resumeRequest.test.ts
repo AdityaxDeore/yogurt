@@ -253,7 +253,9 @@ it.each(['recording', 'paused', 'transcribing', 'summarizing', 'done'] as const)
   await render()
   expect(find(tree, 'note-primary-tools')).toBeUndefined()
   expect(find(tree, SpokenMenu)).toBeUndefined()
-  if (!live) {
+  if (live || phase === 'transcribing') {
+    expect(find(tree, 'note-summary-tab')).toBeUndefined()
+  } else {
     ;(find(tree, 'note-summary-tab')!.props.onClick as (event: { detail: number }) => void)({ detail: 0 })
     await render()
     expect(find(tree, 'note-primary-tools')).toBeUndefined()
@@ -398,9 +400,9 @@ it('after a live recording the page moves once to Summary and the loader follows
   session.stop(meeting.id, false)
   meeting = { ...meeting, state: 'stopped' }; meetingChanged()
   await step()
-  // what main sends at Stop: Summary is picked now, as main does, not later
+  // Main publishes a waiting note while the live transcript and speakers finish.
   await step({ status: 'waiting', step: 'transcribing' })
-  expect(selected()).toBe('note-summary-tab')
+  expect(selected()).toBe('note-notes-tab')
   // The recorder's header keeps Resume separate from the meeting's processing control beside Share.
   expect(find(tree, 'note-resume')!.props.primaryLabel).toBe('Resume recording')
   expect(find(find(tree, 'note-topbar'), TranscriptionControl)).toBe(find(tree, TranscriptionControl))
@@ -409,12 +411,9 @@ it('after a live recording the page moves once to Summary and the loader follows
   expect(html(TranscriptionControl)).toContain('data-icon="Loader"')
   expect(html(TranscriptionControl)).toContain('>Stop<')
   expect(html(TranscriptionControl)).toContain('summary-stop-square')
-  // All three surfaces follow the same step; waiting for speakers does not look like summary generation.
-  expect(find(tree, 'note-summary-tab')!.props['data-working']).toBeUndefined()
-  expect(find(tree, 'Enhanced')!.props.presentation).toBe('transcribing')
+  expect(find(tree, 'note-summary-tab')).toBeUndefined()
+  expect(find(tree, 'note-summary-phase')).toBeUndefined()
   expect(find(tree, 'NoteReadingPane')!.props.generating).toBe(false)
-  expect(find(tree, 'note-summary-tab')!.props['aria-describedby']).toBe('note-summary-phase')
-  expect(find(tree, 'note-summary-phase')!.props.children).toBe('Transcribing…')
   expect(find(tree, 'note-transcript-toggle')!.props['data-working']).toBe(true)
   expect(html('note-transcript-toggle')).toContain('data-icon="Loader"')
   expect(find(tree, 'note-transcript-toggle')!.props['aria-describedby']).toBe('note-transcript-phase')
@@ -424,8 +423,10 @@ it('after a live recording the page moves once to Summary and the loader follows
   expect(find(tree, 'StartRecording')?.props.primaryBusy).toBe(false)
   // the speakers land on the Transcript tab, unwatched: nothing moves
   transcriptChanged(meeting.id); await step()
+  expect(find(tree, 'note-summary-tab')).toBeUndefined()
   // The summary is queued. The same action now stops summarization.
   await step({ status: 'waiting' })
+  expect(selected()).toBe('note-summary-tab')
   expect(find(tree, TranscriptionControl)?.props.summarizing).toBe(true)
   expect(find(find(tree, 'note-topbar'), TranscriptionControl)).toBe(find(tree, TranscriptionControl))
   expect(html(TranscriptionControl)).toContain('aria-label="Stop summarizing"')
@@ -476,6 +477,32 @@ it.each([false, true])('after-call transcription hands the loader to Summary on 
   expect(tab('note-summary-tab')!['data-working']).toBeUndefined()
 })
 
+it.each(['queued', 'transcribing'] as const)('keeps a saved Summary readable during %s re-transcription', async transcriptionState => {
+  meeting = { ...meeting, transcriptionState, transcriptionPending: true, transcriptionAgain: true }
+  notes = { ...notes, status: 'done', enhanced: 'Edited summary', edited: true }
+  await render(); await render(); await render()
+  expect(find(tree, 'note-transcript-toggle')!.props['aria-selected']).toBe(true)
+  ;(find(tree, 'note-summary-tab')!.props.onClick as (e: { detail: number }) => void)({ detail: 1 })
+  await render()
+  expect(find(tree, 'note-summary-tab')!.props['aria-selected']).toBe(true)
+  expect(find(tree, 'note-summary-tab')!.props['data-working']).toBeUndefined()
+  expect(find(tree, 'note-transcript-toggle')!.props['data-working']).toBe(true)
+  expect(find(tree, 'Enhanced')!.props).toMatchObject({ presentation: 'saved', notes: { enhanced: 'Edited summary' } })
+  expect(find(tree, 'NoteReadingPane')!.props.generating).toBe(false)
+})
+
+it('waits for both the deferred transcript and the summary queue, even if the note update arrives first', async () => {
+  meeting = { ...meeting, transcriptionDeferred: true, transcriptionPending: true }
+  notes.status = 'waiting'
+  await render(); await render()
+  expect(find(tree, 'note-summary-tab')).toBeUndefined()
+  expect(find(tree, 'note-transcript-toggle')!.props['data-working']).toBe(true)
+  expect(find(tree, TranscriptionControl)!.props.summarizing).toBe(false)
+  meeting = { ...meeting, transcriptionPending: false, transcriptionState: 'done' }
+  meetingChanged(); await render(); await render()
+  expect(find(tree, 'note-summary-tab')!.props['data-working']).toBe(true)
+})
+
 it('a tab they pick during Transcribing… is never changed for them', async () => {
   meeting.state = 'recording'; notes = { ...notes, status: 'idle' }; requested = undefined
   await render(); await render()
@@ -509,11 +536,12 @@ it('fades an arriving status and keeps the Stop action inert during exit', async
   expect(find(tree, TranscriptionControl)).toBeUndefined()
 })
 
-it('stopped from the pill: Summary is picked at Stop as main does, and stays', async () => {
+it('stopped from the pill: Summary first appears selected when queued for generation', async () => {
   notes.status = 'idle'; requested = undefined
   await render(); await render()
   notesChanged({ ...notes, status: 'waiting', step: 'transcribing' }); await render(); await render()
-  expect(find(tree, 'note-summary-tab')!.props['aria-selected']).toBe(true)
+  expect(find(tree, 'note-summary-tab')).toBeUndefined()
+  expect(find(tree, 'note-transcript-toggle')!.props['aria-selected']).toBe(true)
   notesChanged({ ...notes, status: 'waiting' }); await render(); await render()
   expect(find(tree, 'note-summary-tab')!.props['aria-selected']).toBe(true)
 })
@@ -594,6 +622,7 @@ it.each([false, true])('keeps tab descriptions in step with the header from the 
     const control = find(tree, TranscriptionControl)
     expect(!!control).toBe(!!phase)
     if (phase) expect(control!.props.summarizing ? 'summarizing' : 'transcribing').toBe(phase)
+    if (phase === 'transcribing') expect(find(tree, 'note-summary-tab')).toBeUndefined()
     expect(find(tree, 'note-transcript-toggle')!.props['aria-describedby']).toBe(phase === 'transcribing' ? 'note-transcript-phase' : undefined)
     if (find(tree, 'note-summary-tab')) {
       expect(find(tree, 'note-summary-phase')?.props.children).toBe(phase === 'summarizing' ? 'Summarizing…' : phase === 'transcribing' ? 'Transcribing…' : undefined)
@@ -793,6 +822,7 @@ it('shows active transcription ahead of stale model-wait state on every summary 
   await render(); await render()
   expect(find(tree, 'note-summary-model-status')).toBeUndefined()
   expect(find(tree, TranscriptionControl)!.props).toMatchObject({ state: 'transcribing', summarizing: false })
-  expect(find(tree, 'Enhanced')!.props).toMatchObject({ activity: 'transcribing', presentation: 'transcribing' })
+  expect(find(tree, 'note-summary-tab')).toBeUndefined()
+  expect(find(tree, 'note-transcript-toggle')!.props['data-working']).toBe(true)
   expect(find(tree, 'ShareMenu')!.props.summaryLabel).toBe('Transcribing…')
 })

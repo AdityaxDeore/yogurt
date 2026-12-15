@@ -940,7 +940,6 @@
   "Allow Accessibility to paste into other apps.": "다른 앱에 붙여넣으려면 손쉬운 사용 권한을 허용하세요.",
   "Restore clipboard": "클립보드 복원",
   "After pasting, put back what was on the clipboard.": "붙여넣은 후 클립보드의 이전 내용을 복원합니다.",
-  "Waiting for transcript to finish.": "전사가 완료되기를 기다리는 중입니다.",
   "Starts in {time}": "{time} 후 시작",
   "Starts with call": "통화와 함께 시작",
   "Don't start automatically": "자동으로 시작하지 않기",

@@ -997,7 +997,6 @@
   "Allow Accessibility to paste into other apps.": "Tillad Tilgængelighed for at indsætte i andre apps.",
   "Restore clipboard": "Gendan udklipsholder",
   "After pasting, put back what was on the clipboard.": "Gendan udklipsholderens tidligere indhold efter indsættelse.",
-  "Waiting for transcript to finish.": "Venter på, at transskriptionen bliver færdig.",
   "Starts in {time}": "Starter om {time}",
   "Starts with call": "Starter med opkaldet",
   "Don't start automatically": "Start ikke automatisk",

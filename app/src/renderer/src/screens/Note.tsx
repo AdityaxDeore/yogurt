@@ -134,16 +134,16 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const [finishRequested, requestFinish] = useState(false)
   const reducedMotion = useReducedMotion()
   const waitingForTranscript = !!m?.transcriptionDeferred && !!m.transcriptionPending
-  const manualSummary = !!m?.summaryManual && !m.transcriptionPending && (hasTranscript || !!notes?.mine.trim())
-  const hasEnhanced = m?.id === id && m.state !== 'prepared' && m.state !== 'recording' && !!notes && (notes.status !== 'idle' || manualSummary)
-  const finishing = stopRequested && !hasEnhanced
+  const transcribing = transcriptionBusy(m?.transcriptionState)
   const summaryPending = notes?.status === 'waiting' || notes?.status === 'writing'
-  /**
-   * after Stop, until the summary is queued: the transcript is finished and the speakers told apart (still busy). The
-   * page has already moved to Summary at Stop; only the words say so, in place.
-   */
-  const finishingTranscript = notes?.status === 'waiting' && notes.step === 'transcribing'
-  const activity = transcriptionBusy(m?.transcriptionState) ? 'transcribing' : summaryActivity(notes, setup)
+  // Live Stop queues a waiting note while speakers finish. Deferred transcripts arrive separately.
+  const finishingTranscript = (notes?.status === 'waiting' && notes.step === 'transcribing') || (waitingForTranscript && summaryPending)
+  const summaryState = useSummaryPresentation(notes, reducedMotion, waitingForTranscript || transcribing || finishingTranscript || !!m?.stopSavePending)
+  const manualSummary = !!m?.summaryManual && !m.transcriptionPending && (hasTranscript || !!notes?.mine.trim())
+  const hasEnhanced = m?.id === id && m.state !== 'prepared' && m.state !== 'recording' && !!notes
+    && summaryState !== 'hidden' && (notes.status !== 'idle' || manualSummary)
+  const finishing = stopRequested && !hasEnhanced
+  const activity = transcribing || finishingTranscript ? 'transcribing' : summaryActivity(notes, setup)
   const summaryLabel = summaryActivityLabel(activity)
   const modelWaiting = activity === 'model-error' || activity === 'model-download' || activity === 'model-wait'
   const summaryRunning = activity === 'summarizing'
@@ -332,10 +332,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const headerResume = resumable && !session?.recording && (recent || stoppedHere && (m?.state === 'recording' || m?.stopSavePending))
   const resumeBusy = starting || !!m?.stopSavePending
   const recording = m?.state === 'recording'
-  const transcribing = transcriptionBusy(m?.transcriptionState)
   const processing: TranscriptionState | 'summarizing' | null = m?.trashedAt == null && (!recording || stoppedHere) && (transcribing || finishingTranscript || finishing || stoppedHere && (recording || m?.stopSavePending) || summaryRunning)
     ? transcribing ? m!.transcriptionState! : !finishingTranscript && !finishing && !recording && summaryRunning ? 'summarizing' : 'transcribing' : null
-  const summaryState = useSummaryPresentation(notes, reducedMotion, !!processing && processing !== 'summarizing')
   const status = usePopoverPresence(processing, !reducedMotion, motion.surface)
   const displayedProcessing = modelWaiting ? null : status.value
   const transcriptWorking = !!displayedProcessing && displayedProcessing !== 'summarizing'
@@ -668,7 +666,7 @@ export function Enhanced({ notes, presentation, activity = summaryActivity(notes
   // The retained smoother can still be empty or a bare Markdown marker when the first chunk arrives.
   if (presentation !== 'streaming') started.current = false
   else if (!started.current) started.current = hasText(mdToDoc(draft, { streaming: true, tables: true }))
-  if (presentation === 'transcribing') return <SummaryWaiting transcribing />
+  if (presentation === 'hidden') return null
   if (presentation === 'failed') {
     return (
       <InlineError testId="note-enhanced-failed">

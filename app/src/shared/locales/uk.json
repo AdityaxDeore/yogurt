@@ -1035,7 +1035,6 @@
   "Allow Accessibility to paste into other apps.": "Надайте дозвіл на доступність для вставлення в інші програми.",
   "Restore clipboard": "Відновлювати буфер обміну",
   "After pasting, put back what was on the clipboard.": "Після вставлення повертає попередній вміст буфера обміну.",
-  "Waiting for transcript to finish.": "Очікування завершення розшифрування.",
   "Starts in {time}": "Почнеться через {time}",
   "Starts with call": "Почнеться з викликом",
   "Don't start automatically": "Не починати автоматично",

@@ -940,7 +940,6 @@
   "Allow Accessibility to paste into other apps.": "允許輔助使用權限，以便貼上到其他 App。",
   "Restore clipboard": "還原剪貼簿",
   "After pasting, put back what was on the clipboard.": "貼上後，還原剪貼簿原本的內容。",
-  "Waiting for transcript to finish.": "正在等待逐字稿完成。",
   "Starts in {time}": "{time}後開始",
   "Starts with call": "隨通話開始",
   "Don't start automatically": "不要自動開始",

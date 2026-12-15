@@ -86,7 +86,7 @@ it('translates the background indicator and retires the Off hints in every local
   }
 })
 
-it.each(['Summarizing…', 'Transcribing', 'Summarizing', 'Waiting for transcript to finish.'])('translates the processing status in every locale (%s)', key => {
+it.each(['Summarizing…', 'Transcribing', 'Summarizing'])('translates the processing status in every locale (%s)', key => {
   expect(keys).toContain(key)
   for (const { id } of LOCALES) {
     expect(load(id)[key]).toBeTypeOf('string')

@@ -1,13 +1,8 @@
 import { t } from '../../../shared/i18n'
 import type { NoteView } from '../../../shared/types'
 import { summaryActivityLabel } from '../summaryPresentation'
-import { Clock } from './Icons'
 
-export function SummaryWaiting({ part, outline = true, transcribing = false }: { part?: NoteView['part']; outline?: boolean; transcribing?: boolean }) {
-  if (transcribing) return <p data-testid="note-summary-transcribing" role="status" className="chat-progress">
-    <Clock size={15} className="flex-none" aria-hidden="true" />
-    {t('Waiting for transcript to finish.')}
-  </p>
+export function SummaryWaiting({ part, outline = true }: { part?: NoteView['part']; outline?: boolean }) {
   return <div data-testid="note-enhanced-waiting" className="summary-waiting" aria-live="polite">
     {outline && <div className="summary-outline" aria-hidden="true">
       {[0, 1].map(block => <div key={block} className="summary-outline-block">

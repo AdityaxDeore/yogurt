@@ -940,7 +940,6 @@
   "Allow Accessibility to paste into other apps.": "อนุญาตการช่วยการเข้าถึงเพื่อวางในแอปอื่น",
   "Restore clipboard": "คืนค่าคลิปบอร์ด",
   "After pasting, put back what was on the clipboard.": "หลังจากวาง ให้คืนค่าเนื้อหาเดิมของคลิปบอร์ด",
-  "Waiting for transcript to finish.": "กำลังรอให้ถอดเสียงเสร็จ",
   "Starts in {time}": "เริ่มใน {time}",
   "Starts with call": "เริ่มพร้อมการโทร",
   "Don't start automatically": "ไม่เริ่มอัตโนมัติ",

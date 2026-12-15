@@ -940,7 +940,6 @@
   "Allow Accessibility to paste into other apps.": "他のアプリに貼り付けるには、アクセシビリティを許可してください。",
   "Restore clipboard": "クリップボードを復元",
   "After pasting, put back what was on the clipboard.": "貼り付け後、クリップボードを元の内容に戻します。",
-  "Waiting for transcript to finish.": "文字起こしの完了を待っています。",
   "Starts in {time}": "{time}後に開始",
   "Starts with call": "通話と同時に開始",
   "Don't start automatically": "自動で開始しない",

@@ -1014,7 +1014,6 @@
   "Allow Accessibility to paste into other apps.": "Autorisez l’accessibilité pour coller dans d’autres apps.",
   "Restore clipboard": "Restaurer le presse-papiers",
   "After pasting, put back what was on the clipboard.": "Après le collage, remet le contenu précédent du presse-papiers.",
-  "Waiting for transcript to finish.": "En attente de la fin de la transcription.",
   "Starts in {time}": "Démarre dans {time}",
   "Starts with call": "Démarre avec l’appel",
   "Don't start automatically": "Ne pas démarrer automatiquement",
