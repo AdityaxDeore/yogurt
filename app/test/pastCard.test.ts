@@ -36,12 +36,25 @@ it('uses the short AI line ahead of a summary and leaves a note without either o
   expect(render({ c: { ...meeting, state: 'prepared' } })).not.toContain('past-note-preview')
 })
 
-it('shows an empty prepared note with Personal notes and no recording duration', () => {
+it('shows an empty prepared note without attendees or a recording duration', () => {
   const html = render({ c: { ...meeting, state: 'prepared', endedAt: null } })
   expect(html).toContain('data-meeting-id="meeting"')
   expect(html).toContain('>Planning</strong>')
-  expect(html).toContain('>Personal notes</span>')
+  expect(html).not.toContain('Personal notes')
+  expect(html).not.toContain('past-note-attendees')
   expect(html).not.toContain('past-note-duration')
+})
+
+it('omits a lone owner, keeps other names and retains the loading placeholder', () => {
+  const me = 'Sam Rivera'
+  const owner = { name: 'Sam Rivera', email: null }
+  expect(render({ me, c: { ...meeting, attendees: [owner] } })).not.toContain('past-note-attendees')
+  const withOthers = render({ me, c: { ...meeting, attendees: [owner, { name: 'Mina Park', email: null }] } })
+  expect(withOthers).toContain('past-note-attendees')
+  expect(withOthers).toContain('>Mina<')
+  const loading = render({ loading: true })
+  expect(loading).toMatch(/<\/strong>.*class="loading-bar"/)
+  expect(loading).not.toContain('past-note-attendees')
 })
 
 it('places the suggestion beside the meeting button without nesting interactive controls', () => {
@@ -80,14 +93,15 @@ it.each([false, true])('keeps the start time, title, people and status in readin
     const c = { ...meeting, ...variant, attendees }
     const html = render({ c, showFolders: false, selected })
     const label = renderToStaticMarkup(createElement('span', null, meetingStatus(c)!.label))
-    const people = attendees.length ? 'Mina' : 'Personal notes'
     const start = `<time>${timeOf(c.startedAt)}</time>`
     expect(html).toContain(start)
     expect(html.indexOf(start)).toBeLessThan(html.indexOf('>Planning<'))
     expect(html.includes('data-testid="meeting-selected"')).toBe(selected)
     expect(html).not.toMatch(/data-icon="(Mic|FileText)"/)
-    expect(html.indexOf('>Planning<')).toBeLessThan(html.indexOf(`>${people}`))
-    expect(html.indexOf(`>${people}`)).toBeLessThan(html.indexOf(label.slice(6, -7)))
+    expect(html).not.toContain('Personal notes')
+    expect(html.includes('past-note-attendees')).toBe(attendees.length > 0)
+    if (attendees.length) expect(html.indexOf('>Planning<')).toBeLessThan(html.indexOf('>Mina<'))
+    expect(html.indexOf(attendees.length ? '>Mina<' : '>Planning<')).toBeLessThan(html.indexOf(label.slice(6, -7)))
     expect(html).not.toContain('past-note-duration')
     expect(html).toContain('meeting-meta row-swap-meta')
     if (meetingStatus(c)!.kind === 'needs-you') expect(html.match(/meeting-meta[\s\S]*$/)?.[0]).not.toContain('<svg')

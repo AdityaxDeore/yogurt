@@ -8,7 +8,7 @@ import { parseSearchQuery, SEARCH_PAGE_SIZE } from '../../../shared/searchQuery'
 import { Search, X } from '../components/Icons'
 import { FolderGlyph, FolderSlots } from '../components/FolderAppearance'
 import { useOrderedFolders } from '../folders'
-import { peopleSummary, useMyName } from '../components/People'
+import { meetingRowPeople, useMyName } from '../components/People'
 import { LibraryEmpty } from './Home'
 import { SearchFilter } from '../components/SearchFilter'
 import { InlineError } from '../components/InlineError'
@@ -126,19 +126,22 @@ export function MeetingSearch({ state, change, position, folders, open }: {
           change={([value]) => set({ newest: value === 'newest' })} />
       </div>
       {failed ? <InlineError testId="search-page-error" retry={refresh} /> : data && (data.results.length ? <>
-        <ul className="full-list" aria-label={t('Results')}>{data.results.map(hit => <li key={hit.meetingId}>
-          <button className="full-result" onClick={() => open(hit.meetingId)}
-            aria-describedby={hit.folders?.length || hit.folder ? `search-folders-${hit.meetingId}` : undefined}>
-            <span className="meeting-description"><strong><Marked parts={markWords(hit.title, state.text, true)} /></strong>
-              <span title={hit.attendees.map(p => p.name || p.email).filter(Boolean).join(', ')}>{hit.attendees.length ? peopleSummary(hit.attendees, me) : t('Personal notes')}</span></span>
-            <time dateTime={new Date(hit.startedAt).toISOString()}>{dayLabel(hit.startedAt)} · {timeOf(hit.startedAt)}</time>
-            {!!hit.parts.length && !hit.confident && <span className="full-snippet">
-              {hit.snippetField && <span>{fieldLabels[hit.snippetField]} · </span>}<Marked parts={hit.parts} /></span>}
-            {(!hit.parts.length || hit.confident) && state.text.includes('@') && <span className="full-snippet"><Marked parts={markWords(hit.attendees.map(p => p.email || p.name).filter(Boolean).join(', '), state.text)} /></span>}
-            {hit.preview && <span className="full-preview"><Marked parts={markWords(hit.preview, state.text)} /></span>}
-          </button>
-          <SearchFolders hit={hit} open={open} />
-        </li>)}</ul>
+        <ul className="full-list" aria-label={t('Results')}>{data.results.map(hit => {
+          const people = meetingRowPeople(hit.attendees, me)
+          return <li key={hit.meetingId}>
+            <button className="full-result" onClick={() => open(hit.meetingId)}
+              aria-describedby={hit.folders?.length || hit.folder ? `search-folders-${hit.meetingId}` : undefined}>
+              <span className="meeting-description"><strong><Marked parts={markWords(hit.title, state.text, true)} /></strong>
+                {people && <span title={hit.attendees.map(p => p.name || p.email).filter(Boolean).join(', ')}>{people}</span>}</span>
+              <time dateTime={new Date(hit.startedAt).toISOString()}>{dayLabel(hit.startedAt)} · {timeOf(hit.startedAt)}</time>
+              {!!hit.parts.length && !hit.confident && <span className="full-snippet">
+                {hit.snippetField && <span>{fieldLabels[hit.snippetField]} · </span>}<Marked parts={hit.parts} /></span>}
+              {(!hit.parts.length || hit.confident) && state.text.includes('@') && <span className="full-snippet"><Marked parts={markWords(hit.attendees.map(p => p.email || p.name).filter(Boolean).join(', '), state.text)} /></span>}
+              {hit.preview && <span className="full-preview"><Marked parts={markWords(hit.preview, state.text)} /></span>}
+            </button>
+            <SearchFolders hit={hit} open={open} />
+          </li>
+        })}</ul>
         {data.total > SEARCH_PAGE_SIZE && <div className="search-page-controls">
           <button className="workspace-button" disabled={!offset} onClick={() => set({ offset: Math.max(0, offset - SEARCH_PAGE_SIZE) })}>{t('Previous page')}</button>
           <button className="workspace-button" disabled={offset + data.results.length >= data.total} onClick={() => set({ offset: offset + SEARCH_PAGE_SIZE })}>{t('Next page')}</button>

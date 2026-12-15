@@ -42,6 +42,11 @@ export function peopleSummary(people: Person[], me: string, limit = 3): string {
   return summarizePeople(people, me, limit, t('Me')).label
 }
 
+// Meeting rows omit the people field when only the note owner is present.
+export function meetingRowPeople(people: Person[], me: string): string {
+  return summarizePeople(people, me, 3, '').label
+}
+
 /** The header's dedicated People row has room for five first names. */
 export function peopleChipSummary(people: Person[], me: string) {
   return summarizePeople(people, me, 5, t('Add attendees'))

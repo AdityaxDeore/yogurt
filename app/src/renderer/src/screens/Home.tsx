@@ -22,7 +22,7 @@ import { MEETING_DRAG, useOrderedFolders } from '../folders'
 import { command, keys, onMac } from '../keys'
 import { emptySelection, meetingSelection, meetingTargets, selectsMeeting } from '../meetingSelection'
 import { MeetingSelectionBar } from '../components/MeetingSelectionBar'
-import { peopleSummary, useMyName } from '../components/People'
+import { meetingRowPeople, useMyName } from '../components/People'
 
 const PAGE = 40
 const loadedCounts = new Map<string, number>()
@@ -226,6 +226,7 @@ const RowText = memo(function RowText({ text }: { text: string }) {
 export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, selected, dragIds, showFolders = true, loading = false }: { selected?: boolean; dragIds?: string[]; loading?: boolean; c: MeetingCard; onOpen: (id: string) => void; openFolder?: (id: string) => void; openFolders?: (suggestedId: string) => void; when?: string; fixed?: boolean; me: string; showFolders?: boolean }) {
   const recording = c.state === 'recording'
   const status = loading ? undefined : meetingStatus(c)
+  const people = loading ? '' : meetingRowPeople(c.attendees, me)
   const preview = c.gist ?? c.preview
   const folders = useOrderedFolders(c.folders ?? [])
   const filed = <FolderSlots folders={folders} loading={loading}>{(folder, inPanel) =>
@@ -258,9 +259,9 @@ export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, 
         </span>
         <span className="meeting-description">
           <strong>{loading ? <span className="loading-bar" style={{ width: c.title.length * 6, maxWidth: '85%' }} /> : c.title}</strong>
-          <span data-testid={loading ? undefined : "past-note-attendees"} title={c.attendees.map((p) => p.name).join(', ') || undefined}>
-            <span className="block truncate">{loading ? <span className="loading-bar" style={{ width: 110 }} /> : c.attendees.length ? <RowText text={peopleSummary(c.attendees, me)} /> : t('Personal notes')}</span>
-          </span>
+          {(loading || people) && <span data-testid={loading ? undefined : "past-note-attendees"} title={c.attendees.map(p => p.name).join(', ') || undefined}>
+            <span className="block truncate">{loading ? <span className="loading-bar" style={{ width: 110 }} /> : <RowText text={people} />}</span>
+          </span>}
         </span>
       </span>
       {!loading && (when || status) && <span className="meeting-meta row-swap-meta">

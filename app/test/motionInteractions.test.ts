@@ -1338,6 +1338,8 @@ it('ignores an older page after editing the full search and opens the current ma
   const markup = renderToStaticMarkup(results)
   expect(markup).toContain('My notes · ')
   expect(markup).toContain('A short local summary.')
+  expect(markup).not.toContain('Personal notes')
+  expect(renderToStaticMarkup(find(results, 'meeting-description'))).toMatch(/<\/strong><\/span>$/)
   expect(markup).toContain('Accounts')
   expect(markup).toContain('Projects')
   expect(markup).toContain('Folders +1')

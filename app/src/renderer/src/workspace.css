@@ -144,6 +144,8 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .result-count .result-filter { border-color:transparent;padding-block:3px;margin-inline-end:calc(-1 * var(--column-box-inset)); }
 .full-list>li { display:grid;grid-template-columns:minmax(0,1fr) auto auto;margin-inline:calc(-1 * var(--column-box-inset)); }
 .full-result { grid-area:1/1/2/-1;display:grid;grid-template-columns:subgrid;align-items:baseline;min-width:0;padding:12px var(--column-box-inset);border-radius:5px;text-align:start; }
+/* Keep stacked titles and times aligned with or without the 17px attendee line and its 2px gap. */
+.full-result .meeting-description { min-height:39px; }
 .full-list>li:hover .full-result { background:var(--row-hover); }
 .full-result time { grid-column:3;margin-inline-start:12px;max-width:45cqi;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums;text-align:end; }
 .full-preview,.full-snippet { grid-column:1/-1; }
@@ -381,6 +383,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
   .native-meeting-day { margin-top:17px; }
   .native-meeting-day .native-meeting-card { --time-width:56px;--time-gap:9px; }
   .native-meeting-day .native-meeting-link { padding-block:8px; }
+  .native-meeting-day .meeting-description { min-height:39px; }
 }
 /* A long localized time can use part of the gap without shifting the title. */
 @container meeting-library (360px <= width < 500px) {
