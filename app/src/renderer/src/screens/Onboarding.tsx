@@ -159,15 +159,6 @@ const isOn = (access?: Access) => access === 'granted' || access === 'asked'
 const linksCalendar = (kind: PermissionKind) => kind === 'calendar' && window.yogurt.capabilities.calendarLink
 /** A row is called what the Mac calls it in System Settings, so the name matches where it is turned on */
 const rowTitle = (kind: PermissionKind) => (onMac() ? permissionCopy(kind).pane : permissionCopy(kind).name)
-const rowReason = (kind: PermissionKind) => {
-  switch (kind) {
-    // only the Mac's name for it mentions the screen
-    case 'systemAudio': return onMac() ? t('Call audio only, never your screen.') : finishSetupReason(kind)
-    case 'calendar': return t('Adds meeting titles and attendees.')
-    case 'accessibility': return t('Names speakers. Pastes dictation.')
-    default: return finishSetupReason(kind)
-  }
-}
 
 /**
  * Every permission still open, each on its own row with its own Allow, answered in any order. On a Mac the rows are in
@@ -258,7 +249,7 @@ function PermissionRow({ step, answered, group, report }: { step: OnboardingStep
   const state: RowState = on ? 'done' : flow.phase === 'asking' ? 'asking' : flow.phase === 'away' ? 'away' : flow.phase === 'failed' ? 'failed' : flow.status === 'denied' ? 'denied' : 'open'
   const title = rowTitle(kind)
   const detail = state === 'denied' ? osWords({ mac: t('Turned off before. Turn it on in System Settings.'), other: t('Turned off before. Turn it on in Settings.') })
-    : state === 'failed' ? t("Couldn't check access.") : rowReason(kind)
+    : state === 'failed' ? t("Couldn't check access.") : finishSetupReason(kind)
   const words = state === 'done' ? t('{name} is on. You can change this any time in Settings.', { name: title })
     : state === 'away' ? t('System Settings is open at {pane}.', { pane: permissionCopy(kind).pane })
       : state === 'denied' || state === 'failed' ? `${title}. ${detail}` : undefined
@@ -300,7 +291,7 @@ function CalendarLinkRow({ answered, report }: { answered: Answered; report: Rep
   return (
     <li data-testid="permission-row" data-kind="calendar" data-state={name ? 'done' : 'open'} className="finish-setup-item ob-row">
       <div className="finish-setup-copy"><p>{permissionCopy('calendar').name}</p>
-        <p data-testid="permission-detail" className="finish-setup-detail">{name ?? rowReason('calendar')}</p>
+        <p data-testid="permission-detail" className="finish-setup-detail">{name ?? finishSetupReason('calendar')}</p>
       </div>
       {name ? <span data-testid="permission-on" className="ob-row-state"><Check size={14} aria-hidden="true" />{t('Connected')}</span>
         : <CalendarLinkForm onConnected={setName} />}
@@ -332,7 +323,7 @@ function Dictation({ s, onChange, back, onNext }: { s?: DictationSettings; onCha
   return (
     <Page testId="onboarding-dictation" title={t('Type with your voice')} back={back}
       text={t('Works wherever you can type. Speech is processed on this computer.')}
-      art={<DictationArt key={shortcut} shortcut={shortcut} />}
+      art={<DictationArt shortcut={shortcut} />}
       actions={s?.on ? <>
         <button data-testid="dictation-continue" data-primary onClick={onNext} className="ob-button primary no-drag">{t('Continue')}</button>
         <span data-testid="dictation-on" className="ob-row-state"><Check size={14} aria-hidden="true" />{t('On')}</span>
@@ -342,11 +333,8 @@ function Dictation({ s, onChange, back, onNext }: { s?: DictationSettings; onCha
       </>}
       note={failed && <p role="alert" className="ob-note ob-note-error">{t("Couldn't save your changes")}</p>}
     >
-      {/*
-        The picker is Settings' own; it works before dictation is on here, since Turn on is this page's button. What Fn
-        needs is said once Fn is the shortcut, so the card keeps no empty line for it under any other.
-      */}
-      {s && <ShortcutSetting kind="dictation" onboarding s={{ ...s, on: true, canPaste: s.canPaste || s.shortcut !== 'Fn' }} onChange={changeShortcut} onRefresh={refresh} />}
+      {/* Let people pick a shortcut before they turn on dictation. */}
+      {s && <ShortcutSetting kind="dictation" onboarding s={{ ...s, on: true }} onChange={changeShortcut} onRefresh={refresh} />}
     </Page>
   )
 }

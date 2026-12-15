@@ -35,14 +35,14 @@ export const permissionCopy = (k: PermissionKind): { icon: typeof Mic; name: str
   }
 }
 
-/** Always-visible explanations for Finish setup; Settings keeps the fuller explanations. */
+/** First run and Finish setup share these short reasons. Settings has more detail. */
 export function finishSetupReason(k: PermissionKind): string {
   switch (k) {
-    case 'mic': return t('Captures your voice.')
-    case 'systemAudio': return t('Captures the other speakers.')
+    case 'mic': return t('Transcribes your side of the conversation.')
+    case 'systemAudio': return t('Transcribes what others say on the call.')
+    case 'calendar': return t('Adds meeting titles and attendees to your notes.')
     case 'notifications': return t('Reminds you before meetings and when a call starts.')
-    case 'accessibility': return t('Names speakers in your transcript.')
-    case 'calendar': return permissionCopy(k).reason
+    case 'accessibility': return t('Shows who said what.')
   }
 }
 

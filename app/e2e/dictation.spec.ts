@@ -59,7 +59,7 @@ test('dictation is off until turned on, keeps the shortcut picked, and lists wha
     await page.keyboard.press('Escape')
     await expect(presets).toBeFocused()
     // the Globe key's own setting matters only when Fn is the shortcut
-    await expect(page.getByText('Press 🌐 key to', { exact: false })).toHaveCount(0)
+    await expect(page.getByTestId('dictation-fn-info')).toHaveCount(0)
     await presets.click()
     await page.getByRole('option', { name: 'Custom shortcut…', exact: true }).click()
     await expect(recorder).toBeFocused()
@@ -236,9 +236,23 @@ test('the first run asks about dictation: Turn on turns it on, and the sidebar n
     await page.getByTestId('intro-next').click()
     await expect(page.getByTestId('step-title')).toHaveText('Type with your voice')
     // a picture of holding the key, beside Settings' own picker; nothing is recorded here
-    await expect(page.getByTestId('dictation-art')).toBeVisible()
+    const art = page.getByTestId('dictation-art')
+    await expect(art).toBeVisible()
     await expect(page.getByTestId('dictation-shortcut')).toBeEnabled()
     await expect(page.getByTestId('dictation-shortcut')).toHaveAccessibleName(mac ? 'Shortcut: ⌘⇧ Space' : 'Shortcut: Ctrl+Shift+Space')
+    if (mac) {
+      // Switching between one key and a chord keeps the same dictation running.
+      const pill = art.getByTestId('dictation-pill')
+      const original = await pill.elementHandle()
+      const presets = page.getByTestId('dictation-shortcut-presets')
+      await presets.click()
+      await page.getByRole('option', { name: /Fn/ }).click()
+      await expect(art.locator('kbd')).toHaveText(['Fn'])
+      await presets.click()
+      await page.getByRole('option', { name: /Default/ }).click()
+      await expect(art.locator('kbd')).toHaveText(['⌘', '⇧', 'Space'])
+      expect(await pill.evaluate((current, previous) => current === previous, original)).toBe(true)
+    }
     // a shortcut no other running test holds: one that is taken keeps this page open to pick another
     await page.evaluate(() => window.yogurt.dictation.set({ shortcut: 'Control+Alt+Shift+F9' }))
     await page.getByTestId('dictation-turn-on').click()

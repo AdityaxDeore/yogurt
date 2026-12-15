@@ -4,8 +4,9 @@ import { t } from '../../../shared/i18n'
 import { Popover } from '@base-ui/react/popover'
 import { tx } from '../i18n'
 import { toasts } from './TrashToast'
+import { Info } from './Icons'
 import { ShortcutKeys } from './ShortcutKeys'
-import { SettingsInfo, SettingsSelect } from './SettingsKit'
+import { SettingsInfo, SettingsSelect, SettingsStatus } from './SettingsKit'
 
 const mac = () => window.yogurt.platform === 'darwin'
 type ShortcutState = Pick<DictationSettings, 'shortcut' | 'taken'> & Partial<Pick<DictationSettings, 'on' | 'canPaste' | 'fnStatus'>>
@@ -25,7 +26,6 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = fal
   const dictation = kind === 'dictation', enabled = !dictation || !!s.on
   const prefix = kind
   const [recording, setRecording] = useState(false)
-  const [shortcutFocused, setShortcutFocused] = useState(false)
   const picking = useRef(false)
   const shortcutButton = useRef<HTMLButtonElement>(null)
   const [invalid, setInvalid] = useState<false | 'modifier' | 'key' | 'taken' | 'save'>(false)
@@ -85,15 +85,19 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = fal
     window.addEventListener('blur', blur)
     return () => { suspendShortcuts(false); off(); window.removeEventListener('blur', blur) }
   }, [recording, cancel, dictation])
-  const showFn = dictation && mac() && (shortcutFocused || recording || s.shortcut === 'Fn')
+  const showFn = dictation && mac() && s.shortcut === 'Fn'
   useEffect(() => {
-    if (onboarding || !showFn) return
+    if (!showFn) return
     let current = true
-    const check = () => { void window.yogurt.dictation.fnSystemAction().then(value => { if (current) setFnAction(value) }) }
+    const check = () => {
+      // Settings already refreshes permissions on focus. First run also needs to notice a grant.
+      if (onboarding) onRefresh?.()
+      void window.yogurt.dictation.fnSystemAction().then(value => { if (current) setFnAction(value) })
+    }
     check()
     window.addEventListener('focus', check)
     return () => { current = false; window.removeEventListener('focus', check) }
-  }, [onboarding, showFn])
+  }, [onboarding, showFn, onRefresh])
 
   function keyDown(e: React.KeyboardEvent) {
     if (!picking.current || e.nativeEvent?.isComposing) return
@@ -141,10 +145,13 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = fal
     save: t("Couldn't save your changes"),
   }
   const taken = s.taken && !recording
-  const explainGlobe = dictation && mac() && s.shortcut === 'Fn' && (onboarding || (fnAction !== undefined && fnAction !== false))
+  const needsAccess = s.fnStatus === 'permission' || !s.canPaste
+  const explainGlobe = fnAction !== undefined && fnAction !== false
+  const fnInfo = showFn && (needsAccess || explainGlobe || s.fnStatus === 'unavailable')
+  const describedBy = `${prefix}-shortcut-hint${fnInfo ? ' dictation-fn-info' : ''}`
+  const linkError = () => toasts.add({ type: 'error', title: t("Couldn't load this link.") })
   const row = (
-    <div className="settings-row" onFocus={() => setShortcutFocused(true)}
-      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setShortcutFocused(false) }}>
+    <div className="settings-row">
       <div className="settings-row-copy">
         <span id={`${prefix}-shortcut-label`} className="settings-label" data-settings-keywords={t('Keyboard shortcuts')}>{label}</span>
         {kind === 'mic' && <SettingsInfo>{t('Works while recording, from any app. Choose keys your call app doesn’t use for mute; Yogurt receives them instead.')}</SettingsInfo>}
@@ -152,12 +159,6 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = fal
           <p className="settings-description" id={`${prefix}-shortcut-hint`} data-testid={`${prefix}-shortcut-hint`} aria-hidden={taken}>{descriptions.normal}</p>
           <p className="settings-shortcut-error" id={`${prefix}-shortcut-error`} data-testid={`${prefix}-shortcut-error`} role="status" aria-live="polite" aria-atomic="true" aria-hidden={!taken}>{descriptions.taken}</p>
         </div>
-        {/* Keep the hint's space on blur so the next control stays under the pointer through mouseup. */}
-        {dictation && mac() && <div className={showFn ? undefined : 'invisible'} inert={!showFn}>
-          {(s.fnStatus === 'permission' || !s.canPaste) && <button className="text-action" onMouseDown={e => e.preventDefault()} onClick={() => { cancel(); void window.yogurt.permissions.open('accessibility').then(onRefresh) }}>{t('Allow Accessibility to use Fn.')}</button>}
-          {s.fnStatus === 'unavailable' && <p className="settings-description">{t('Fn is unavailable.')}</p>}
-          {!onboarding && explainGlobe && <p className="settings-description">{fnAction && t('macOS also uses Fn.')} {t('In System Settings → Keyboard, set “Press 🌐 key to” to “Do Nothing”.')}</p>}
-        </div>}
       </div>
       <div className="settings-shortcut-control" data-presets={dictation || undefined}>
         <Popover.Root open={recording && enabled} onOpenChange={(open, details) => {
@@ -166,7 +167,7 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = fal
         }}>
           <Popover.Trigger ref={shortcutButton} type="button" disabled={!enabled} data-testid={`${prefix}-shortcut`}
             aria-pressed={recording} aria-invalid={s.taken || undefined} data-taken={s.taken || undefined}
-            aria-describedby={`${prefix}-shortcut-hint${onboarding && explainGlobe ? ' globe-hint' : ''}`} aria-errormessage={taken ? `${prefix}-shortcut-error` : undefined} aria-label={`${label}: ${keys || t('Add shortcut')}`}
+            aria-describedby={describedBy} aria-errormessage={taken ? `${prefix}-shortcut-error` : undefined} aria-label={`${label}: ${keys || t('Add shortcut')}`}
             className="settings-select settings-shortcut-trigger" data-empty={!keys || undefined}>
             {keys ? <ShortcutKeys value={keys} /> : t('Add shortcut')}
           </Popover.Trigger>
@@ -190,7 +191,7 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = fal
           </Popover.Portal>}
         </Popover.Root>
         {dictation && <span className="settings-shortcut-presets"><SettingsSelect disabled={!enabled} data-testid="dictation-shortcut-presets"
-          value={preset ?? s.shortcut} display="" aria-label={t('Shortcut')} items={[
+          value={preset ?? s.shortcut} display="" aria-label={t('Shortcut')} aria-describedby={describedBy} items={[
             ...presets.map(value => ({ value, label: <span className="settings-shortcut-choice"><ShortcutKeys value={value === 'RightOption' ? '⌥' : value === 'RightCommand' ? '⌘' : shortcutLabel(value, mac())} /><span>{presetName(value)}</span></span> })),
             ...(custom ? [{ value: s.shortcut, label: <ShortcutKeys value={keys} />, divider: true }] : []),
             { value: 'custom', label: t('Custom shortcut…'), divider: !custom },
@@ -202,16 +203,25 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = fal
           }} onOpenChange={open => { menuOpen.current = open }} finalFocus={() => !customPending.current}
           onClosed={() => { if (customPending.current) begin() }} /></span>}
       </div>
+      {fnInfo && <SettingsStatus role="note" id="dictation-fn-info" data-testid="dictation-fn-info" className="settings-fn-info settings-description">
+        <Info size={14} aria-hidden="true" />
+        <div>
+          {s.fnStatus === 'unavailable' && <p>{t('Fn is unavailable.')}</p>}
+          {needsAccess && <p id="fn-accessibility-hint">
+            {tx('In {accessibility}, turn on Yogurt so it can detect Fn.', {
+              accessibility: <button type="button" role="link" className="text-action no-drag" data-testid="dictation-accessibility-settings"
+                onClick={() => void window.yogurt.permissions.open('accessibility').then(onRefresh).catch(linkError)}>{t('Accessibility')}</button>,
+            })}
+          </p>}
+          {explainGlobe && <p id="globe-hint">
+            {tx('In {settings}, set the Globe key to “Do Nothing”.', {
+              settings: <button type="button" role="link" className="text-action no-drag" data-testid="dictation-keyboard-settings"
+                onClick={() => void window.yogurt.dictation.openKeyboardSettings().catch(linkError)}>{t('Keyboard settings')}</button>,
+            })}
+          </p>}
+        </div>
+      </SettingsStatus>}
     </div>
   )
-  if (!onboarding) return row
-  return <>
-    <div className="ob-shortcut settings-group">{row}</div>
-    {explainGlobe && <p id="globe-hint" className="settings-description mt-2!">
-      {tx('In {settings}, set the Globe key to “Do Nothing”.', {
-        settings: <button type="button" role="link" className="text-action no-drag" data-testid="dictation-keyboard-settings"
-          onClick={() => void window.yogurt.dictation.openKeyboardSettings().catch(() => toasts.add({ type: 'error', title: t("Couldn't load this link.") }))}>{t('Keyboard settings')}</button>,
-      })}
-    </p>}
-  </>
+  return onboarding ? <div className="ob-shortcut settings-group">{row}</div> : row
 }

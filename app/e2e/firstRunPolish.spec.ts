@@ -26,7 +26,7 @@ test('first-run help stays in a bounded disclosure', async ({}, info) => {
     await page.getByTestId('step-later').click()
     await finishFirstRun(page)
     await page.getByTestId('finish-setup-open').click()
-    await expect(page.locator('[data-kind="accessibility"] .finish-setup-detail')).toHaveText('Names speakers in your transcript.')
+    await expect(page.locator('[data-kind="accessibility"] .finish-setup-detail')).toHaveText('Shows who said what.')
     await expect(page.getByTestId('finish-setup')).toHaveAccessibleName('Finish setup')
     await expect(page.getByTestId('finish-setup').getByRole('heading', { name: 'Finish setup' })).toBeVisible()
     await page.screenshot({ path: info.outputPath('finish-setup-after.png') })

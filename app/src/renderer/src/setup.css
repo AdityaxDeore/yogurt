@@ -180,9 +180,6 @@
 .finish-setup-item { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;min-height:44px; }
 .finish-setup-copy { min-width:0;font-size:12px;line-height:18px;font-weight:500; }
 .finish-setup-detail { font-size:12px;line-height:18px;font-weight:400;color:var(--muted);overflow-wrap:anywhere; }
-/* Give the two reminders the full line below the title and action in the compact checklist. */
-.finish-setup [data-kind=notifications]>.finish-setup-copy { display:contents; }
-.finish-setup [data-kind=notifications] .finish-setup-detail { grid-area:2/1/3/-1; }
 
 .modal-guide { padding:0 20px 18px; }
 .modal-guide .ob-settings { width:100%; }
@@ -313,13 +310,15 @@
 .ob-dictation-pill { width:100%;min-height:38px; }
 .ob-dictation-pill .dictation-stage { display:flex;justify-content:center;width:100%; }
 .ob-dictation:is([data-phase=rest],[data-phase=typed]) .ob-dictation-pill { opacity:0; }
+/* The row owns the press so keys added mid-stroke inherit the same travel. */
+@property --ob-key-travel { syntax:"<length>";inherits:true;initial-value:0px; }
 .ob-dictation-keys { display:flex;margin-top:clamp(40px,10vh,88px);padding-bottom:var(--depth); }
 .ob-dictation-keys .search-keys { display:flex;gap:clamp(4px,1.5cqw,8px); }
 /* The base stays put as the face and legend travel down to meet it. */
-.ob-dictation-keys .search-key { isolation:isolate;position:relative;min-width:clamp(30px,9cqw,42px);height:42px;padding-inline:clamp(5px,1.8cqw,10px);border-radius:10px;background:none;font-size:clamp(13px,3.2cqw,16px);font-weight:550;color:var(--ink); }
-.ob-dictation-keys .search-key:only-child { min-width:52px;height:48px;font-size:18px; }
+.ob-dictation-keys .search-key { isolation:isolate;position:relative;min-width:clamp(30px,9cqw,42px);height:42px;padding-inline:clamp(5px,1.8cqw,10px);border-radius:10px;background:none;font-size:clamp(13px,3.2cqw,16px);font-weight:550;color:var(--ink);transform:translateY(var(--ob-key-travel)); }
+.ob-dictation-keys .search-key:only-child { min-width:52px;font-size:18px; }
 .ob-dictation-keys .search-key::before,.ob-dictation-keys .search-key::after { content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit; }
-.ob-dictation-keys .search-key::before { background:var(--control-pressed);box-shadow:var(--shadow-soft);transform:translateY(var(--depth)); }
+.ob-dictation-keys .search-key::before { background:var(--control-pressed);box-shadow:var(--shadow-soft);transform:translateY(calc(var(--depth) - var(--ob-key-travel))); }
 .ob-dictation-keys .search-key::after { background:var(--float);border:1px solid var(--line); }
 @media (prefers-reduced-motion:no-preference) {
   .ob-dictation[data-phase=typed] .ob-dictation-field p { animation:ob-out var(--dur-base) var(--ease-out) forwards; }
@@ -328,9 +327,8 @@
   .ob-dictation-pill { transition:opacity var(--dur-micro) var(--ease-out),transform var(--dur-micro) var(--ease-out); }
   .ob-dictation[data-phase=finishing] .ob-dictation-pill { opacity:0;transition-delay:calc(var(--dur-micro) + var(--dur-surface)),0s; }
   .ob-dictation:is([data-phase=rest],[data-phase=typed]) .ob-dictation-pill { transform:scale(.96); }
-  .ob-dictation-keys .search-key,.ob-dictation-keys .search-key::before { transition:transform var(--dur-micro) var(--ease-out); }
-  .ob-dictation[data-phase=held] .search-key { transform:translateY(var(--depth)); }
-  .ob-dictation[data-phase=held] .search-key::before { transform:none; }
+  .ob-dictation-keys { transition:--ob-key-travel var(--dur-micro) var(--ease-out); }
+  .ob-dictation[data-phase=held] .ob-dictation-keys { --ob-key-travel:var(--depth); }
   .ob-dictation[data-phase=held] .search-key::after { background:var(--control-pressed);box-shadow:inset 0 2px 3px #0003; }
 }
 @media (prefers-reduced-motion:no-preference) and (prefers-color-scheme:dark) {
@@ -762,6 +760,10 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 .settings-status>svg { flex:none; }
 .settings-status[role=alert] { color:var(--danger); }
 .settings-status .text-action { margin-block:-4px; }
+.settings-row:has(>.settings-fn-info) { row-gap:10px; }
+.settings-status.settings-fn-info { flex:1 1 100%;min-width:0;flex-wrap:nowrap;align-items:flex-start;gap:8px;margin-top:0;padding:10px 12px;border-radius:8px;background:var(--card); }
+.settings-fn-info>svg { margin-top:2px; }
+.settings-fn-info>div { display:grid;gap:4px;min-width:0; }
 .settings-screen .settings-select-wrap { max-width:min(240px,100%); }
 .settings-screen .settings-select { min-width:140px; }
 .settings-screen .settings-actions { margin-top:12px; }
