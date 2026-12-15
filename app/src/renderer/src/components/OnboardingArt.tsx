@@ -85,8 +85,9 @@ function CallWindow({ welcome = false }: { welcome?: boolean }) {
         <span className="ob-tile-name">{person.name}</span>
       </div>)}
     </div>
-    <div className="ob-call-controls"><Mic size={13} /><Video size={14} /><PhoneOff size={13} /></div>
-    {welcome && <RecordingPill illustration speaking={!reduced && speaking} time="0:24" />}
+    {welcome
+      ? <RecordingPill illustration speaking={!reduced && speaking} time="0:24" />
+      : <div className="ob-call-controls"><Mic size={13} /><Video size={14} /><PhoneOff size={13} /></div>}
   </div>
 }
 

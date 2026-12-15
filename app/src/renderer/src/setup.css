@@ -455,6 +455,7 @@
 .ob-tile-name { position:absolute;inset-block-end:5px;inset-inline-start:5px;padding-inline:5px;border-radius:4px;background:#000a;color:white;font-size:10px;line-height:15px; }
 .ob-call-controls { display:flex;gap:16px;align-items:center;justify-content:center;height:32px;color:#eee; }
 .ob-call-controls svg:last-child { color:#ff928c; }
+.ob-conversation .ob-call { padding-bottom:5px; }
 .ob-conversation .widget-pill { position:absolute;inset-inline-end:10px;top:-20px;box-shadow:var(--ob-card-shadow); }
 .ob-conversation .ob-tile :is(img,video) { aspect-ratio:1.08; }
 .ob-swap { display:inline-grid; }
