@@ -237,6 +237,19 @@ export function manyMeetings(store: Store, n: number, clean = false) {
   if (first) store.addSegments([{ meetingId: first, track: 'them', startMs: 0, endMs: 2000, text: '我们下周讨论预算的问题', speaker: null }])
 }
 
+/**
+ * A preview's library (preview.ts): forty finished meetings, each with its short line in the list, and one that ended
+ * a minute ago with its summary still to write. Yogurt writes that one as it opens (Summarizing), and Resume
+ * recording is offered on it for ten minutes after its end.
+ */
+export function previewMeetings(store: Store) {
+  manyMeetings(store, 40, true)
+  for (const m of store.meetings({ limit: 40 })) store.setGist(m.id, /^- (.+)$/m.exec(NOTES[m.title] ?? '')?.[1] ?? null)
+  const id = messyMeeting(store), endedAt = Date.now() - 60_000
+  store.updateMeeting(id, { startedAt: endedAt - 10 * 60_000, endedAt, state: 'stopped' })
+  store.setNotes(id, { enhanced: null })
+}
+
 /** Fake mode: a finished meeting said the way people talk, for the clean read */
 export function messyMeeting(store: Store): string {
   const startedAt = Date.now() - 3_600_000
