@@ -1264,7 +1264,8 @@
   "Meeting dates": "תאריכי פגישות",
   "Done": "סיום",
   "Finish in System Settings": "השלמת ההגדרה בהגדרות המערכת",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "בהגדרות המקלדת, יש לבחור ״ללא פעולה״ עבור מקש הגלובוס.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "ב{settings}, יש לבחור ״ללא פעולה״ עבור מקש הגלובוס.",
+  "Keyboard settings": "הגדרות המקלדת",
   "Turn on Yogurt": "הפעלת Yogurt",
   "If it’s missing, drag the icon into the list.": "אם Yogurt חסר, יש לגרור את הסמל לרשימה."
 }

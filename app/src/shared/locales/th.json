@@ -1174,7 +1174,8 @@
   "Meeting dates": "วันที่ประชุม",
   "Done": "เสร็จสิ้น",
   "Finish in System Settings": "ดำเนินการต่อให้เสร็จในการตั้งค่าระบบ",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "ในการตั้งค่าแป้นพิมพ์ ให้เลือก “ไม่ต้องทำอะไร” สำหรับปุ่มลูกโลก",
+  "In {settings}, set the Globe key to “Do Nothing”.": "ใน{settings} ให้เลือก “ไม่ต้องทำอะไร” สำหรับปุ่มลูกโลก",
+  "Keyboard settings": "การตั้งค่าแป้นพิมพ์",
   "Turn on Yogurt": "เปิดใช้ Yogurt",
   "If it’s missing, drag the icon into the list.": "หากไม่พบ ให้ลากไอคอนไปไว้ในรายการ"
 }

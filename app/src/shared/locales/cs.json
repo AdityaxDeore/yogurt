@@ -1307,7 +1307,8 @@
   "Meeting dates": "Data schůzek",
   "Done": "Hotovo",
   "Finish in System Settings": "Dokončit v Nastavení systému",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "V nastavení klávesnice vyberte pro klávesu glóbu „Nedělat nic“.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "V {settings} vyberte pro klávesu glóbu „Nedělat nic“.",
+  "Keyboard settings": "nastavení klávesnice",
   "Turn on Yogurt": "Zapněte Yogurt",
   "If it’s missing, drag the icon into the list.": "Pokud v seznamu chybí, přetáhněte do něj ikonu."
 }

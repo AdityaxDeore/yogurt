@@ -1204,7 +1204,8 @@
   "Meeting dates": "Toplantı tarihleri",
   "Done": "Bitti",
   "Finish in System Settings": "Sistem Ayarları’nda tamamlayın",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Klavye ayarlarında Dünya tuşu için “Hiçbir Şey Yapma”yı seçin.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "{settings} Dünya tuşu için “Hiçbir Şey Yapma”yı seçin.",
+  "Keyboard settings": "Klavye ayarlarında",
   "Turn on Yogurt": "Yogurt’u açın",
   "If it’s missing, drag the icon into the list.": "Listede yoksa simgeyi listeye sürükleyin."
 }

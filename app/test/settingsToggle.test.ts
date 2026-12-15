@@ -142,7 +142,7 @@ it('explains the missing permission in the automatic paste row', () => {
 })
 
 function shortcutHost(kind: 'dictation' | 'mic' | 'recording' | 'open' = 'dictation', platform = 'darwin', shortcut = DEFAULT_SHORTCUT, onboarding = false) {
-  const api = { dictation: { pick: vi.fn(), onFnPicked: vi.fn((_listener: (valid: boolean) => void) => vi.fn()), fnSystemAction: vi.fn(async (): Promise<boolean | null> => false) }, micShortcut: { pick: vi.fn() }, recordingShortcut: { pick: vi.fn() }, openShortcut: { pick: vi.fn() } }
+  const api = { dictation: { pick: vi.fn(), onFnPicked: vi.fn((_listener: (valid: boolean) => void) => vi.fn()), fnSystemAction: vi.fn(async (): Promise<boolean | null> => false), openKeyboardSettings: vi.fn(async () => {}) }, micShortcut: { pick: vi.fn() }, recordingShortcut: { pick: vi.fn() }, openShortcut: { pick: vi.fn() } }
   vi.stubGlobal('window', { yogurt: { platform, ...api }, addEventListener: vi.fn(), removeEventListener: vi.fn() })
   let saved = { on: true, canPaste: true, shortcut, taken: false }
   const onChange = vi.fn(async (shortcut: string): Promise<typeof saved> => (saved = { ...saved, shortcut, taken: false }))
@@ -174,16 +174,32 @@ function shortcutHost(kind: 'dictation' | 'mic' | 'recording' | 'open' = 'dictat
     setSaved: (patch: Partial<typeof saved>) => { saved = { ...saved, ...patch } } }
 }
 
-it.each([true, false, null])('describes Globe key setup only when Fn may still have a system action (%s)', async action => {
-  const ui = shortcutHost('dictation', 'darwin', 'Fn', true)
+it('links to Keyboard settings only while Fn is chosen during onboarding on Mac', async () => {
+  const ui = shortcutHost('dictation', 'darwin', DEFAULT_SHORTCUT, true)
+  expect(ui.find('keyboard-settings')).toBeUndefined()
+  await ui.select('Fn')
+  expect(ui.find('shortcut').props['aria-describedby']).toBe('dictation-shortcut-hint globe-hint')
+  const link = ui.find('keyboard-settings')
+  expect(link.props).toMatchObject({ role: 'link', children: 'Keyboard settings' })
+  link.props.onClick()
+  expect(ui.api.dictation.openKeyboardSettings).toHaveBeenCalledExactlyOnceWith()
+  expect(ui.onChange).toHaveBeenCalledExactlyOnceWith('Fn')
+  await ui.select('RightOption')
+  expect(ui.find('keyboard-settings')).toBeUndefined()
+  expect(ui.find('shortcut').props['aria-describedby']).toBe('dictation-shortcut-hint')
+  expect(shortcutHost('dictation', 'win32', 'Fn', true).find('keyboard-settings')).toBeUndefined()
+})
+
+it.each([true, false, null])('Settings describes Globe key setup only when Fn may still have a system action (%s)', async action => {
+  const ui = shortcutHost('dictation', 'darwin', 'Fn')
   ui.api.dictation.fnSystemAction.mockResolvedValue(action)
   hooks.effects = []
   ui.nodes()
   const cleanups = hooks.effects.map(fn => fn())
   await Promise.resolve()
-  const hint = () => ui.nodes().find(e => e.props.id === 'globe-hint')
+  const hint = () => ui.nodes().find(e => e.type === 'p' && e.props.children?.includes('In System Settings → Keyboard, set “Press 🌐 key to” to “Do Nothing”.'))
   expect(!!hint()).toBe(action !== false)
-  expect(ui.find('shortcut').props['aria-describedby']).toBe(action === false ? 'dictation-shortcut-hint' : 'dictation-shortcut-hint globe-hint')
+  expect(ui.find('keyboard-settings')).toBeUndefined()
   ui.setSaved({ shortcut: DEFAULT_SHORTCUT })
   expect(hint()).toBeUndefined()
   expect(ui.find('shortcut').props['aria-describedby']).toBe('dictation-shortcut-hint')

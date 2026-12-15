@@ -8,7 +8,6 @@ const mac = vi.hoisted(() => ({ create: vi.fn(), exe: vi.fn(), packaged: true, d
 vi.mock('../src/main/windows', () => ({ newWindow: mac.create }))
 vi.mock('electron', () => ({
   app: { get isPackaged() { return mac.packaged }, getPath: mac.exe },
-  nativeTheme: { shouldUseDarkColors: false },
   nativeImage: { createFromDataURL: () => ({ isEmpty: () => false, resize: () => 'icon' }) },
   screen: { getDisplayMatching: mac.display },
 }))

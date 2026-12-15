@@ -40,8 +40,10 @@ describe('first-run pages', () => {
     expect(pagesOf(plan)).toEqual(['welcome', 'permissions', 'dictation', 'ready'])
     expect(plan.steps.map((s) => s.kind)).toEqual(['mic', 'systemAudio', 'calendar', 'notifications', 'accessibility'])
   })
-  it('the import page comes before the last one, only when the other notes app is found', () => {
-    expect(pagesOf(firstRunPlan({ ...fresh, dictation: true, granola: true }))).toEqual(['welcome', 'permissions', 'dictation', 'import', 'ready'])
+  it('keeps meeting import with permissions and asks about dictation last', () => {
+    expect(pagesOf(firstRunPlan({ ...fresh, dictation: true, granola: true }))).toEqual(['welcome', 'permissions', 'import', 'dictation', 'ready'])
+    expect(pagesOf(firstRunPlan({ ...fresh, dictation: true, granola: true, status: all('granted') }))).toEqual(['welcome', 'import', 'dictation', 'ready'])
+    expect(pagesOf(firstRunPlan({ ...fresh, granola: true }))).toEqual(['welcome', 'permissions', 'import', 'ready'])
     expect(pagesOf(firstRunPlan({ ...fresh, granola: false }))).not.toContain('import')
   })
   it('the permissions page lists only what is still open, and is left out when nothing is', () => {
@@ -64,8 +66,9 @@ describe('first-run pages', () => {
   })
   it('Back goes to the page before, and the first page shown has none', () => {
     const pages = pagesOf(firstRunPlan({ ...fresh, dictation: true, granola: true }))
-    expect(pageBefore(pages, 'ready')).toBe('import')
-    expect(pageBefore(pages, 'dictation')).toBe('permissions')
+    expect(pageBefore(pages, 'ready')).toBe('dictation')
+    expect(pageBefore(pages, 'dictation')).toBe('import')
+    expect(pageBefore(pages, 'import')).toBe('permissions')
     expect(pageBefore(pages, 'permissions')).toBe('welcome')
     expect(pageBefore(pages, 'welcome')).toBeUndefined()
     // reopened halfway: the permissions page is first, so it has nowhere to go back to

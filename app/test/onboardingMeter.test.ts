@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
 import { LevelBars } from '../src/renderer/src/components/LevelBars'
 import { RecordingPill } from '../src/renderer/src/components/RecordingPill'
-import { DictationArt, RecordArt, SpeakerNamesArt, WelcomeArt } from '../src/renderer/src/components/OnboardingArt'
+import { DictationArt, playCallClip, RecordArt, SpeakerNamesArt, WelcomeArt } from '../src/renderer/src/components/OnboardingArt'
 import { AccessibilityPanel } from '../src/renderer/src/windows/AccessibilityPanel'
 
 afterEach(() => { vi.unstubAllGlobals() })
@@ -16,7 +16,7 @@ it('asks to turn on Yogurt first, offers dragging only if missing and keeps Clos
   expect(drag?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).toBe('Turn on Yogurt If it’s missing, drag the icon into the list.')
 })
 
-it('holds a single meter frame on the welcome illustration and uses the live meter on the recorder', () => {
+it('holds a single meter frame in Settings and uses the live meter on the recorder', () => {
   const render = (illustration: boolean, expanded = false) => renderToStaticMarkup(createElement(RecordingPill, { time: '0:24', illustration, expanded }))
   const sample = render(true)
   expect(sample).toMatch(/<svg data-testid="widget-wave"/)
@@ -45,11 +45,56 @@ it('identifies both sources and gives the first allowed speaker the only turn', 
   }
 })
 
-it('keeps the welcome pill in the static illustration layout, without native morph positioning', () => {
+it('starts the welcome pill at rest in the illustration layout, without native morph positioning', () => {
   vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) })
   const html = renderToStaticMarkup(createElement(WelcomeArt))
-  expect(html).toContain(renderToStaticMarkup(createElement(RecordingPill, { illustration: true, time: '0:24' })))
+  expect(html).toContain(renderToStaticMarkup(createElement(RecordingPill, { illustration: true, speaking: false, time: '0:24' })))
   expect(html).not.toContain('widget-morph')
+})
+
+function clip() {
+  let pending: VideoFrameRequestCallback | undefined
+  const video = Object.assign(new EventTarget(), {
+    paused: false, seeking: false, ended: false, currentTime: 0, playbackRate: 1, defaultPlaybackRate: 1,
+    requestVideoFrameCallback(callback: VideoFrameRequestCallback): number { pending = callback; return 1 },
+    cancelVideoFrameCallback(_id: number) { pending = undefined },
+  }) as HTMLVideoElement
+  return { video, show(mediaTime: number) { pending?.(0, { mediaTime } as VideoFrameCallbackMetadata) } }
+}
+
+it('follows speech in the presented clip and rests during the smile, buffering and pause', () => {
+  const { video, show } = clip()
+  const changes: boolean[] = []
+  const stop = playCallClip(video, 'speaker', on => changes.push(on))
+  expect(changes).toEqual([])
+  show(0)
+  show(1)
+  expect(changes).toEqual([true])
+  show(4.5) // a frame of the speaker smiling
+  expect(changes).toEqual([true, false])
+  for (const event of ['waiting', 'stalled', 'pause', 'ended']) {
+    show(0)
+    video.dispatchEvent(new Event(event))
+    expect(changes.slice(-2)).toEqual([true, false])
+  }
+  stop?.()
+  show(1)
+  expect(changes.at(-1)).toBe(false)
+})
+
+it('slows both clips and loops only the calmer part of the listener clip', () => {
+  const speaker = clip(), listener = clip()
+  const stopSpeaker = playCallClip(speaker.video, 'speaker')
+  const stopListener = playCallClip(listener.video, 'listener')
+  expect(listener.video.playbackRate).toBeLessThan(1)
+  expect(speaker.video.playbackRate).toBe(listener.video.playbackRate)
+  expect(speaker.video.currentTime).toBe(0)
+  expect(listener.video.currentTime).toBeGreaterThan(0)
+  listener.video.currentTime = 4
+  listener.show(listener.video.currentTime)
+  expect(listener.video.currentTime).toBeLessThan(4)
+  stopSpeaker?.()
+  stopListener?.()
 })
 
 it('shows the original call photos and completed dictation under reduced motion', () => {

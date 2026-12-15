@@ -1270,7 +1270,8 @@
   "Meeting dates": "Date delle riunioni",
   "Done": "Fine",
   "Finish in System Settings": "Completa in Impostazioni di Sistema",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Nelle impostazioni della tastiera, scegli «Non fare nulla» per il tasto Globo.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "Nelle {settings}, scegli «Non fare nulla» per il tasto Globo.",
+  "Keyboard settings": "impostazioni della tastiera",
   "Turn on Yogurt": "Attiva Yogurt",
   "If it’s missing, drag the icon into the list.": "Se non compare, trascina l’icona nell’elenco."
 }

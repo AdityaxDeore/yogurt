@@ -1174,7 +1174,8 @@
   "Meeting dates": "会议日期",
   "Done": "完成",
   "Finish in System Settings": "在“系统设置”中完成",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "在键盘设置中，将地球仪键设为“不执行任何操作”。",
+  "In {settings}, set the Globe key to “Do Nothing”.": "在{settings}中，将地球仪键设为“不执行任何操作”。",
+  "Keyboard settings": "键盘设置",
   "Turn on Yogurt": "开启 Yogurt",
   "If it’s missing, drag the icon into the list.": "如果列表中没有 Yogurt，请将图标拖入列表。"
 }

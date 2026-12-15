@@ -3,11 +3,10 @@ import { createMotion, setReal, shapeAt, stepMotion, DROPS, SET_SECONDS } from '
 import icon from '../../../../build/AppIcon.icon/icon.json';
 import { MARK, MARK_FIT } from '../../../shared/logo';
 import { useReducedMotion } from '../motion';
-// Use the same opaque sRGB fills as the two appearances of the installed app.
+// Onboarding always uses the app icon's standard appearance.
 const srgb = (fill: string) => `color(srgb ${fill.slice(5).split(',').slice(0, 3).join(' ')})`;
-const [light, dark] = icon['fill-specializations'].map(({ value }) => value['linear-gradient'].map(srgb));
-const [lightMark, darkMark] = icon.groups[0].layers[0]['fill-specializations'].map(({ value }) => srgb(value.solid));
-const faceStart = `light-dark(${light[0]}, ${dark[0]})`, faceEnd = `light-dark(${light[1]}, ${dark[1]})`;
+const [faceStart, faceEnd] = icon['fill-specializations'][0].value['linear-gradient'].map(srgb);
+const markFill = srgb(icon.groups[0].layers[0]['fill-specializations'][0].value.solid);
 
 /** Only the mass is filtered. The mark stays crisp as the icon takes shape. */
 export function DownloadBlob({ fraction, paused = false, onShown }: {
@@ -149,7 +148,7 @@ export function DownloadBlob({ fraction, paused = false, onShown }: {
             <g className="mark-motion" transform="translate(120 120)">
                 <g className="crisp-mark" transform="scale(0.3898305084745763) translate(-128 -128)">
                     <g transform="translate(52.10208070530504 52.10208070530504) scale(1.5179583858938992)"
-                        fill={`light-dark(${lightMark}, ${darkMark})`} filter={`url(#${id}-shadow)`}>
+                        fill={markFill} filter={`url(#${id}-shadow)`}>
                         <path d={MARK} transform={MARK_FIT} fillRule="evenodd" />
                     </g>
                 </g>

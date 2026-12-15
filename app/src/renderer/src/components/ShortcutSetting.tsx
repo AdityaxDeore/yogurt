@@ -87,13 +87,13 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = fal
   }, [recording, cancel, dictation])
   const showFn = dictation && mac() && (shortcutFocused || recording || s.shortcut === 'Fn')
   useEffect(() => {
-    if (!showFn) return
+    if (onboarding || !showFn) return
     let current = true
     const check = () => { void window.yogurt.dictation.fnSystemAction().then(value => { if (current) setFnAction(value) }) }
     check()
     window.addEventListener('focus', check)
     return () => { current = false; window.removeEventListener('focus', check) }
-  }, [showFn])
+  }, [onboarding, showFn])
 
   function keyDown(e: React.KeyboardEvent) {
     if (!picking.current || e.nativeEvent?.isComposing) return
@@ -141,7 +141,7 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = fal
     save: t("Couldn't save your changes"),
   }
   const taken = s.taken && !recording
-  const explainGlobe = dictation && mac() && s.shortcut === 'Fn' && fnAction !== undefined && fnAction !== false
+  const explainGlobe = dictation && mac() && s.shortcut === 'Fn' && (onboarding || (fnAction !== undefined && fnAction !== false))
   const row = (
     <div className="settings-row" onFocus={() => setShortcutFocused(true)}
       onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setShortcutFocused(false) }}>
@@ -207,6 +207,11 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = fal
   if (!onboarding) return row
   return <>
     <div className="ob-shortcut settings-group">{row}</div>
-    {explainGlobe && <p id="globe-hint" className="mt-2 text-xs leading-[18px] text-muted">{t('In Keyboard settings, set the Globe key to “Do Nothing”.')}</p>}
+    {explainGlobe && <p id="globe-hint" className="settings-description mt-2!">
+      {tx('In {settings}, set the Globe key to “Do Nothing”.', {
+        settings: <button type="button" role="link" className="text-action no-drag" data-testid="dictation-keyboard-settings"
+          onClick={() => void window.yogurt.dictation.openKeyboardSettings().catch(() => toasts.add({ type: 'error', title: t("Couldn't load this link.") }))}>{t('Keyboard settings')}</button>,
+      })}
+    </p>}
   </>
 }

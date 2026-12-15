@@ -1302,7 +1302,8 @@
   "Meeting dates": "Дати зустрічей",
   "Done": "Готово",
   "Finish in System Settings": "Завершіть у Системних параметрах",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "У параметрах клавіатури виберіть «Нічого не робити» для клавіші з глобусом.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "У {settings} виберіть «Нічого не робити» для клавіші з глобусом.",
+  "Keyboard settings": "параметрах клавіатури",
   "Turn on Yogurt": "Увімкніть Yogurt",
   "If it’s missing, drag the icon into the list.": "Якщо його немає, перетягніть іконку до списку."
 }

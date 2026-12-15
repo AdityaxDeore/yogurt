@@ -1174,7 +1174,8 @@
   "Meeting dates": "회의 날짜",
   "Done": "완료",
   "Finish in System Settings": "시스템 설정에서 완료하기",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "키보드 설정에서 지구본 키를 ‘아무 동작 안 함’으로 설정하세요.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "{settings}에서 지구본 키를 ‘아무 동작 안 함’으로 설정하세요.",
+  "Keyboard settings": "키보드 설정",
   "Turn on Yogurt": "Yogurt 켜기",
   "If it’s missing, drag the icon into the list.": "목록에 없으면 아이콘을 목록으로 드래그하세요."
 }

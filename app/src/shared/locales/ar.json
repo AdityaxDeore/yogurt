@@ -1327,7 +1327,8 @@
   "Meeting dates": "تواريخ الاجتماعات",
   "Done": "تم",
   "Finish in System Settings": "أكمل الإعداد في إعدادات النظام",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "في إعدادات لوحة المفاتيح، اضبط مفتاح الكرة الأرضية على «عدم القيام بأي شيء».",
+  "In {settings}, set the Globe key to “Do Nothing”.": "في {settings}، اضبط مفتاح الكرة الأرضية على «عدم القيام بأي شيء».",
+  "Keyboard settings": "إعدادات لوحة المفاتيح",
   "Turn on Yogurt": "فعّل Yogurt",
   "If it’s missing, drag the icon into the list.": "إذا لم يظهر، فاسحب الأيقونة إلى القائمة."
 }

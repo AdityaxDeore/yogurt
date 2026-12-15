@@ -1204,7 +1204,8 @@
   "Meeting dates": "Megbeszélések dátumai",
   "Done": "Kész",
   "Finish in System Settings": "Befejezés a Rendszerbeállításokban",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "A billentyűzet beállításaiban válaszd a Földgömb billentyűhöz a „Semmittevés” lehetőséget.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "A {settings} állítsd a Földgömb gombot „Semmittevés” értékre.",
+  "Keyboard settings": "billentyűzet beállításaiban",
   "Turn on Yogurt": "Kapcsold be a Yogurtot",
   "If it’s missing, drag the icon into the list.": "Ha hiányzik, húzd az ikont a listába."
 }

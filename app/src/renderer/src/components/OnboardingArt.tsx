@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AudioLines, CalendarDays, Check, FileText, Mic, PhoneOff, Plus, Video, X } from './Icons'
 import type { GranolaStatus } from '../../../shared/granola'
 import type { PermissionKind } from '../../../shared/types'
@@ -28,8 +28,50 @@ const clips = import.meta.glob<string>('../assets/onboarding/*.webm', { eager: t
 const nina = { name: 'Nina', photo: ninaPhoto, clip: clips['../assets/onboarding/nina.webm'] }
 const maya = { name: 'Maya', photo: mayaPhoto, clip: clips['../assets/onboarding/maya.webm'] }
 
+/** The clips are silent. Follow presented frames so a pause or a buffering video can't leave the meter running. */
+export function playCallClip(video: HTMLVideoElement, role: 'speaker' | 'listener', onSpeech?: (speaking: boolean) => void) {
+  video.defaultPlaybackRate = video.playbackRate = .85
+  if (role === 'speaker' && !onSpeech) return
+  let speaking = false
+  const speech = (next: boolean) => {
+    if (speaking === next) return
+    speaking = next
+    onSpeech?.(next)
+  }
+  const quiet = () => speech(false)
+  const stops = ['pause', 'waiting', 'stalled', 'seeking', 'ended', 'emptied', 'error']
+  if (onSpeech) for (const event of stops) video.addEventListener(event, quiet)
+  // The listener blinks several times at the start. Repeat the calmer nod and its settled tail.
+  let tail = true
+  if (role === 'listener') video.currentTime = 2.18
+  const frame: VideoFrameRequestCallback = (_, { mediaTime }) => {
+    if (role === 'speaker') {
+      // The speaker holds a smile between phrases.
+      speech(!video.paused && !video.seeking && !video.ended && (mediaTime < 4.25 || mediaTime >= 4.7))
+    } else if (mediaTime >= 2.88 && !video.seeking && !video.paused) {
+      tail = !tail
+      video.currentTime = tail ? 2.18 : 1.75
+    }
+    pending = video.requestVideoFrameCallback(frame)
+  }
+  let pending = video.requestVideoFrameCallback(frame)
+  return () => {
+    video.cancelVideoFrameCallback(pending)
+    if (onSpeech) for (const event of stops) video.removeEventListener(event, quiet)
+    quiet()
+  }
+}
+
+function listenerClip(video: HTMLVideoElement | null) {
+  if (video) return playCallClip(video, 'listener')
+}
+
 function CallWindow({ welcome = false }: { welcome?: boolean }) {
   const reduced = useReducedMotion()
+  const [speaking, setSpeaking] = useState(false)
+  const speakerClip = useCallback((video: HTMLVideoElement | null) => {
+    if (video) return playCallClip(video, 'speaker', welcome ? setSpeaking : undefined)
+  }, [welcome])
   const you = { name: t('You'), photo: lincolnPhoto, clip: clips['../assets/onboarding/lincoln.webm'] }
   const people = welcome ? [nina, you] : [nina, you, maya]
   return <div className="ob-call">
@@ -37,12 +79,13 @@ function CallWindow({ welcome = false }: { welcome?: boolean }) {
       {people.map(person => <div key={person.photo} className="ob-tile" data-talking={person === nina}>
         {reduced || !person.clip
           ? <img src={person.photo} alt="" />
-          : <video src={person.clip} poster={person.photo} autoPlay muted loop playsInline />}
+          : <video ref={person === nina ? speakerClip : person === you ? listenerClip : undefined}
+              src={person.clip} poster={person.photo} autoPlay muted loop playsInline />}
         <span className="ob-tile-name">{person.name}</span>
       </div>)}
     </div>
     <div className="ob-call-controls"><Mic size={13} /><Video size={14} /><PhoneOff size={13} /></div>
-    {welcome && <RecordingPill illustration time="0:24" />}
+    {welcome && <RecordingPill illustration speaking={!reduced && speaking} time="0:24" />}
   </div>
 }
 

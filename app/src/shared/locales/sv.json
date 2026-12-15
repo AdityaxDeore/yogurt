@@ -1252,7 +1252,8 @@
   "Meeting dates": "Mötesdatum",
   "Done": "Klart",
   "Finish in System Settings": "Slutför i Systeminställningar",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Välj ”Gör ingenting” för globtangenten i tangentbordsinställningarna.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "Välj ”Gör ingenting” för globtangenten i {settings}.",
+  "Keyboard settings": "tangentbordsinställningarna",
   "Turn on Yogurt": "Slå på Yogurt",
   "If it’s missing, drag the icon into the list.": "Om Yogurt saknas drar du ikonen till listan."
 }

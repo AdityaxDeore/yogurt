@@ -10,7 +10,7 @@ const open = (a: Access) => a === 'unknown' || a === 'denied'
 
 /**
  * The first run: the intro (once, even if Yogurt reopens halfway), the permissions still open (in order, on one page),
- * dictation where it hasn't been answered, the import, and the last page that finishes it.
+ * meeting import, dictation where it hasn't been answered, and the last page that finishes it.
  * ask: whether this run may show it at all (fake mode only when a test sets the permissions).
  * kinds: the permissions this computer has (supportedKinds in platform.ts); a Mac has them all.
  */
@@ -26,9 +26,9 @@ export function firstRunPlan(o: { granola?: boolean; ask: boolean; welcomed: boo
 }
 
 /** The first run's pages, in order. Every permission still open shares one page; a finished first run has none. */
-export type OnboardingPage = 'welcome' | 'permissions' | 'dictation' | 'import' | 'ready'
+export type OnboardingPage = 'welcome' | 'permissions' | 'import' | 'dictation' | 'ready'
 export function pagesOf(plan: OnboardingPlan): OnboardingPage[] {
-  const pages: (OnboardingPage | false | undefined)[] = [plan.intro && 'welcome', plan.steps.length > 0 && 'permissions', plan.dictation && 'dictation', plan.granola && 'import', plan.finish && 'ready']
+  const pages: (OnboardingPage | false | undefined)[] = [plan.intro && 'welcome', plan.steps.length > 0 && 'permissions', plan.granola && 'import', plan.dictation && 'dictation', plan.finish && 'ready']
   return pages.filter((p): p is OnboardingPage => !!p)
 }
 /** Where Back goes: the page before this one; nowhere from the first page shown */

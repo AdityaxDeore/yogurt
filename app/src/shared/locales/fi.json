@@ -1255,7 +1255,8 @@
   "Meeting dates": "Kokousten päivät",
   "Done": "Valmis",
   "Finish in System Settings": "Viimeistele Järjestelmäasetuksissa",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Valitse näppäimistöasetuksissa maapallonäppäimelle ”Älä tee mitään”.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "Valitse {settings} maapallonäppäimelle ”Älä tee mitään”.",
+  "Keyboard settings": "näppäimistöasetuksissa",
   "Turn on Yogurt": "Ota Yogurt käyttöön",
   "If it’s missing, drag the icon into the list.": "Jos Yogurt puuttuu, vedä kuvake luetteloon."
 }

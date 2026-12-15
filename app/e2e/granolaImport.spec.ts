@@ -77,13 +77,12 @@ for (const action of ['skip','csv'] as const) test('optional first-run Granola s
   try {
     const page = await app.firstWindow()
     await page.getByTestId('intro-next').click()
-    // after dictation, before the last page
-    await page.getByTestId('dictation-later').click()
     const step = page.getByTestId('granola-onboarding')
     const stage = page.getByTestId('onboarding').locator('.ob-stage')
-    await expect(page.getByRole('img', { name: 'Step 3 of 4', exact: true })).toBeVisible()
+    await expect(page.getByRole('img', { name: 'Step 2 of 4', exact: true })).toBeVisible()
     await expect(stage.locator('.ob-card')).toHaveCount(1)
     await expect(step.getByRole('button', {name:'Connect Granola'})).toBeEnabled()
+    await expect(step.getByRole('button', {name:'Skip'})).toBeEnabled()
     await expect(step.getByRole('radio', {name:'Connect', exact:true})).toBeChecked()
     await step.locator('.granola-picker label').filter({hasText:'API key'}).click()
     await expect(step.locator('input[type=password]')).toBeVisible()
@@ -98,6 +97,8 @@ for (const action of ['skip','csv'] as const) test('optional first-run Granola s
       await expect(stage.getByText('Synthetic note')).toBeVisible()
       await step.getByRole('button', {name:'Continue'}).click()
     }
+    await expect(page.getByRole('img', { name: 'Step 3 of 4', exact: true })).toBeVisible()
+    await page.getByTestId('dictation-later').click()
     await page.getByTestId('setup-open').click()
     await expect(page.getByTestId('home')).toBeVisible({timeout:15_000})
     await expect(page.getByRole('article', {name:'Use Granola?', exact:true, includeHidden:true})).toHaveCount(0)

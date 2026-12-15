@@ -1210,7 +1210,8 @@
   "Meeting dates": "মিটিংয়ের তারিখ",
   "Done": "সম্পন্ন",
   "Finish in System Settings": "সিস্টেম সেটিংসে শেষ করুন",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "কীবোর্ড সেটিংসে গ্লোব কী-এর জন্য «কিছুই করবেন না» বেছে নিন।",
+  "In {settings}, set the Globe key to “Do Nothing”.": "{settings} গ্লোব কী-এর জন্য «কিছুই করবেন না» বেছে নিন।",
+  "Keyboard settings": "কীবোর্ড সেটিংসে",
   "Turn on Yogurt": "Yogurt চালু করুন",
   "If it’s missing, drag the icon into the list.": "তালিকায় না থাকলে আইকনটি টেনে সেখানে রাখুন।"
 }

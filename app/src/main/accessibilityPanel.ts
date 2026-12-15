@@ -1,7 +1,6 @@
-import { app, nativeImage, nativeTheme, screen, type BrowserWindow, type Rectangle } from 'electron'
+import { app, nativeImage, screen, type BrowserWindow, type Rectangle } from 'electron'
 import { dirname, join } from 'node:path'
-import lightIcon from '../renderer/src/assets/app-icons/mac-default.png?inline'
-import darkIcon from '../renderer/src/assets/app-icons/mac-dark.png?inline'
+import standardIcon from '../renderer/src/assets/app-icons/mac-default.png?inline'
 import { floatOverFullScreen } from './float'
 import type { HelperWatchProc } from './micWatch'
 import { isFake } from './paths'
@@ -78,7 +77,7 @@ export function hookAccessibilityPanel(owner: BrowserWindow, onboarding: () => b
       })
       w.webContents.ipc.on('permissions:drag-application', e => {
         if (panel !== w || e.senderFrame !== w.webContents.mainFrame || !onboarding()) return
-        const icon = nativeImage.createFromDataURL(nativeTheme.shouldUseDarkColors ? darkIcon : lightIcon)
+        const icon = nativeImage.createFromDataURL(standardIcon)
         if (!icon.isEmpty()) w.webContents.startDrag({ file, icon: icon.resize({ width: 38 }) })
       })
     }

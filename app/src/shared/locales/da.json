@@ -1249,7 +1249,8 @@
   "Meeting dates": "Mødedatoer",
   "Done": "Færdig",
   "Finish in System Settings": "Afslut i Systemindstillinger",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Vælg “Gør intet” for globustasten i tastaturindstillingerne.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "Vælg “Gør intet” for globustasten i {settings}.",
+  "Keyboard settings": "tastaturindstillingerne",
   "Turn on Yogurt": "Slå Yogurt til",
   "If it’s missing, drag the icon into the list.": "Hvis Yogurt mangler, så træk ikonet ind på listen."
 }

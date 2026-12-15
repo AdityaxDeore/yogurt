@@ -1174,7 +1174,8 @@
   "Meeting dates": "Tanggal rapat",
   "Done": "Selesai",
   "Finish in System Settings": "Selesaikan di Pengaturan Sistem",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Di pengaturan papan ketik, pilih “Jangan Lakukan Apa Pun” untuk tombol Globe.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "Di {settings}, pilih “Jangan Lakukan Apa Pun” untuk tombol Globe.",
+  "Keyboard settings": "pengaturan papan ketik",
   "Turn on Yogurt": "Aktifkan Yogurt",
   "If it’s missing, drag the icon into the list.": "Jika belum ada, seret ikon ke daftar."
 }

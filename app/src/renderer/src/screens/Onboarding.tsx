@@ -40,8 +40,8 @@ function useChange(): Change {
 }
 
 /**
- * First run, one page per idea: welcome, every permission still open on one page, dictation, the import (when the
- * other notes app is here) and a last page with the download, Open at login and what happens next. Nothing has to be
+ * First run, one page per idea: welcome, every permission still open on one page, optional meeting import,
+ * dictation and a last page with the download, Open at login and what happens next. Nothing has to be
  * answered ("Not now", "Set up later"); home's Finish setup and Settings have it all again. The models download the whole time.
  * A later launch that still waits for a model has no pages: only the download shows.
  */
@@ -80,8 +80,8 @@ export function Onboarding({ state, plan, onDone }: { state: SetupState; plan: O
         <div className="ob-brand"><Wordmark height={22} /></div>
         {page === 'welcome' ? <Welcome key={page} onNext={next} />
           : page === 'permissions' ? <Permissions key={page} steps={plan.steps} answered={answered.current} back={back} change={change} onNext={next} />
-            : page === 'dictation' ? <Dictation key={page} s={dictation} onChange={setDictation} back={back} onNext={next} />
-              : page === 'import' ? <Import key={page} back={back} onNext={() => { void window.yogurt.granola.dismiss().finally(next) }} />
+            : page === 'import' ? <Import key={page} back={back} onNext={() => { void window.yogurt.granola.dismiss().finally(next) }} />
+              : page === 'dictation' ? <Dictation key={page} s={dictation} onChange={setDictation} back={back} onNext={next} />
                 : <Ready key="ready" state={state} back={back} finish={page ? finish : undefined} />}
         <div className="ob-foot">
           {page && <Steps n={at} total={pages.length} />}
@@ -409,8 +409,8 @@ function Import({ back, onNext }: { back?: () => void; onNext(): void }) {
       {selectingKey && <input id="granola-onboarding-key" type="password" autoComplete="off" spellCheck={false} className="settings-name-field" aria-label={t('API key')} aria-describedby="step-reason" value={key} onChange={e => setKey(e.target.value)} />}
       <div>
         {back && <BackButton onClick={back} />}
+        {!next && phase !== 'connecting' && <button data-testid="granola-skip" type="button" className="workspace-button no-drag" onClick={onNext}>{t('Skip')}</button>}
         <button data-primary className={`${phase === 'connecting' ? 'workspace-button' : 'ob-button primary'} no-drag`} disabled={disabled}>{label}</button>
-        {!next && phase !== 'connecting' && <button type="button" className="text-action no-drag" onClick={onNext}>{t('Skip')}</button>}
       </div>
     </form>}
     note={<div className="ob-note">
@@ -442,8 +442,8 @@ function Ready({ state, back, finish }: { state: SetupState; back?: () => void; 
   const c = screenCopy('ready')
   const progress = (
     <div className="ob-progress">
-      <div data-testid="setup-progress" role="progressbar" aria-label={transcriptionPhase(state)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="ob-progress-track">
-        <div className="ob-progress-fill" style={{ transform: `scaleX(${pct / 100})` }} />
+      <div data-testid="setup-progress" role="progressbar" aria-label={transcriptionPhase(state)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="notes-download-progress ob-progress-track">
+        <span className="ob-progress-fill" style={{ transform: `scaleX(${pct / 100})` }} />
       </div>
       <p id="setup-percent" role="status" data-testid="setup-percent" className="ob-progress-label tabular-nums">
         <span>{ready ? t('Transcription ready') : transcriptionPhase(state)}</span><span className="ob-progress-percent">{transcriptionPercent({ ...state, fraction: shown + Number.EPSILON })}</span>

@@ -1225,7 +1225,8 @@
   "Meeting dates": "मीटिंग की तारीखें",
   "Done": "हो गया",
   "Finish in System Settings": "सिस्टम सेटिंग्ज़ में पूरा करें",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "कीबोर्ड सेटिंग्ज़ में ग्लोब कुंजी के लिए “कुछ न करें” चुनें।",
+  "In {settings}, set the Globe key to “Do Nothing”.": "{settings} में ग्लोब कुंजी के लिए “कुछ न करें” चुनें।",
+  "Keyboard settings": "कीबोर्ड सेटिंग्ज़",
   "Turn on Yogurt": "Yogurt चालू करें",
   "If it’s missing, drag the icon into the list.": "अगर यह नहीं दिखता, तो आइकन को खींचकर सूची में डालें।"
 }

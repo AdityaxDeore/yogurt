@@ -1174,7 +1174,8 @@
   "Meeting dates": "Ngày họp",
   "Done": "Xong",
   "Finish in System Settings": "Hoàn tất trong Cài đặt hệ thống",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Trong cài đặt bàn phím, chọn “Không làm gì” cho phím Địa cầu.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "Trong {settings}, chọn “Không làm gì” cho phím Địa cầu.",
+  "Keyboard settings": "cài đặt bàn phím",
   "Turn on Yogurt": "Bật Yogurt",
   "If it’s missing, drag the icon into the list.": "Nếu không thấy, hãy kéo biểu tượng vào danh sách."
 }

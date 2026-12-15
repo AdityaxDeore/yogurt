@@ -1300,7 +1300,8 @@
   "Meeting dates": "Даты встреч",
   "Done": "Готово",
   "Finish in System Settings": "Завершите настройку в Системных настройках",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "В настройках клавиатуры выберите «Ничего не делать» для клавиши с глобусом.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "В {settings} выберите «Ничего не делать» для клавиши с глобусом.",
+  "Keyboard settings": "настройках клавиатуры",
   "Turn on Yogurt": "Включите Yogurt",
   "If it’s missing, drag the icon into the list.": "Если его нет, перетащите значок в список."
 }

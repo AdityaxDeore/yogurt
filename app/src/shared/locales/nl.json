@@ -1252,7 +1252,8 @@
   "Meeting dates": "Datums van meetings",
   "Done": "Klaar",
   "Finish in System Settings": "Voltooi in Systeeminstellingen",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Kies in de toetsenbordinstellingen ‘Doe niets’ voor de wereldboltoets.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "Kies in de {settings} ‘Doe niets’ voor de wereldboltoets.",
+  "Keyboard settings": "toetsenbordinstellingen",
   "Turn on Yogurt": "Schakel Yogurt in",
   "If it’s missing, drag the icon into the list.": "Ontbreekt Yogurt? Sleep het pictogram naar de lijst."
 }

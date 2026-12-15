@@ -1278,7 +1278,8 @@
   "Meeting dates": "Datele întâlnirilor",
   "Done": "Gata",
   "Finish in System Settings": "Finalizați în Configurări sistem",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "În configurările tastaturii, alegeți „Nicio acțiune” pentru tasta Glob.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "În {settings}, alegeți „Nicio acțiune” pentru tasta Glob.",
+  "Keyboard settings": "configurările tastaturii",
   "Turn on Yogurt": "Activați Yogurt",
   "If it’s missing, drag the icon into the list.": "Dacă lipsește, trageți pictograma în listă."
 }

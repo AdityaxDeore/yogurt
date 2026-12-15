@@ -1255,7 +1255,8 @@
   "Meeting dates": "Ημερομηνίες συναντήσεων",
   "Done": "Τέλος",
   "Finish in System Settings": "Ολοκλήρωση στις Ρυθμίσεις συστήματος",
-  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Στις ρυθμίσεις πληκτρολογίου, επιλέξτε «Καμία ενέργεια» για το πλήκτρο υδρογείου.",
+  "In {settings}, set the Globe key to “Do Nothing”.": "Στις {settings}, επιλέξτε «Καμία ενέργεια» για το πλήκτρο υδρογείου.",
+  "Keyboard settings": "ρυθμίσεις πληκτρολογίου",
   "Turn on Yogurt": "Ενεργοποιήστε το Yogurt",
   "If it’s missing, drag the icon into the list.": "Αν λείπει, σύρετε το εικονίδιο στη λίστα."
 }
