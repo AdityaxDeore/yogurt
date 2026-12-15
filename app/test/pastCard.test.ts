@@ -37,6 +37,16 @@ it('uses the short AI line ahead of a summary and leaves a note without either o
   expect(render({ c: { ...meeting, state: 'prepared' } })).not.toContain('past-note-preview')
 })
 
+it('shows the preview once the summary status clears, even before the short line is ready', () => {
+  const c = { ...meeting, preview: 'The team agreed to release this week.' }
+  for (const summaryStatus of ['waiting', 'writing'] as const) {
+    expect(render({ c: { ...c, summaryStatus } })).not.toContain('past-note-preview')
+  }
+  const done = render({ c: { ...c, summaryStatus: 'done' } })
+  expect(done.replace(/<[^>]+>/g, '')).toContain(c.preview)
+  expect(done).not.toContain('Summarizing')
+})
+
 it('shows an empty prepared note without attendees or a recording duration', () => {
   const html = render({ c: { ...meeting, state: 'prepared', endedAt: null } })
   expect(html).toContain('data-meeting-id="meeting"')
