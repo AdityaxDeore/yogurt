@@ -7,8 +7,8 @@ const STILL = [.35, .525, .7, .525, .35]
 type Props = {
   height: number; className?: string; testId: string; paused?: boolean; stillBars?: boolean; restOpacity?: number
   source?: 'widget' | 'dictation' | 'illustration'
-  /** Play one complete illustrated phrase and hand off only once the bars have settled. */
-  onPhraseEnd?: () => void
+  /** Return 'repeat' to replay the illustrated phrase, including its opening pause. */
+  onPhraseEnd?: () => 'repeat' | void
 }
 
 // Scale the centreline. Its non-scaling stroke retains the same round caps at every height.
@@ -76,7 +76,10 @@ export function LevelBars({ height, className = '', testId, paused = false, stil
         })
         // All five bars share a timeline. Ignore a finish event from a cancelled phrase.
         const last = animations.at(-1)
-        if (last) last.onfinish = () => { if (animations.at(-1) === last) finishPhrase() }
+        if (last) last.onfinish = () => {
+          if (animations.at(-1) !== last || finishPhrase() !== 'repeat') return
+          for (const animation of animations) animation.play()
+        }
         return
       }
       if (duration > 0) segment(0, duration, false)

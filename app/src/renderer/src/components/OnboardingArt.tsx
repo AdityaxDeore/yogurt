@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AudioLines, CalendarDays, Check, FileText, Mic, PhoneOff, Plus, Video, X } from './Icons'
 import type { GranolaStatus } from '../../../shared/granola'
 import type { PermissionKind } from '../../../shared/types'
@@ -107,24 +107,25 @@ export function ScreenArt({ kind }: { kind: PermissionKind }) {
 
 type Channel = 'mic' | 'systemAudio'
 
-/** A single source plays once. With both allowed, each phrase hands over to the other source. */
+/** Give the other source a turn if it's available, otherwise let the only source continue. */
 export function nextMeterTurn(active: readonly Channel[], finished: Channel) {
-  return active.find(kind => kind !== finished)
+  return active.find(kind => kind !== finished) ?? active[0]
 }
 
 export function RecordArt({ active }: { active: readonly Channel[] }) {
   const granted = useRef(active)
   const [speaker, setSpeaker] = useState<Channel | undefined>(active[0])
-  useEffect(() => {
-    const added = active.find(kind => !granted.current.includes(kind))
+  useLayoutEffect(() => {
     granted.current = active
-    if (!speaker || !active.includes(speaker)) setSpeaker(added)
+    if (!speaker || !active.includes(speaker)) setSpeaker(active[0])
   }, [active, speaker])
   // A grant during a phrase changes who goes next without restarting the current meter.
   const handOff = useCallback(() => {
-    const allowed = granted.current
-    setSpeaker(current => current && nextMeterTurn(allowed, current))
-  }, [])
+    if (!speaker) return
+    const next = nextMeterTurn(granted.current, speaker)
+    if (next === speaker) return 'repeat' as const
+    setSpeaker(next)
+  }, [speaker])
   const speaking = speaker && active.includes(speaker) ? speaker : undefined
   const lanes = [
     { kind: 'mic' as const, Icon: Mic, who: t('You'), from: t('Microphone') },
