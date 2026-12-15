@@ -133,6 +133,7 @@ import { companionDeviceName } from './companion/deviceName'
 import { createCompanion, type Companion } from './companion'
 import { askSources } from './companion/handlers'
 import { hookCompanion } from './companion/ipc'
+import { scrubLogFiles } from './logScrub'
 import { companionWanted } from './companion/gate'
 import { copyFile, mkdir, rename } from 'node:fs/promises'
 import type { RecordingIndicator, NoteSaveResult, StartResult } from '../shared/types'
@@ -149,6 +150,8 @@ const systemCerts = trustSystemCertificates()
 // HTTPS_PROXY and the like, which the system's network reads by itself only on Linux (before ready; #199)
 if (!isFake()) for (const [name, value] of Object.entries(proxySwitches(process.env))) app.commandLine.appendSwitch(name, value)
 mkdirSync(userDataDir(), { recursive: true })
+// names and captions that versions before 0.3.37 wrote into main.log are masked, once, before anything new is logged
+try { scrubLogFiles(join(userDataDir(), 'logs', 'main.log')) } catch { /* never let this stop the app */ }
 logToFile(join(userDataDir(), 'logs', 'main.log'))
 hookRendererErrors()
 // logged, never a dialog: one bad message or a failed promise must not stop a recording
