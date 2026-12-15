@@ -814,15 +814,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-tab-label { display:block;text-align:start;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 /* Size each tab for its selected weight so switching tabs keeps every label in place. */
 .note-tab-label::after { content:attr(data-label);display:block;height:0;visibility:hidden;font-weight:600; }
-.note-copy-slot { display:flex;align-items:center;margin-inline-start:auto;min-width:0; }
-.note-copy-slot:empty { display:none; }
-.note-copy { padding-inline:8px;min-width:0; }
-.note-copy[data-tone=error] { color:var(--danger); }
-.note-copy>svg { flex:none; }
-.note-copy>span { overflow:hidden;text-overflow:ellipsis; }
 @container note-tabs (width < 500px) {
-  .note-copy>span { display:none; }
-  .note-copy-slot { flex:none; }
   .note-primary-tabs { --tab-gap:15px; }
 }
 @media (max-height:600px) {

@@ -34,9 +34,10 @@ it.each(['recording', 'paused', 'stopped'])('the row context menu and the note m
     if (recording) expect(markup).toContain(`data-icon="${paused ? 'Play' : 'Pause'}"`)
   }
 })
-it('keeps Resume recording in the note menu without a microphone submenu', () => {
-  const markup = html(h(NoteMenu, { onResume: vi.fn(), recording: false, onRename: vi.fn(), onDelete: vi.fn(), generation: undefined, hasSummary: false, edited: false, rewriteOpen: false, setRewriteOpen: vi.fn(), onWriteAgain: vi.fn() }))
-  expect(markup).toContain('Resume recording')
+it('keeps Resume recording and microphone choices out of the note overflow', () => {
+  const markup = html(h(NoteMenu, { recording: false, onRename: vi.fn(), onDelete: vi.fn(), generation: undefined, hasSummary: false, edited: false, rewriteOpen: false, setRewriteOpen: vi.fn(), onWriteAgain: vi.fn() }))
+  expect(markup).toContain('Rename')
+  expect(markup).not.toContain('Resume recording')
   expect(markup).not.toContain('data-testid="recording-mic-choice"')
 })
 

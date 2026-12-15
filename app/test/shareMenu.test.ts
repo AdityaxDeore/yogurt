@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { Menu } from '@base-ui/react/menu'
 import { ShareMenu } from '../src/renderer/src/components/ShareMenu'
-import { Check, CircleAlert, Copy } from '../src/renderer/src/components/Icons'
+import { Check, CircleAlert } from '../src/renderer/src/components/Icons'
 import { retryToast, toasts } from '../src/renderer/src/components/TrashToast'
 import { flushOpenNotes } from '../src/renderer/src/noteAutosave'
 import { LOCALES, setLanguage } from '../src/shared/i18n'
@@ -25,7 +25,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
 }))
 vi.mock('../src/renderer/src/components/TrashToast', () => ({ toasts: { add: vi.fn(), close: vi.fn() }, retryToast: vi.fn() }))
 vi.mock('../src/renderer/src/noteAutosave', () => ({ flushOpenNotes: vi.fn() }))
-vi.mock('react-dom', async original => ({ ...await original<typeof import('react-dom')>(), createPortal: (children: ReactNode) => children }))
 
 const live: SharedLink = { id: 'link', meetingId: 'note', title: 'Planning', startedAt: 1, createdAt: 2, expiresAt: 2000, transcript: false, status: 'live', meetingDeleted: false }
 const list = vi.fn(), copyLink = vi.fn(), copy = vi.fn(), save = vi.fn(), beforeUse = vi.fn()
@@ -170,71 +169,58 @@ it('preserves copy targets, the save guard, transcript copying and the copy shor
   expect(beforeUse).toHaveBeenCalledOnce()
 })
 
-it.each(['enhanced', 'mine'] as const)('confirms a %s copy on its button, announces it once, then restores the label', async shown => {
-  props = { ...props, shown, copySlot: {} as HTMLElement }
-  draw(); await settle()
-  const label = find('note-copy').props['aria-label']
-  find('note-copy').props.onClick(); await settle()
+it.each(['enhanced', 'mine'] as const)('confirms a %s copy at Share, announces it once, then clears feedback', async shown => {
+  props = { ...props, shown }
+  await open()
+  expect(find('note-copy')).toBeUndefined()
+  await choose(shown === 'enhanced' ? 'share-copy-summary' : 'share-copy-notes')
   expect(copy).toHaveBeenCalledExactlyOnceWith('note', 'notes', shown)
-  expect(find('note-copy').props['aria-label']).toBe('Copied')
-  expect(find('note-copy').props.children[0].type).toBe(Check)
-  expect(find('note-copy').props.children[1].props).toMatchObject({ text: 'Copied', widest: label })
-  expect(find('share-said').props.children).toBeFalsy()
-  expect(find('share-button').props['data-state']).toBe('idle')
+  expect(find('share-success').type).toBe(Check)
+  expect(find('share-said').props['data-tone']).toBe('copied')
+  expect(find('share-button').props['data-state']).toBe('copied')
   expect(elements(tree).filter(el => el.props.role === 'status').map(el => el.props.children)).toEqual(['Copied'])
   vi.runOnlyPendingTimers(); draw()
-  expect(find('note-copy').props['aria-label']).toBe(label)
-  expect(find('note-copy').props.children[0].type).toBe(Copy)
-  expect(find('note-copy').props.children[1].props.text).toBe(label)
+  expect(find('share-success')).toBeUndefined()
+  expect(find('share-said').props.children).toBeFalsy()
+  expect(find('share-button').props['data-state']).toBe('idle')
 })
 
 it.each([
   ['failed', "Couldn't copy. Try again."], ['nothing', 'Nothing to copy yet'], ['rejected', "Couldn't copy. Try again."],
   ['unsaved', "Couldn't save your latest changes. Try again before copying."], ['save rejected', "Couldn't save your latest changes. Try again before copying."],
-])('keeps the %s copy outcome on the button with an error tone', async (result, text) => {
-  props = { ...props, copySlot: {} as HTMLElement }
+])('reports the %s copy outcome at Share without a success indicator', async (result, text) => {
   if (result === 'unsaved') beforeUse.mockResolvedValue(false)
   else if (result === 'save rejected') beforeUse.mockRejectedValue(new Error('save'))
   else if (result === 'rejected') copy.mockRejectedValue(new Error('clipboard'))
   else copy.mockResolvedValue(result)
-  draw(); await settle(); find('note-copy').props.onClick(); await settle()
-  expect(find('note-copy').props).toMatchObject({ 'aria-label': text, 'data-tone': 'error' })
-  expect(find('note-copy').props.children[0].type).toBe(CircleAlert)
-  expect(find('share-said').props.children).toBeFalsy()
+  await open(); await choose('share-copy-summary')
+  expect(find('share-said').props['data-tone']).toBe(result === 'nothing' ? 'notice' : 'error')
+  expect(elements(find('share-said')).some(el => el.type === CircleAlert)).toBe(result !== 'nothing')
+  expect(find('share-success')).toBeUndefined()
   expect(elements(tree).filter(el => el.props.role === 'status').map(el => el.props.children)).toEqual([text])
   if (result === 'unsaved' || result === 'save rejected') expect(copy).not.toHaveBeenCalled()
 })
 
-it('names the personal-notes fallback on the copy button', async () => {
-  props = { ...props, status: 'empty', copySlot: {} as HTMLElement }
-  draw(); await settle(); find('note-copy').props.onClick(); await settle()
-  expect(copy).toHaveBeenCalledExactlyOnceWith('note', 'notes', 'mine')
-  expect(find('note-copy').props['aria-label']).toBe('Copied your notes')
-  expect(find('note-copy').props.children[0].type).toBe(Check)
-  expect(find('share-said').props.children).toBeFalsy()
-})
-
-it.each(['visible', 'offscreen', 'absent'])('puts shortcut feedback at the copy button only when it is %s', async location => {
-  props = { ...props, copySlot: location === 'absent' ? null : {} as HTMLElement }
-  Object.assign(window, { innerWidth: 1100, innerHeight: 900 })
+it.each([
+  ['enhanced', 'done', 'enhanced', 'Copied'],
+  ['mine', 'done', 'mine', 'Copied'],
+  ['enhanced', 'empty', 'mine', 'Copied your notes'],
+] as const)('shows shortcut feedback at Share for %s when the summary is %s', async (shown, status, target, message) => {
+  props = { ...props, shown, status }
   draw(); await settle()
-  if (location !== 'absent') find('note-copy').props.ref.current = { getBoundingClientRect: () => ({ width: 120, height: 28, left: 300, right: 420, top: location === 'visible' ? 120 : 1000, bottom: location === 'visible' ? 148 : 1028 }) }
   const key = vi.mocked(window.addEventListener).mock.calls.filter(([name]) => name === 'keydown').at(-1)![1] as (e: unknown) => void
   key({ key: 'C', shiftKey: true, metaKey: true, ctrlKey: false, altKey: false, repeat: false, preventDefault() {} }); await settle()
-  expect(copy).toHaveBeenCalledExactlyOnceWith('note', 'notes', 'enhanced')
-  if (location === 'visible') {
-    expect(find('note-copy').props['aria-label']).toBe('Copied')
-    expect(find('share-said').props.children).toBeFalsy()
-  } else expect(find('share-success')).toBeDefined()
-  expect(elements(tree).filter(el => el.props.role === 'status').map(el => el.props.children)).toEqual(['Copied'])
+  expect(copy).toHaveBeenCalledExactlyOnceWith('note', 'notes', target)
+  expect(find('share-success')).toBeDefined()
+  expect(find('share-said').props['data-tone']).toBe('copied')
+  expect(elements(tree).filter(el => el.props.role === 'status').map(el => el.props.children)).toEqual([message])
 })
 
-it.each(['share-copy-summary', 'share-copy-link'])('keeps %s menu feedback under Share even with a visible copy button', async action => {
-  props = { ...props, copySlot: {} as HTMLElement }; list.mockResolvedValue([live])
+it.each(['share-copy-summary', 'share-copy-notes', 'share-copy-link'])('keeps %s feedback under Share with a single announcement', async action => {
+  list.mockResolvedValue([live])
   await open(); await choose(action)
   expect(find('share-said').props['data-tone']).toBe('copied')
   expect(find('share-success')).toBeDefined()
-  expect(find('note-copy').props['aria-label']).toBe('Copy summary')
   expect(find('share-said').props['aria-hidden']).toBe('true')
   expect(elements(tree).filter(el => el.props.role === 'status').map(el => el.props.children)).toEqual(['Copied'])
 })

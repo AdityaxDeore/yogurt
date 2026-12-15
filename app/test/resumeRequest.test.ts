@@ -290,30 +290,32 @@ it.each([undefined, 2 * 60_000, 30 * 60_000])('moves Resume at the later of Stop
   expect(find(tree, 'note-resume')?.props.primaryLabel).toBe('Resume recording')
   expect(find(tree, 'StartRecording')?.props.primaryLabel).toBe('Resume recording')
   expect(find(tree, 'StartRecording')?.props.newNote).toBeUndefined()
-  expect(find(tree, NoteMenu)?.props.onResume).toBeUndefined()
+  expect(find(tree, 'StartRecording')?.props.onResume).toBeUndefined()
   vi.advanceTimersByTime(1); await render()
   expect(find(tree, 'note-resume')).toBeUndefined()
   expect(find(tree, 'StartRecording')?.props.newNote).toBe(true)
-  expect(find(tree, NoteMenu)?.props.onResume).toBeTypeOf('function')
+  expect(find(tree, NoteMenu)?.props.onResume).toBeUndefined()
+  expect(find(tree, 'StartRecording')?.props.onResume).toBeTypeOf('function')
   unmount(); await render(); await render()
   expect(find(tree, 'note-resume')).toBeUndefined()
   expect(find(tree, 'StartRecording')?.props.newNote).toBe(true)
-  ;(find(tree, NoteMenu)!.props.onResume as () => void)(); await render()
+  ;(find(tree, 'StartRecording')!.props.onResume as () => void)(); await render()
   expect(find(tree, 'resume-confirm')).toBeDefined()
   expect(resume).not.toHaveBeenCalled()
 })
 
-it('keeps the status beside Share and retains the old-note Resume menu and data protections', async () => {
+it('keeps the status beside Share and protects unavailable notes in the recording menu', async () => {
   meeting.endedAt = null
   await render(); await render()
   expect(find(tree, TranscriptionControl)?.props.summarizing).toBe(true)
   expect(find(tree, 'note-resume')).toBeUndefined()
-  expect(find(tree, NoteMenu)?.props.onResume).toBeTypeOf('function')
-  expect(find(tree, NoteMenu)?.props.resumeDisabled).toBe(false)
+  expect(find(tree, NoteMenu)?.props.onResume).toBeUndefined()
+  expect(find(tree, 'StartRecording')?.props.onResume).toBeTypeOf('function')
+  expect(find(tree, 'StartRecording')?.props.primaryBusy).toBe(false)
   const saved = meeting
   for (const patch of [{ trashedAt: 1 }, { source: 'audio-file' }, { stopSavePending: true }] as const) {
     meeting = { ...saved, ...patch }; meetingChanged(); await render(); await render()
-    expect(find(tree, NoteMenu)?.props.onResume).toBeUndefined()
+    expect(find(tree, 'StartRecording')?.props.onResume).toBeUndefined()
     expect(find(tree, 'note-resume')).toBeUndefined()
     expect(find(tree, 'StartRecording')?.props.newNote).toBe(true)
   }
@@ -419,7 +421,7 @@ it('after a live recording the page moves once to Summary and the loader follows
   expect(find(tree, 'note-transcript-phase')!.props).toMatchObject({ hidden: true, children: 'Transcribing…' })
   expect(find(tree, NoteMenu)?.props.generation).toMatchObject({ reason: 'Transcribing…' })
   expect((find(tree, NoteMenu)?.props.transcription as { reason?: string }).reason).toBe('Transcribing…')
-  expect(find(tree, NoteMenu)?.props.resumeDisabled).toBe(false)
+  expect(find(tree, 'StartRecording')?.props.primaryBusy).toBe(false)
   // the speakers land on the Transcript tab, unwatched: nothing moves
   transcriptChanged(meeting.id); await step()
   // The summary is queued. The same action now stops summarization.
