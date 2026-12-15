@@ -56,6 +56,7 @@ import { proxyAwareFetch, proxySwitches } from './proxyFetch'
 import { wavOf } from './fakeCapture'
 import { askFakeNotifications, chatMeetings, fakeAccess, fakeDownloadDeps, fakeHardware, fakeHelper, fakeNow, fakeSettingsOpened, installFakeHooks, manyMeetings, messyMeeting, mediaCalls, previewMeetings, waitForFakeAudioMetadata } from './fake'
 import { createPermissions } from './permissions'
+import { hookAccessibilityPanel } from './accessibilityPanel'
 import { hookPreferences, onboardingShowing } from './preferences'
 import { BOOT } from '../shared/onboarding'
 import { loginItemOn, openedAtLogin, setLoginItem, syncLoginItem } from './loginItem'
@@ -245,6 +246,7 @@ function createWindow() {
   })
   presentMain = keepMainWindow(win, { background: BACKGROUND, canClose: () => allowQuit, activate: () => app.focus({ steal: true }),
     closeTo: () => closeAction(process.platform, menuBar?.shown() ?? true), glass: process.platform === 'darwin', lift: process.platform === 'darwin', maximize: place.maximized })
+  if (process.platform === 'darwin') hookAccessibilityPanel(win, onboardingShowing, spawnHelperWatch(helperPath, 'settings-watch'))
   // the launch's catch-up reads the whole library on this thread: it waits for the first screen to hand over (BOOT), or 10 s
   launched = new Promise((resolve) => { setTimeout(resolve, 10_000); win!.once('ready-to-show', () => setTimeout(resolve, BOOT.showAfterMs + BOOT.minShownMs)) })
   if (process.platform !== 'darwin') {

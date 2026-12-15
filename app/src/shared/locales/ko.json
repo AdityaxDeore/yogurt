@@ -462,7 +462,6 @@
   "Yogurt {version} is ready": "Yogurt {version} 준비 완료",
   "You": "나",
   "You can import once the recording stops.": "녹음이 멈추면 가져올 수 있어요.",
-  "Your Mac's sound": "Mac 사운드",
   "Your conversations will show up here.": "대화가 여기에 표시돼요.",
   "Your meetings": "내 회의",
   "Your name": "내 이름",
@@ -1173,5 +1172,10 @@
   "Your words appear in a small bar while you dictate.": "받아쓰기 중에 말한 내용이 작은 막대에 표시됩니다.",
   "iOS and Watch beta": "iOS 및 Watch 베타",
   "Week of {date}": "{date} 주",
-  "Meeting dates": "회의 날짜"
+  "Meeting dates": "회의 날짜",
+  "Done": "완료",
+  "Finish in System Settings": "시스템 설정에서 완료하기",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "키보드 설정에서 지구본 키를 ‘아무 동작 안 함’으로 설정하세요.",
+  "Turn on Yogurt": "Yogurt 켜기",
+  "If it’s missing, drag the icon into the list.": "목록에 없으면 아이콘을 목록으로 드래그하세요."
 }

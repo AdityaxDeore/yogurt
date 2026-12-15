@@ -17,10 +17,10 @@ function suspendShortcuts(on: boolean) {
   window.yogurt.openShortcut.pick(on)
 }
 
-export function ShortcutSetting({ kind, s, onChange, onRefresh, side = 'left' }: {
+export function ShortcutSetting({ kind, s, onChange, onRefresh, onboarding = false }: {
   kind: 'dictation' | 'mic' | 'recording' | 'open'; s: ShortcutState; onChange(shortcut: string): Promise<ShortcutState>; onRefresh?(): void
-  /** where the recorder opens from the shortcut: beside it (Settings), or under it where there is no room beside */
-  side?: 'left' | 'bottom'
+  /** First run has a single row, with room for the recorder and keyboard guidance below it. */
+  onboarding?: boolean
 }) {
   const dictation = kind === 'dictation', enabled = !dictation || !!s.on
   const prefix = kind
@@ -141,7 +141,8 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, side = 'left' }:
     save: t("Couldn't save your changes"),
   }
   const taken = s.taken && !recording
-  return (
+  const explainGlobe = dictation && mac() && s.shortcut === 'Fn' && fnAction !== undefined && fnAction !== false
+  const row = (
     <div className="settings-row" onFocus={() => setShortcutFocused(true)}
       onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setShortcutFocused(false) }}>
       <div className="settings-row-copy">
@@ -155,7 +156,7 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, side = 'left' }:
         {dictation && mac() && <div className={showFn ? undefined : 'invisible'} inert={!showFn}>
           {(s.fnStatus === 'permission' || !s.canPaste) && <button className="text-action" onMouseDown={e => e.preventDefault()} onClick={() => { cancel(); void window.yogurt.permissions.open('accessibility').then(onRefresh) }}>{t('Allow Accessibility to use Fn.')}</button>}
           {s.fnStatus === 'unavailable' && <p className="settings-description">{t('Fn is unavailable.')}</p>}
-          {s.shortcut === 'Fn' && fnAction !== undefined && fnAction !== false && <p className="settings-description">{fnAction && t('macOS also uses Fn.')} {t('In System Settings → Keyboard, set “Press 🌐 key to” to “Do Nothing”.')}</p>}
+          {!onboarding && explainGlobe && <p className="settings-description">{fnAction && t('macOS also uses Fn.')} {t('In System Settings → Keyboard, set “Press 🌐 key to” to “Do Nothing”.')}</p>}
         </div>}
       </div>
       <div className="settings-shortcut-control" data-presets={dictation || undefined}>
@@ -165,12 +166,12 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, side = 'left' }:
         }}>
           <Popover.Trigger ref={shortcutButton} type="button" disabled={!enabled} data-testid={`${prefix}-shortcut`}
             aria-pressed={recording} aria-invalid={s.taken || undefined} data-taken={s.taken || undefined}
-            aria-describedby={`${prefix}-shortcut-hint`} aria-errormessage={taken ? `${prefix}-shortcut-error` : undefined} aria-label={`${label}: ${keys || t('Add shortcut')}`}
+            aria-describedby={`${prefix}-shortcut-hint${onboarding && explainGlobe ? ' globe-hint' : ''}`} aria-errormessage={taken ? `${prefix}-shortcut-error` : undefined} aria-label={`${label}: ${keys || t('Add shortcut')}`}
             className="settings-select settings-shortcut-trigger" data-empty={!keys || undefined}>
             {keys ? <ShortcutKeys value={keys} /> : t('Add shortcut')}
           </Popover.Trigger>
           {recording && enabled && <Popover.Portal>
-            <Popover.Positioner anchor={shortcutButton} side={side} align={side === 'left' ? 'center' : 'end'} sideOffset={8} collisionPadding={16} positionMethod="fixed" className="settings-shortcut-positioner">
+            <Popover.Positioner anchor={shortcutButton} side={onboarding ? 'bottom' : 'left'} align={onboarding ? 'end' : 'center'} sideOffset={8} collisionPadding={16} positionMethod="fixed" className="settings-shortcut-positioner">
               <Popover.Popup ref={capture} data-testid={`${prefix}-shortcut-recorder`} data-shortcut-recorder
                 className="settings-shortcut-popover" initialFocus={capture} finalFocus={() => restoreFocus.current ? shortcutButton.current : false}
                 aria-label={label} aria-describedby={`${prefix}-recorder-instructions${invalid ? '' : ` ${prefix}-recorder-cue`}`} aria-errormessage={invalid ? `${prefix}-recorder-cue` : undefined} aria-invalid={!!invalid || undefined}
@@ -203,4 +204,9 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh, side = 'left' }:
       </div>
     </div>
   )
+  if (!onboarding) return row
+  return <>
+    <div className="ob-shortcut settings-group">{row}</div>
+    {explainGlobe && <p id="globe-hint" className="mt-2 text-xs leading-[18px] text-muted">{t('In Keyboard settings, set the Globe key to “Do Nothing”.')}</p>}
+  </>
 }

@@ -478,7 +478,6 @@
   "Yogurt {version} is ready": "Yogurt {version} מוכן",
   "You": "את/ה",
   "You can import once the recording stops.": "אפשר לייבא אחרי שההקלטה נעצרת.",
-  "Your Mac's sound": "הצליל של ה־Mac",
   "Your conversations will show up here.": "השיחות שלך יופיעו כאן.",
   "Your meetings": "הפגישות שלך",
   "Your name": "השם שלך",
@@ -1263,5 +1262,10 @@
   "Your words appear in a small bar while you dictate.": "המילים שלך מופיעות בסרגל קטן בזמן ההכתבה.",
   "iOS and Watch beta": "בטא ל-iOS ול-Watch",
   "Week of {date}": "השבוע של {date}",
-  "Meeting dates": "תאריכי פגישות"
+  "Meeting dates": "תאריכי פגישות",
+  "Done": "סיום",
+  "Finish in System Settings": "השלמת ההגדרה בהגדרות המערכת",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "בהגדרות המקלדת, יש לבחור ״ללא פעולה״ עבור מקש הגלובוס.",
+  "Turn on Yogurt": "הפעלת Yogurt",
+  "If it’s missing, drag the icon into the list.": "אם Yogurt חסר, יש לגרור את הסמל לרשימה."
 }

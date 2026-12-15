@@ -462,7 +462,6 @@
   "Yogurt {version} is ready": "Yogurt {version} đã sẵn sàng",
   "You": "Bạn",
   "You can import once the recording stops.": "Bạn có thể nhập khi đã dừng ghi.",
-  "Your Mac's sound": "Âm thanh của máy Mac",
   "Your conversations will show up here.": "Các cuộc trò chuyện của bạn sẽ hiện ở đây.",
   "Your meetings": "Cuộc họp của bạn",
   "Your name": "Tên của bạn",
@@ -1173,5 +1172,10 @@
   "Your words appear in a small bar while you dictate.": "Lời bạn nói xuất hiện trong một thanh nhỏ khi đọc chính tả.",
   "iOS and Watch beta": "Bản beta iOS và Watch",
   "Week of {date}": "Tuần của {date}",
-  "Meeting dates": "Ngày họp"
+  "Meeting dates": "Ngày họp",
+  "Done": "Xong",
+  "Finish in System Settings": "Hoàn tất trong Cài đặt hệ thống",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Trong cài đặt bàn phím, chọn “Không làm gì” cho phím Địa cầu.",
+  "Turn on Yogurt": "Bật Yogurt",
+  "If it’s missing, drag the icon into the list.": "Nếu không thấy, hãy kéo biểu tượng vào danh sách."
 }

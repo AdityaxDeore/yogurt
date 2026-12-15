@@ -474,7 +474,6 @@
   "Yogurt {version} is ready": "A Yogurt {version} készen áll",
   "You": "Te",
   "You can import once the recording stops.": "A felvétel leállása után importálhatsz.",
-  "Your Mac's sound": "A Mac hangja",
   "Your conversations will show up here.": "A beszélgetéseid itt jelennek meg.",
   "Your meetings": "A megbeszéléseid",
   "Your name": "A neved",
@@ -1203,5 +1202,10 @@
   "Your words appear in a small bar while you dictate.": "Diktálás közben a szavaid egy kis sávban jelennek meg.",
   "iOS and Watch beta": "iOS- és Watch-béta",
   "Week of {date}": "{date} hete",
-  "Meeting dates": "Megbeszélések dátumai"
+  "Meeting dates": "Megbeszélések dátumai",
+  "Done": "Kész",
+  "Finish in System Settings": "Befejezés a Rendszerbeállításokban",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "A billentyűzet beállításaiban válaszd a Földgömb billentyűhöz a „Semmittevés” lehetőséget.",
+  "Turn on Yogurt": "Kapcsold be a Yogurtot",
+  "If it’s missing, drag the icon into the list.": "Ha hiányzik, húzd az ikont a listába."
 }

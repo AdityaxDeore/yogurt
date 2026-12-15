@@ -462,7 +462,6 @@
   "Yogurt {version} is ready": "Yogurt {version} 已就緒",
   "You": "你",
   "You can import once the recording stops.": "錄音停止後就能匯入。",
-  "Your Mac's sound": "Mac 的聲音",
   "Your conversations will show up here.": "你的對話會顯示在這裡。",
   "Your meetings": "你的會議",
   "Your name": "你的名字",
@@ -1173,5 +1172,10 @@
   "Your words appear in a small bar while you dictate.": "聽寫時，你說的話會顯示在小橫條中。",
   "iOS and Watch beta": "iOS 和 Watch 測試版",
   "Week of {date}": "{date}當週",
-  "Meeting dates": "會議日期"
+  "Meeting dates": "會議日期",
+  "Done": "完成",
+  "Finish in System Settings": "在「系統設定」中完成",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "在鍵盤設定中，將地球儀鍵設為「不執行任何動作」。",
+  "Turn on Yogurt": "開啟 Yogurt",
+  "If it’s missing, drag the icon into the list.": "若列表中沒有 Yogurt，請將圖像拖入列表。"
 }

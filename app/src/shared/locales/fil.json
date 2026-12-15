@@ -474,7 +474,6 @@
   "Yogurt {version} is ready": "Handa na ang Yogurt {version}",
   "You": "Ikaw",
   "You can import once the recording stops.": "Puwede kang mag-import kapag huminto na ang recording.",
-  "Your Mac's sound": "Tunog ng Mac mo",
   "Your conversations will show up here.": "Lalabas dito ang mga pag-uusap mo.",
   "Your meetings": "Mga meeting mo",
   "Your name": "Pangalan mo",
@@ -1230,5 +1229,10 @@
   "Your words appear in a small bar while you dictate.": "Lumalabas ang mga salita mo sa maliit na bar habang nagdidikta ka.",
   "iOS and Watch beta": "Beta para sa iOS at Watch",
   "Week of {date}": "Linggo ng {date}",
-  "Meeting dates": "Mga petsa ng meeting"
+  "Meeting dates": "Mga petsa ng meeting",
+  "Done": "Tapos na",
+  "Finish in System Settings": "Tapusin sa System Settings",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Sa mga setting ng Keyboard, piliin ang “Do Nothing” para sa Globe key.",
+  "Turn on Yogurt": "I-on ang Yogurt",
+  "If it’s missing, drag the icon into the list.": "Kung wala ito, i-drag ang icon sa listahan."
 }

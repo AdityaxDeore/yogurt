@@ -474,7 +474,6 @@
   "Yogurt {version} is ready": "Yogurt {version} on valmis",
   "You": "Sinä",
   "You can import once the recording stops.": "Voit tuoda, kun tallennus on pysähtynyt.",
-  "Your Mac's sound": "Macisi ääni",
   "Your conversations will show up here.": "Keskustelusi näkyvät täällä.",
   "Your meetings": "Kokouksesi",
   "Your name": "Nimesi",
@@ -1254,5 +1253,10 @@
   "Your words appear in a small bar while you dictate.": "Sanasi näkyvät pienessä palkissa sanelun aikana.",
   "iOS and Watch beta": "iOS- ja Watch-beta",
   "Week of {date}": "Viikko {date} alkaen",
-  "Meeting dates": "Kokousten päivät"
+  "Meeting dates": "Kokousten päivät",
+  "Done": "Valmis",
+  "Finish in System Settings": "Viimeistele Järjestelmäasetuksissa",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Valitse näppäimistöasetuksissa maapallonäppäimelle ”Älä tee mitään”.",
+  "Turn on Yogurt": "Ota Yogurt käyttöön",
+  "If it’s missing, drag the icon into the list.": "Jos Yogurt puuttuu, vedä kuvake luetteloon."
 }

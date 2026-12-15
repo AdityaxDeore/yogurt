@@ -1,4 +1,6 @@
 import tile from '../../../../build/icons/128x128.png'
+import macLight from '../assets/app-icons/mac-default.png'
+import macDark from '../assets/app-icons/mac-dark.png'
 import { MARK, MARK_FIT, WORD } from '../../../shared/logo'
 
 /** The Yogurt mark. */
@@ -21,9 +23,9 @@ export function Wordmark({ height = 32 }: { height?: number }) {
 }
 
 /** The app tile used by the call prompt and its onboarding illustration. */
-export function AppIcon({ className }: { className: string }) {
+export function AppIcon({ className, onboarding = false }: { className: string; onboarding?: boolean }) {
   return <picture className={className}>
-    <source media="(prefers-color-scheme: dark)" srcSet="./prompt-icon-dark.png" />
-    <img src={tile} alt="" className="size-full" />
+    <source media="(prefers-color-scheme: dark)" srcSet={onboarding ? macDark : './prompt-icon-dark.png'} />
+    <img src={onboarding ? macLight : tile} alt="" className="size-full" />
   </picture>
 }

@@ -97,7 +97,7 @@ export function DictationPill({ view, illustration = false }: { view: DictationV
         ? <p className="dictation-note" data-testid="dictation-note">{note}</p>
         : <span className="dictation-meter" aria-hidden="true">
             {/* the speech model is still loading: a spinner, not bars that look like it isn't hearing */}
-            {view.state !== 'loading' && <LevelBars testId="dictation-wave" source="dictation" height={16} paused={illustration || view.state === 'starting'} stillBars={illustration} />}
+            {view.state !== 'loading' && <LevelBars testId="dictation-wave" source={illustration ? 'illustration' : 'dictation'} height={16} paused={view.state === 'starting'} stillBars={illustration} />}
             {view.state !== 'listening' && view.state !== 'starting' && <LoaderCircle size={14} data-testid={view.state === 'loading' ? 'dictation-loading' : undefined} className="animate-spin motion-reduce:animate-none" />}
           </span>}
       {live?.words && <span className="dictation-live" data-testid="dictation-words" dir="auto" aria-hidden="true">

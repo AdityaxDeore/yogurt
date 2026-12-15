@@ -462,7 +462,6 @@
   "Yogurt {version} is ready": "Yogurt {version} sudah siap",
   "You": "Kamu",
   "You can import once the recording stops.": "Anda bisa mengimpor setelah rekaman berhenti.",
-  "Your Mac's sound": "Suara Mac Anda",
   "Your conversations will show up here.": "Percakapan Anda akan muncul di sini.",
   "Your meetings": "Rapat Anda",
   "Your name": "Nama Anda",
@@ -1173,5 +1172,10 @@
   "Your words appear in a small bar while you dictate.": "Kata-kata Anda muncul di bilah kecil saat Anda mendikte.",
   "iOS and Watch beta": "Beta iOS dan Watch",
   "Week of {date}": "Minggu {date}",
-  "Meeting dates": "Tanggal rapat"
+  "Meeting dates": "Tanggal rapat",
+  "Done": "Selesai",
+  "Finish in System Settings": "Selesaikan di Pengaturan Sistem",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Di pengaturan papan ketik, pilih “Jangan Lakukan Apa Pun” untuk tombol Globe.",
+  "Turn on Yogurt": "Aktifkan Yogurt",
+  "If it’s missing, drag the icon into the list.": "Jika belum ada, seret ikon ke daftar."
 }

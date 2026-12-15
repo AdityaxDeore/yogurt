@@ -3,7 +3,7 @@ import { FALL, REST_OPACITY, RISE, SPEECH_PACKET_TIMEOUT, WAVE_PERIOD, silentSpe
 
 const WIDTH = 15, STROKE = 1.75, STUB = 3, REST = 4
 const STILL = [.35, .525, .7, .525, .35]
-type Props = { height: number; className?: string; testId: string; paused?: boolean; stillBars?: boolean; restOpacity?: number; source?: 'widget' | 'dictation' }
+type Props = { height: number; className?: string; testId: string; paused?: boolean; stillBars?: boolean; restOpacity?: number; source?: 'widget' | 'dictation' | 'illustration' }
 
 // Scale the centreline. Its non-scaling stroke retains the same round caps at every height.
 // Blend only the extra resting height, preserving the speaking wave and fixed markers.
@@ -26,7 +26,7 @@ export function LevelBars({ height, className = '', testId, paused = false, stil
       cancel()
       const now = clock(), anchor = recent.current, voice = presented?.(now) ?? speechAt(anchor, now)
       const visible = document.visibilityState === 'visible'
-      playing = visible && !paused && anchor.speaking && now < anchor.at + SPEECH_PACKET_TIMEOUT
+      playing = visible && !paused && (source === 'illustration' || (anchor.speaking && now < anchor.at + SPEECH_PACKET_TIMEOUT))
       const marker = stillBars && (paused || media.matches)
       const drive = visible && !paused ? voice.drive : 0
       const duration = playing ? (1 - drive) * RISE : drive * FALL
@@ -63,6 +63,7 @@ export function LevelBars({ height, className = '', testId, paused = false, stil
       }
       if (duration > 0) segment(0, duration, false)
       if (playing && !media.matches) segment(duration, WAVE_PERIOD, true)
+      if (source === 'illustration') return
       if (playing) armSilence(anchor)
       else deadline = setTimeout(sync, Math.ceil(duration) + 1)
     }
@@ -71,7 +72,8 @@ export function LevelBars({ height, className = '', testId, paused = false, stil
       clearTimeout(deadline)
       deadline = setTimeout(sync, Math.max(0, Math.ceil(anchor.at + SPEECH_PACKET_TIMEOUT - clock())))
     }
-    const off = window.yogurt[source].onLevel(({ speech }) => {
+    // Illustrations play the same speech wave without listening for live microphone levels.
+    const off = source === 'illustration' ? undefined : window.yogurt[source].onLevel(({ speech }) => {
       const previous = recent.current
       recent.current = speech
       if (paused || document.visibilityState !== 'visible') return
@@ -84,7 +86,7 @@ export function LevelBars({ height, className = '', testId, paused = false, stil
     media.addEventListener('change', sync)
     document.addEventListener('visibilitychange', sync)
     sync()
-    return () => { off(); clearTimeout(deadline); cancel(); media.removeEventListener('change', sync); document.removeEventListener('visibilitychange', sync) }
+    return () => { off?.(); clearTimeout(deadline); cancel(); media.removeEventListener('change', sync); document.removeEventListener('visibilitychange', sync) }
   }, [height, paused, stillBars, restOpacity, source])
 
   return <svg ref={ref} data-testid={testId} data-still-bars={stillBars || undefined} aria-hidden="true" width={WIDTH} height={height} viewBox={`0 0 ${WIDTH} ${height}`} className={`recording-wave ${className}`}>

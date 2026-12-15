@@ -478,7 +478,6 @@
   "Yogurt {version} is ready": "Yogurt {version} está pronto",
   "You": "Você",
   "You can import once the recording stops.": "Você poderá importar quando a gravação parar.",
-  "Your Mac's sound": "O som do seu Mac",
   "Your conversations will show up here.": "Suas conversas vão aparecer aqui.",
   "Your meetings": "Suas reuniões",
   "Your name": "Seu nome",
@@ -1269,5 +1268,10 @@
   "Your words appear in a small bar while you dictate.": "Suas palavras aparecem em uma barra pequena enquanto você dita.",
   "iOS and Watch beta": "Beta para iOS e Watch",
   "Week of {date}": "Semana de {date}",
-  "Meeting dates": "Datas das reuniões"
+  "Meeting dates": "Datas das reuniões",
+  "Done": "Concluído",
+  "Finish in System Settings": "Concluir nos Ajustes do Sistema",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Nos ajustes do teclado, selecione “Não fazer nada” para a tecla Globo.",
+  "Turn on Yogurt": "Ative o Yogurt",
+  "If it’s missing, drag the icon into the list.": "Se não aparecer, arraste o ícone para a lista."
 }

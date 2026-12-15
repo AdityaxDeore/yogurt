@@ -474,7 +474,6 @@
   "Yogurt {version} is ready": "Yogurt {version} तैयार है",
   "You": "आप",
   "You can import once the recording stops.": "रिकॉर्डिंग रुकने के बाद आप इंपोर्ट कर सकते हैं।",
-  "Your Mac's sound": "आपके Mac की आवाज़",
   "Your conversations will show up here.": "आपकी बातचीत यहाँ दिखेगी।",
   "Your meetings": "आपकी मीटिंग्स",
   "Your name": "आपका नाम",
@@ -1224,5 +1223,10 @@
   "Your words appear in a small bar while you dictate.": "डिक्टेशन के दौरान आपके शब्द एक छोटी पट्टी में दिखते हैं।",
   "iOS and Watch beta": "iOS और Watch बीटा",
   "Week of {date}": "{date} का सप्ताह",
-  "Meeting dates": "मीटिंग की तारीखें"
+  "Meeting dates": "मीटिंग की तारीखें",
+  "Done": "हो गया",
+  "Finish in System Settings": "सिस्टम सेटिंग्ज़ में पूरा करें",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "कीबोर्ड सेटिंग्ज़ में ग्लोब कुंजी के लिए “कुछ न करें” चुनें।",
+  "Turn on Yogurt": "Yogurt चालू करें",
+  "If it’s missing, drag the icon into the list.": "अगर यह नहीं दिखता, तो आइकन को खींचकर सूची में डालें।"
 }

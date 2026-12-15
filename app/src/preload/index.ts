@@ -270,6 +270,8 @@ const api: YogurtApi = {
     status: () => ipcRenderer.invoke('permissions:status'),
     request: (k) => ipcRenderer.invoke('permissions:request', k),
     open: (k) => ipcRenderer.invoke('permissions:open', k),
+    accessibilityPanel: show => ipcRenderer.send('permissions:accessibility-panel', show),
+    dragApplication: () => ipcRenderer.send('permissions:drag-application'),
     relaunch: () => ipcRenderer.invoke('permissions:relaunch'),
   },
   onboarding: {

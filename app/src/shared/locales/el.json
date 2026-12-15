@@ -474,7 +474,6 @@
   "Yogurt {version} is ready": "Το Yogurt {version} είναι έτοιμο",
   "You": "Εσύ",
   "You can import once the recording stops.": "Μπορείτε να κάνετε εισαγωγή όταν σταματήσει η ηχογράφηση.",
-  "Your Mac's sound": "Ο ήχος του Mac σας",
   "Your conversations will show up here.": "Οι συνομιλίες σας θα εμφανίζονται εδώ.",
   "Your meetings": "Οι συσκέψεις σας",
   "Your name": "Το όνομά σας",
@@ -1254,5 +1253,10 @@
   "Your words appear in a small bar while you dictate.": "Τα λόγια σας εμφανίζονται σε μια μικρή γραμμή κατά την υπαγόρευση.",
   "iOS and Watch beta": "Beta για iOS και Watch",
   "Week of {date}": "Εβδομάδα {date}",
-  "Meeting dates": "Ημερομηνίες συναντήσεων"
+  "Meeting dates": "Ημερομηνίες συναντήσεων",
+  "Done": "Τέλος",
+  "Finish in System Settings": "Ολοκλήρωση στις Ρυθμίσεις συστήματος",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Στις ρυθμίσεις πληκτρολογίου, επιλέξτε «Καμία ενέργεια» για το πλήκτρο υδρογείου.",
+  "Turn on Yogurt": "Ενεργοποιήστε το Yogurt",
+  "If it’s missing, drag the icon into the list.": "Αν λείπει, σύρετε το εικονίδιο στη λίστα."
 }

@@ -474,7 +474,6 @@
   "Yogurt {version} is ready": "Yogurt {version} är klart",
   "You": "Du",
   "You can import once the recording stops.": "Du kan importera när inspelningen har stoppats.",
-  "Your Mac's sound": "Ljudet från din Mac",
   "Your conversations will show up here.": "Dina samtal visas här.",
   "Your meetings": "Dina möten",
   "Your name": "Ditt namn",
@@ -1251,5 +1250,10 @@
   "Your words appear in a small bar while you dictate.": "Dina ord visas i ett litet fält medan du dikterar.",
   "iOS and Watch beta": "Beta för iOS och Watch",
   "Week of {date}": "Veckan från {date}",
-  "Meeting dates": "Mötesdatum"
+  "Meeting dates": "Mötesdatum",
+  "Done": "Klart",
+  "Finish in System Settings": "Slutför i Systeminställningar",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Välj ”Gör ingenting” för globtangenten i tangentbordsinställningarna.",
+  "Turn on Yogurt": "Slå på Yogurt",
+  "If it’s missing, drag the icon into the list.": "Om Yogurt saknas drar du ikonen till listan."
 }

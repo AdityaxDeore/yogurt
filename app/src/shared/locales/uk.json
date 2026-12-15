@@ -482,7 +482,6 @@
   "Yogurt {version} is ready": "Yogurt {version} готовий",
   "You": "Ви",
   "You can import once the recording stops.": "Імпорт буде доступний, коли запис зупиниться.",
-  "Your Mac's sound": "Звук вашого Mac",
   "Your conversations will show up here.": "Тут з’являться ваші розмови.",
   "Your meetings": "Ваші зустрічі",
   "Your name": "Ваше ім’я",
@@ -1301,5 +1300,10 @@
   "Your words appear in a small bar while you dictate.": "Під час диктування ваші слова з’являються на невеликій панелі.",
   "iOS and Watch beta": "Бета для iOS і Watch",
   "Week of {date}": "Тиждень від {date}",
-  "Meeting dates": "Дати зустрічей"
+  "Meeting dates": "Дати зустрічей",
+  "Done": "Готово",
+  "Finish in System Settings": "Завершіть у Системних параметрах",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "У параметрах клавіатури виберіть «Нічого не робити» для клавіші з глобусом.",
+  "Turn on Yogurt": "Увімкніть Yogurt",
+  "If it’s missing, drag the icon into the list.": "Якщо його немає, перетягніть іконку до списку."
 }

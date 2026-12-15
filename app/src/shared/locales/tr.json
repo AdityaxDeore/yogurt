@@ -474,7 +474,6 @@
   "Yogurt {version} is ready": "Yogurt {version} hazır",
   "You": "Sen",
   "You can import once the recording stops.": "Kayıt durduktan sonra içe aktarabilirsiniz.",
-  "Your Mac's sound": "Mac’inizin sesi",
   "Your conversations will show up here.": "Sohbetleriniz burada görünecek.",
   "Your meetings": "Toplantılarınız",
   "Your name": "Adınız",
@@ -1203,5 +1202,10 @@
   "Your words appear in a small bar while you dictate.": "Dikte sırasında sözleriniz küçük bir çubukta görünür.",
   "iOS and Watch beta": "iOS ve Watch betası",
   "Week of {date}": "{date} haftası",
-  "Meeting dates": "Toplantı tarihleri"
+  "Meeting dates": "Toplantı tarihleri",
+  "Done": "Bitti",
+  "Finish in System Settings": "Sistem Ayarları’nda tamamlayın",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Klavye ayarlarında Dünya tuşu için “Hiçbir Şey Yapma”yı seçin.",
+  "Turn on Yogurt": "Yogurt’u açın",
+  "If it’s missing, drag the icon into the list.": "Listede yoksa simgeyi listeye sürükleyin."
 }

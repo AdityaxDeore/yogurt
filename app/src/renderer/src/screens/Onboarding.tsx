@@ -96,8 +96,7 @@ export function Onboarding({ state, plan, onDone }: { state: SetupState; plan: O
  * One page inside the frame: the words (headline, sentence, what the page asks, its buttons) and the picture on the
  * stage beside them. The frame (wordmark, steps, status) belongs to Onboarding and stays as it is from page to page.
  * The headline takes the keyboard focus when the page arrives, so a screen reader reads the new page.
- * The buttons: Back at the start, the page's own button at the end, and under that one the quiet way on ("Set up
- * later", "Not now"), a line of its own so it is never a third button in the row (setup.css places them).
+ * Back starts the row. The page's primary action ends it, beside any alternative.
  */
 function Page({ testId, title, chooser, text, textTestId = 'step-reason', brand, children, back, actions, note, art, artLabel }: {
   testId: string; title: string; chooser?: ReactNode; text?: string; textTestId?: string; brand?: boolean; children?: ReactNode
@@ -199,6 +198,15 @@ function Permissions({ steps, answered, back, change, onNext }: { steps: Onboard
   const gated = onMac()
   const need = gated ? stillNeeded(steps, on) : []
   const away = guide && states[guide] === 'away' ? guide : steps.find((s) => states[s.kind] === 'away')?.kind
+  useEffect(() => {
+    if (!onMac() || away !== 'accessibility') return
+    window.yogurt.permissions.accessibilityPanel(true)
+    return () => window.yogurt.permissions.accessibilityPanel(false)
+  }, [away])
+  const reopen = (kind: PermissionKind) => {
+    void window.yogurt.permissions.open(kind)
+    if (onMac() && kind === 'accessibility' && away === kind) window.yogurt.permissions.accessibilityPanel(true)
+  }
   const [shown, setShown] = useState(away)
   useEffect(() => { if (away !== shown) change(() => setShown(away), 'art') }, [away, shown, change])
   // a row that turned on took its button with it: the keyboard moves to the next Allow, or to the page's own button
@@ -217,7 +225,7 @@ function Permissions({ steps, answered, back, change, onNext }: { steps: Onboard
   return (
     <Page testId="onboarding-permissions" back={back} title={calendarOnly ? t('Connect your calendar') : t('Permissions')}
       art={shown
-        ? <SettingsGuide kind={shown} canRelaunch waiting={t('Access is checked automatically.')} onOpenAgain={() => { void window.yogurt.permissions.open(shown) }} />
+        ? <SettingsGuide kind={shown} canRelaunch waiting={t('Access is checked automatically.')} onOpenAgain={() => reopen(shown)} />
         : calendarOnly ? <ScreenArt kind="calendar" /> : <RecordArt active={heard} />}
       artLabel={shown ? t('Turn on Yogurt in System Settings') : undefined}
       actions={gated || on.length === steps.length
@@ -261,6 +269,12 @@ function PermissionRow({ step, answered, group, report }: { step: OnboardingStep
   // turned on in System Settings: nothing left to wait for
   useEffect(() => { if (on && flow.phase !== 'idle') flow.stop() }, [on, flow.phase, flow.stop])
   useEffect(() => { report(kind, state, words) }, [kind, state, words, report])
+  if (onMac() && kind === 'accessibility' && state === 'away') {
+    return <li data-testid="permission-row" data-kind={kind} data-state={state} className="ob-row">
+      <span id={`permission-title-${kind}`} className="sr-only">{title}</span>
+      <span data-testid="permission-waiting" className="ob-settings-slot">{t('Finish in System Settings')}</span>
+    </li>
+  }
   return (
     <li data-testid="permission-row" data-kind={kind} data-state={state} className="finish-setup-item ob-row">
       <div className="finish-setup-copy">
@@ -317,16 +331,17 @@ function Dictation({ s, onChange, back, onNext }: { s?: DictationSettings; onCha
   }
   const changeShortcut = useCallback((shortcut: string) => window.yogurt.dictation.set({ shortcut }).then((next) => { onChange(next); return next }), [onChange])
   const refresh = useCallback(() => { void window.yogurt.dictation.settings().then(onChange, () => {}) }, [onChange])
+  const shortcut = s?.shortcut ?? DEFAULT_SHORTCUT
   return (
     <Page testId="onboarding-dictation" title={t('Type with your voice')} back={back}
       text={t('Works wherever you can type. Speech is processed on this computer.')}
-      art={<DictationArt shortcut={s ? s.shortcut : DEFAULT_SHORTCUT} />}
+      art={<DictationArt key={shortcut} shortcut={shortcut} />}
       actions={s?.on ? <>
         <button data-testid="dictation-continue" data-primary onClick={onNext} className="ob-button primary no-drag">{t('Continue')}</button>
         <span data-testid="dictation-on" className="ob-row-state"><Check size={14} aria-hidden="true" />{t('On')}</span>
       </> : <>
+        <button data-testid="dictation-later" disabled={busy} onClick={() => void act(() => window.yogurt.dictation.dismiss())} className="workspace-button no-drag">{t('Not now')}</button>
         <button data-testid="dictation-turn-on" data-primary disabled={!s || busy} onClick={() => void act(() => window.yogurt.dictation.set({ on: true }))} className="ob-button primary no-drag">{t('Turn on')}</button>
-        <button data-testid="dictation-later" disabled={busy} onClick={() => void act(() => window.yogurt.dictation.dismiss())} className="text-action no-drag">{t('Not now')}</button>
       </>}
       note={failed && <p role="alert" className="ob-note ob-note-error">{t("Couldn't save your changes")}</p>}
     >
@@ -334,7 +349,7 @@ function Dictation({ s, onChange, back, onNext }: { s?: DictationSettings; onCha
         The picker is Settings' own; it works before dictation is on here, since Turn on is this page's button. What Fn
         needs is said once Fn is the shortcut, so the card keeps no empty line for it under any other.
       */}
-      <div className="ob-shortcut settings-group">{s && <ShortcutSetting kind="dictation" side="bottom" s={{ ...s, on: true, canPaste: s.canPaste || s.shortcut !== 'Fn' }} onChange={changeShortcut} onRefresh={refresh} />}</div>
+      {s && <ShortcutSetting kind="dictation" onboarding s={{ ...s, on: true, canPaste: s.canPaste || s.shortcut !== 'Fn' }} onChange={changeShortcut} onRefresh={refresh} />}
     </Page>
   )
 }
@@ -415,7 +430,7 @@ function Import({ back, onNext }: { back?: () => void; onNext(): void }) {
 
 /**
  * The last page. finish: the first run ends here, on one line about what happens next, the download and Open at
- * login (on unless turned off); its button opens Yogurt once recording is ready. Without finish (a later launch that
+ * login (on unless turned off). Done finishes setup once recording is ready. Without finish (a later launch that
  * waits for a model) it is only the download, and home takes over by itself.
  */
 function Ready({ state, back, finish }: { state: SetupState; back?: () => void; finish?: (openAtLogin: boolean) => void }) {
@@ -444,7 +459,7 @@ function Ready({ state, back, finish }: { state: SetupState; back?: () => void; 
     <Page testId="setup-ready" back={back} art={art} title={ready ? t('All set') : c.title}
       text={t('When a call starts, Yogurt asks if you want notes.')} textTestId="setup-next"
       actions={<button data-testid="setup-open" data-primary aria-describedby="setup-percent" disabled={!ready || leaving} className="ob-button primary no-drag"
-        onClick={() => { setLeaving(true); finish(login) }}>{t('Open Yogurt')}</button>}
+        onClick={() => { setLeaving(true); finish(login) }}>{t('Done')}</button>}
     >
       {progress}
       <div className="finish-setup-item ob-row ob-login settings-group">

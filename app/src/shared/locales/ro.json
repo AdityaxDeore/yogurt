@@ -478,7 +478,6 @@
   "Yogurt {version} is ready": "Yogurt {version} este gata",
   "You": "Tu",
   "You can import once the recording stops.": "Puteți importa după ce se oprește înregistrarea.",
-  "Your Mac's sound": "Sunetul Mac-ului",
   "Your conversations will show up here.": "Conversațiile dvs. vor apărea aici.",
   "Your meetings": "Întâlnirile dvs.",
   "Your name": "Numele dvs.",
@@ -1277,5 +1276,10 @@
   "Your words appear in a small bar while you dictate.": "Cuvintele tale apar într-o bară mică în timp ce dictezi.",
   "iOS and Watch beta": "Beta pentru iOS și Watch",
   "Week of {date}": "Săptămâna din {date}",
-  "Meeting dates": "Datele întâlnirilor"
+  "Meeting dates": "Datele întâlnirilor",
+  "Done": "Gata",
+  "Finish in System Settings": "Finalizați în Configurări sistem",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "În configurările tastaturii, alegeți „Nicio acțiune” pentru tasta Glob.",
+  "Turn on Yogurt": "Activați Yogurt",
+  "If it’s missing, drag the icon into the list.": "Dacă lipsește, trageți pictograma în listă."
 }

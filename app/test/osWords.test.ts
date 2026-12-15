@@ -36,7 +36,6 @@ describe('Mac text', () => {
     'Saved on this Mac',
     'This conversation is removed from this Mac for good. Your meetings stay as they are.',
     'Yogurt needs a Mac with at least 8 GB of memory.',
-    "Your Mac's sound",
     'this Mac',
     '{count} meetings, with their notes, transcripts and recordings, are removed from this Mac for good.',
   ]

@@ -398,6 +398,8 @@ export type YogurtApi = {
     status(): Promise<PermissionStatus>
     request(kind: PermissionKind): Promise<Access>
     open(kind: PermissionKind): Promise<void>
+    accessibilityPanel(show: boolean): void
+    dragApplication(): void
     /** quit and open Yogurt again, for a permission the Mac applies only then; false while recording */
     relaunch(): Promise<boolean>
   }

@@ -202,7 +202,8 @@ test('one page asks for every permission: each row says why and whether recordin
     await expect(page.getByTestId('settings-window-art')).toContainText('Accessibility')
     await expect(page.getByRole('region', { name: 'Turn on Yogurt in System Settings', exact: true })).toContainText('In Accessibility, find Yogurt and turn it on.')
     await expect(row('accessibility')).toHaveAttribute('data-state', 'away')
-    await expect(row('accessibility').getByTestId('permission-waiting')).toHaveText('Waiting')
+    await expect(row('accessibility').getByTestId('permission-waiting')).toHaveText('Finish in System Settings')
+    await expect(allow('accessibility')).toHaveCount(0)
     expect((await fake(app, 'main') as { systemSettings: string[] }).systemSettings).toEqual([expect.stringContaining('Privacy_Accessibility')])
     // turned on there: noticed without a click (the poll), and Continue goes on
     await fake(app, 'permission', ['accessibility', 'granted'])

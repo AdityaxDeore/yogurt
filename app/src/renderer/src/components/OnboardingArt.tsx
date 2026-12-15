@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AudioLines, CalendarDays, Check, FileText, Mic, PhoneOff, Plus, Video, X } from './Icons'
 import type { GranolaStatus } from '../../../shared/granola'
 import type { PermissionKind } from '../../../shared/types'
@@ -9,6 +9,7 @@ import { DictationPill } from '../windows/Dictation'
 import { ShortcutKeys } from './ShortcutKeys'
 import { shortcutLabel } from '../../../shared/dictation'
 import { onMac } from '../keys'
+import { useReducedMotion } from '../motion'
 import ninaPhoto from '../assets/onboarding/nina.webp'
 import lincolnPhoto from '../assets/onboarding/lincoln.webp'
 import mayaPhoto from '../assets/onboarding/maya.webp'
@@ -22,16 +23,21 @@ import mayaPhoto from '../assets/onboarding/maya.webp'
 
 const d = (i: number) => ({ ['--i' as string]: i })
 
-const nina = { name: 'Nina', photo: ninaPhoto, width: 600, height: 556 }
-const maya = { name: 'Maya', photo: mayaPhoto, width: 308, height: 308 }
+// A build without the optional motion clips uses the same posters as reduced motion.
+const clips = import.meta.glob<string>('../assets/onboarding/*.webm', { eager: true, query: '?url', import: 'default' })
+const nina = { name: 'Nina', photo: ninaPhoto, clip: clips['../assets/onboarding/nina.webm'] }
+const maya = { name: 'Maya', photo: mayaPhoto, clip: clips['../assets/onboarding/maya.webm'] }
 
 function CallWindow({ welcome = false }: { welcome?: boolean }) {
-  const you = { name: t('You'), photo: lincolnPhoto, width: 600, height: 556 }
+  const reduced = useReducedMotion()
+  const you = { name: t('You'), photo: lincolnPhoto, clip: clips['../assets/onboarding/lincoln.webm'] }
   const people = welcome ? [nina, you] : [nina, you, maya]
   return <div className="ob-call">
     <div className="ob-call-grid">
       {people.map(person => <div key={person.photo} className="ob-tile" data-talking={person === nina}>
-        <img src={person.photo} width={person.width} height={person.height} alt="" />
+        {reduced || !person.clip
+          ? <img src={person.photo} alt="" />
+          : <video src={person.clip} poster={person.photo} autoPlay muted loop playsInline />}
         <span className="ob-tile-name">{person.name}</span>
       </div>)}
     </div>
@@ -55,21 +61,30 @@ export function ScreenArt({ kind }: { kind: PermissionKind }) {
   }
 }
 
-/** The five bars match the website’s per-speaker meter. Only the sources named speak: the one being explained, or the ones turned on. */
+/** Play each allowed source once, in the order it was turned on. The meters are illustrative. */
 export function RecordArt({ active }: { active: readonly PermissionKind[] }) {
+  const previous = useRef(active)
+  const [turns, setTurns] = useState(active)
+  useEffect(() => {
+    const added = active.filter(kind => !previous.current.includes(kind))
+    const removed = previous.current.some(kind => !active.includes(kind))
+    previous.current = active
+    if (added.length || removed) setTurns(queue => [...queue.filter(kind => active.includes(kind)), ...added])
+  }, [active])
   const lanes = [
     { kind: 'mic' as const, Icon: Mic, who: t('You'), from: t('Microphone') },
-    { kind: 'systemAudio' as const, Icon: AudioLines, who: t('Everyone else'), from: t("Your Mac's sound") },
+    { kind: 'systemAudio' as const, Icon: AudioLines, who: t('Everyone else'), from: t('Call audio') },
   ]
   return (
     <div data-testid="record-art" className="ob-scene">
       <div className="ob-card ob-record">
-        {lanes.map(({ kind, Icon, who, from }, i) => (
-          <div key={kind} className="ob-lane" data-active={active.includes(kind)} data-channel={kind} style={d(i)}>
+        {lanes.map(({ kind, Icon, who, from }) => (
+          <div key={kind} className="ob-lane" data-active={active.includes(kind)} data-channel={kind} data-speaking={turns[0] === kind}>
             <span className="ob-lane-icon"><Icon size={15} /></span>
-            <span className="ob-lane-copy"><span className="ob-lane-who">{who}</span><span className="ob-lane-from">{from}</span></span>
+            <span className="ob-lane-copy"><span className="ob-lane-from">{from}</span><span className="ob-lane-who">{who}</span></span>
             <span className="ob-wave">{[.54, .8, 1, .72, .42].map((peak, j) =>
-              <i key={j} style={{ ['--peak' as string]: peak, ['--lag' as string]: `${-j * 30}ms` }} />)}</span>
+              <i key={j} style={{ ['--peak' as string]: peak, ['--lag' as string]: `${-j * 30}ms` }}
+                onAnimationEnd={j === 0 ? () => setTurns(queue => queue.slice(1)) : undefined} />)}</span>
           </div>
         ))}
       </div>
@@ -117,7 +132,7 @@ function NoticeArt() {
   return (
     <div className="ob-scene ob-notice">
       <div className="ob-prompt" data-testid="notice-art">
-        <AppIcon className="ob-prompt-icon" />
+        <AppIcon onboarding className="ob-prompt-icon" />
         <span className="ob-prompt-copy"><span className="ob-prompt-label">{t('Take notes?')}</span><span className="ob-prompt-title">{t('{app} call', { app: 'Zoom' })}</span></span>
         <span className="ob-prompt-button">{t('Start recording')}</span>
         <X size={13} className="ob-prompt-close" />
@@ -147,29 +162,24 @@ export function SpeakerNamesArt() {
   )
 }
 
-/** how long each part of the dictation story stays, in order: at rest, the keys held, the words on their way, the words in */
-const DICTATION_STORY = [['rest', 1000], ['held', 2400], ['finishing', 700], ['typed', 2600]] as const
-
-/**
- * Dictation as it goes: the shortcut held and the pill listening, then the words in the text box. The pill is the one
- * dictation shows (DictationPill), not a drawing. Nothing is recorded here. Still, with every part in view, until the
- * page is on screen and under reduced motion.
- */
+/** Demonstrate the chosen shortcut once. The real pill is in illustration mode and records nothing. */
 export function DictationArt({ shortcut }: { shortcut: string }) {
-  const [phase, setPhase] = useState<'still' | typeof DICTATION_STORY[number][0]>('still')
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let at = 0, timer: ReturnType<typeof setTimeout>
-    const play = () => { setPhase(DICTATION_STORY[at][0]); timer = setTimeout(() => { at = (at + 1) % DICTATION_STORY.length; play() }, DICTATION_STORY[at][1]) }
-    play()
-    return () => clearTimeout(timer)
-  }, [])
+  const reduced = useReducedMotion()
   const keys = shortcutLabel(shortcut, onMac())
+  const [step, setStep] = useState<'rest' | 'held' | 'typed'>('rest')
+  useEffect(() => {
+    setStep('rest')
+    if (reduced || !keys) return
+    const press = setTimeout(() => setStep('held'), 1000)
+    const release = setTimeout(() => setStep('typed'), 3400)
+    return () => { clearTimeout(press); clearTimeout(release) }
+  }, [keys, reduced])
+  const phase = reduced ? 'still' : !keys ? 'typed' : step
   const heard = phase === 'typed' || phase === 'still'
   return (
     <div data-testid="dictation-art" data-phase={phase} className="ob-scene ob-dictation">
       <div className="ob-card ob-dictation-field"><p>{heard && <span>{t("I'll send a draft by Friday.")}</span>}<i /></p></div>
-      <div className="ob-dictation-pill"><DictationPill view={{ state: phase === 'finishing' ? 'finishing' : 'listening' }} illustration /></div>
+      <div className="ob-dictation-pill"><DictationPill view={{ state: phase === 'held' ? 'listening' : 'starting' }} illustration /></div>
       {keys && <div className="ob-dictation-keys"><ShortcutKeys value={keys} /></div>}
     </div>
   )
@@ -189,7 +199,7 @@ export function SettingsWindowArt({ pane, section }: { pane: string; section?: s
         <div className="ob-settings-list">
           <div className="ob-settings-row ob-settings-other"><span className="ob-app-icon" /><span className="ob-app-name" /><span className="ob-switch" /></div>
           <div className="ob-settings-row ob-settings-yogurt">
-            <span className="ob-app-icon ob-app-yogurt"><Logo size={12} className="text-[#fff]" /></span>
+            <AppIcon onboarding className="ob-app-icon ob-app-yogurt" />
             <span className="ob-settings-app">Yogurt</span>
             <span className="ob-switch ob-switch-on" />
           </div>

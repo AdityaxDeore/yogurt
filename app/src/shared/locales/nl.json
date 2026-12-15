@@ -474,7 +474,6 @@
   "Yogurt {version} is ready": "Yogurt {version} is klaar",
   "You": "Jij",
   "You can import once the recording stops.": "Je kunt importeren zodra de opname stopt.",
-  "Your Mac's sound": "Het geluid van je Mac",
   "Your conversations will show up here.": "Je gesprekken verschijnen hier.",
   "Your meetings": "Je meetings",
   "Your name": "Je naam",
@@ -1251,5 +1250,10 @@
   "Your words appear in a small bar while you dictate.": "Je woorden verschijnen in een kleine balk terwijl je dicteert.",
   "iOS and Watch beta": "Bèta voor iOS en Watch",
   "Week of {date}": "Week van {date}",
-  "Meeting dates": "Datums van meetings"
+  "Meeting dates": "Datums van meetings",
+  "Done": "Klaar",
+  "Finish in System Settings": "Voltooi in Systeeminstellingen",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "Kies in de toetsenbordinstellingen ‘Doe niets’ voor de wereldboltoets.",
+  "Turn on Yogurt": "Schakel Yogurt in",
+  "If it’s missing, drag the icon into the list.": "Ontbreekt Yogurt? Sleep het pictogram naar de lijst."
 }

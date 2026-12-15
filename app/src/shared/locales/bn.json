@@ -474,7 +474,6 @@
   "Yogurt {version} is ready": "Yogurt {version} প্রস্তুত",
   "You": "আপনি",
   "You can import once the recording stops.": "রেকর্ডিং থামলে আপনি ইমপোর্ট করতে পারবেন।",
-  "Your Mac's sound": "আপনার Mac-এর সাউন্ড",
   "Your conversations will show up here.": "আপনার কথোপকথন এখানে দেখাবে।",
   "Your meetings": "আপনার মিটিং",
   "Your name": "আপনার নাম",
@@ -1209,5 +1208,10 @@
   "Your words appear in a small bar while you dictate.": "ডিকটেশনের সময় আপনার কথা একটি ছোট বারে দেখা যায়।",
   "iOS and Watch beta": "iOS ও Watch বিটা",
   "Week of {date}": "{date} এর সপ্তাহ",
-  "Meeting dates": "মিটিংয়ের তারিখ"
+  "Meeting dates": "মিটিংয়ের তারিখ",
+  "Done": "সম্পন্ন",
+  "Finish in System Settings": "সিস্টেম সেটিংসে শেষ করুন",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "কীবোর্ড সেটিংসে গ্লোব কী-এর জন্য «কিছুই করবেন না» বেছে নিন।",
+  "Turn on Yogurt": "Yogurt চালু করুন",
+  "If it’s missing, drag the icon into the list.": "তালিকায় না থাকলে আইকনটি টেনে সেখানে রাখুন।"
 }

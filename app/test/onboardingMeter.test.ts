@@ -1,10 +1,20 @@
 import { createElement } from 'react'
-import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { LevelBars } from '../src/renderer/src/components/LevelBars'
 import { RecordingPill } from '../src/renderer/src/components/RecordingPill'
-import { WelcomeArt } from '../src/renderer/src/components/OnboardingArt'
+import { DictationArt, RecordArt, SpeakerNamesArt, WelcomeArt } from '../src/renderer/src/components/OnboardingArt'
+import { AccessibilityPanel } from '../src/renderer/src/windows/AccessibilityPanel'
+
+afterEach(() => { vi.unstubAllGlobals() })
+
+it('asks to turn on Yogurt first, offers dragging only if missing and keeps Close outside the drag target', () => {
+  vi.stubGlobal('window', { yogurt: { os: 'darwin' } })
+  const html = renderToStaticMarkup(createElement(AccessibilityPanel))
+  const drag = html.match(/<div[^>]*draggable="true"[^>]*>(.*?)<\/div><button[^>]*aria-label="Close".*<\/button><\/div>$/)?.[1]
+  expect(drag).toContain('<img ')
+  expect(drag?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).toBe('Turn on Yogurt If it’s missing, drag the icon into the list.')
+})
 
 it('holds a single meter frame on the welcome illustration and uses the live meter on the recorder', () => {
   const render = (illustration: boolean, expanded = false) => renderToStaticMarkup(createElement(RecordingPill, { time: '0:24', illustration, expanded }))
@@ -26,16 +36,31 @@ it('holds a single meter frame on the welcome illustration and uses the live met
   expect(live.match(/non-scaling-stroke/g)).toHaveLength(5)
 })
 
-it('rests both permission lanes at 3 by 7 px while keeping their speaking endpoints and reduced-motion pose', () => {
-  const css = readFileSync(new URL('../src/renderer/src/setup.css', import.meta.url), 'utf8')
-  expect(css).toContain('.ob-wave i { width:3px;height:22px;border-radius:3px;background:var(--control-pressed);transform:scaleY(calc(7 / 22)); }')
-  expect(css).toContain('@keyframes ob-speech { from { transform:scaleY(calc(7 / 22)); } to { transform:scaleY(calc(.136364 + var(--peak) * .863636)); } }')
-  expect(css).toContain('.ob-lane[data-active=true] .ob-wave i { background:var(--accent);transform:scaleY(calc(.136364 + var(--peak) * .65)); }')
-  expect(css).toContain('animation:ob-speech var(--phrase-duration) var(--phrase) var(--lag) infinite;')
+it('identifies both sources and gives the first allowed speaker the only turn', () => {
+  for (const active of [[], ['mic'], ['systemAudio'], ['mic', 'systemAudio'], ['systemAudio', 'mic']] as const) {
+    const html = renderToStaticMarkup(createElement(RecordArt, { active }))
+    expect(html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).toBe('Microphone You Call audio Everyone else')
+    const speaking = [...html.matchAll(/data-channel="(\w+)" data-speaking="true"/g)].map(match => match[1])
+    expect(speaking).toEqual(active.slice(0, 1))
+  }
 })
 
 it('keeps the welcome pill in the static illustration layout, without native morph positioning', () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) })
   const html = renderToStaticMarkup(createElement(WelcomeArt))
   expect(html).toContain(renderToStaticMarkup(createElement(RecordingPill, { illustration: true, time: '0:24' })))
   expect(html).not.toContain('widget-morph')
+})
+
+it('shows the original call photos and completed dictation under reduced motion', () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
+  for (const [art, count] of [[WelcomeArt, 2], [SpeakerNamesArt, 3]] as const) {
+    const call = renderToStaticMarkup(createElement(art))
+    expect(call).not.toContain('<video')
+    expect(call.match(/<img /g)).toHaveLength(count)
+  }
+  const dictation = renderToStaticMarkup(createElement(DictationArt, { shortcut: 'Fn' }))
+  expect(dictation).toContain('Fn')
+  expect(dictation).toContain('send a draft by Friday.')
+  expect(dictation).toContain('data-testid="dictation-pill"')
 })

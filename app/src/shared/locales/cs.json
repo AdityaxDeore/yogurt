@@ -482,7 +482,6 @@
   "Yogurt {version} is ready": "Yogurt {version} je připravený",
   "You": "Vy",
   "You can import once the recording stops.": "Importovat můžete, až se nahrávání zastaví.",
-  "Your Mac's sound": "Zvuk vašeho Macu",
   "Your conversations will show up here.": "Tady se zobrazí vaše konverzace.",
   "Your meetings": "Vaše schůzky",
   "Your name": "Vaše jméno",
@@ -1306,5 +1305,10 @@
   "Your words appear in a small bar while you dictate.": "Při diktování se vaše slova zobrazují v malém pruhu.",
   "iOS and Watch beta": "Beta pro iOS a Watch",
   "Week of {date}": "Týden od {date}",
-  "Meeting dates": "Data schůzek"
+  "Meeting dates": "Data schůzek",
+  "Done": "Hotovo",
+  "Finish in System Settings": "Dokončit v Nastavení systému",
+  "In Keyboard settings, set the Globe key to “Do Nothing”.": "V nastavení klávesnice vyberte pro klávesu glóbu „Nedělat nic“.",
+  "Turn on Yogurt": "Zapněte Yogurt",
+  "If it’s missing, drag the icon into the list.": "Pokud v seznamu chybí, přetáhněte do něj ikonu."
 }

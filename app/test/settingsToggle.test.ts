@@ -141,12 +141,12 @@ it('explains the missing permission in the automatic paste row', () => {
   expect(elements(settings()).find(e => e.props['data-testid'] === 'dictation-allow-paste')?.props.disabled).toBe(false)
 })
 
-function shortcutHost(kind: 'dictation' | 'mic' | 'recording' | 'open' = 'dictation', platform = 'darwin', shortcut = DEFAULT_SHORTCUT) {
-  const api = { dictation: { pick: vi.fn(), onFnPicked: vi.fn((_listener: (valid: boolean) => void) => vi.fn()), fnSystemAction: vi.fn(async () => false) }, micShortcut: { pick: vi.fn() }, recordingShortcut: { pick: vi.fn() }, openShortcut: { pick: vi.fn() } }
+function shortcutHost(kind: 'dictation' | 'mic' | 'recording' | 'open' = 'dictation', platform = 'darwin', shortcut = DEFAULT_SHORTCUT, onboarding = false) {
+  const api = { dictation: { pick: vi.fn(), onFnPicked: vi.fn((_listener: (valid: boolean) => void) => vi.fn()), fnSystemAction: vi.fn(async (): Promise<boolean | null> => false) }, micShortcut: { pick: vi.fn() }, recordingShortcut: { pick: vi.fn() }, openShortcut: { pick: vi.fn() } }
   vi.stubGlobal('window', { yogurt: { platform, ...api }, addEventListener: vi.fn(), removeEventListener: vi.fn() })
   let saved = { on: true, canPaste: true, shortcut, taken: false }
   const onChange = vi.fn(async (shortcut: string): Promise<typeof saved> => (saved = { ...saved, shortcut, taken: false }))
-  const render = host(() => ShortcutSetting({ kind, s: saved, onChange }))
+  const render = host(() => ShortcutSetting({ kind, s: saved, onChange, onboarding }))
   const nodes = () => elements(render())
   const find = (id: string) => nodes().find(e => e.props['data-testid'] === `${kind}-${id}`)!
   const root = () => nodes().find(e => e.type === Popover.Root)!
@@ -173,6 +173,22 @@ function shortcutHost(kind: 'dictation' | 'mic' | 'recording' | 'open' = 'dictat
   return { nodes, find, isRecording, open, close, press, release, save, clear, onChange, choices, select, hint, cue, keys, api,
     setSaved: (patch: Partial<typeof saved>) => { saved = { ...saved, ...patch } } }
 }
+
+it.each([true, false, null])('describes Globe key setup only when Fn may still have a system action (%s)', async action => {
+  const ui = shortcutHost('dictation', 'darwin', 'Fn', true)
+  ui.api.dictation.fnSystemAction.mockResolvedValue(action)
+  hooks.effects = []
+  ui.nodes()
+  const cleanups = hooks.effects.map(fn => fn())
+  await Promise.resolve()
+  const hint = () => ui.nodes().find(e => e.props.id === 'globe-hint')
+  expect(!!hint()).toBe(action !== false)
+  expect(ui.find('shortcut').props['aria-describedby']).toBe(action === false ? 'dictation-shortcut-hint' : 'dictation-shortcut-hint globe-hint')
+  ui.setSaved({ shortcut: DEFAULT_SHORTCUT })
+  expect(hint()).toBeUndefined()
+  expect(ui.find('shortcut').props['aria-describedby']).toBe('dictation-shortcut-hint')
+  for (const cleanup of cleanups) cleanup?.()
+})
 
 it.each(['dictation', 'mic', 'recording', 'open'] as const)('keeps %s conflict feedback separate from its normal description', kind => {
   const ui = shortcutHost(kind)
