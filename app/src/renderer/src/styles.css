@@ -353,7 +353,8 @@ html.widget, html.dictation, .widget-pill[data-illustration] { --pill:#232326;--
 .workspace-menu :is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],.workspace-menu-row) { display:flex;width:100%;align-items:center;gap:10px;text-align:start;cursor:pointer;color:var(--ink);text-decoration:none; }
 .workspace-menu :is([data-highlighted],[data-active],[data-focus-ring],.workspace-menu-row:focus-visible:where(:not([data-quiet-focus]))) { background:var(--selected);outline:none; }
 .workspace-menu:where(:not([data-suppress-hover])) .workspace-menu-row:hover:not(:disabled,[aria-disabled=true]) { background:var(--control-hover); }
-.workspace-menu :is(:disabled,[aria-disabled=true]) { color:var(--muted);cursor:default; }
+/* Unavailable commands dim as a whole row, icon included, like a Mac menu. Hover still explains why. */
+.workspace-menu :is(:disabled,[aria-disabled=true]) { color:var(--ink);opacity:.4;cursor:default; }
 .workspace-menu :is(:disabled,[aria-disabled=true]):hover { background:transparent; }
 .workspace-menu svg { width:15px;height:15px;flex:none;color:var(--muted); }
 .workspace-menu .folder-glyph svg { color:inherit; }
