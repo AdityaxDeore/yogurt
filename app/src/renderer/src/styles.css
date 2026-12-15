@@ -873,7 +873,7 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-transcript-pane { display:flex;contain:layout style; }
 .transcript-turn { contain:layout style; }
 .note-footer { position:relative;flex:none;z-index:8;anchor-name:--note-footer;pointer-events:none; }
-.note-footer:has(> :not(.note-floating-ask,.sr-only,.mic-pending-status,.transcript-player-dock,.note-latest,[data-testid=transcript-latest],[data-testid=transcript-follow],[hidden])) { padding-bottom:72px; }
+.note-footer:has(> :not(.note-floating-ask,.sr-only,.mic-pending-status,.transcript-player-dock,.note-latest,.note-notice,[data-testid=transcript-latest],[data-testid=transcript-follow],[hidden])) { padding-bottom:72px; }
 .note-footer> :not(.note-floating-ask,.sr-only) { pointer-events:auto;background:var(--bg); }
 .note-footer>.transcript-player-dock { background:transparent; }
 .note-footer>[data-testid=transcript-latest] { bottom:max(18px,anchor(--mic-pending top,0px) + 12px); }
@@ -882,6 +882,11 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-floating-ask>.chat-trigger { height:40px;padding-inline:12px; }
 .chat-trigger kbd { margin-inline-start:6px;font-family:inherit;font-size:11px;font-weight:400;color:var(--muted); }
 .note-footer>[data-testid=note-stop-unsaved] { max-width:min(760px,calc(100% - 48px));margin-inline:auto; }
+/* A notice floats on the Ask row and takes no room from the note, so showing or closing it moves nothing. It sits in the
+   middle until it would reach the Ask button, then moves aside, then wraps and grows upward. 244px is the Ask button's
+   side of the row: its inset, the longest translated label and a gap. */
+.note-footer>.note-notice { --ask-side:244px;--notice-shift:min(50%,calc(50cqw - var(--ask-side)));anchor-name:--note-notice;position:absolute;inset-block-end:18px;inset-inline-end:50%;translate:var(--notice-shift);z-index:3;width:max-content;max-width:calc(100% - var(--ask-side) - 16px);min-height:40px;padding-block:4px;border-radius:20px;background:var(--float); }
+.note-footer>.note-notice:dir(rtl) { translate:calc(-1 * var(--notice-shift)); }
 .note-record-hint { display:flex;align-items:flex-start;justify-content:center;gap:7px;max-width:760px;margin:8px auto 0;padding-inline:24px;font-size:12px;line-height:18px;color:var(--written); }
 .note-record-hint>svg { margin-top:2px; }
 .note-recording-group { display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:var(--button-height); }
@@ -1341,7 +1346,7 @@ html:not(.widget) button:focus-visible, html:not(.widget) input:focus-visible { 
       .search-panel,.menu-entry,.ask-picker,.app-modal,.editor-toolbar,.transcript-player,
       .meeting-selection-bar,.app-toast,.finish-setup,.settings-jargon-suggest,.chat-morph-surface,
       .citation-mass,[role=tooltip]:not(.settings-tooltip),aside[data-testid=transcript-panel],.notes-download-menu,.settings-shortcut-popover,
-      .note-floating-ask>.chat-trigger,[data-testid=transcript-latest],[data-testid=transcript-follow],.note-latest
+      .note-floating-ask>.chat-trigger,[data-testid=transcript-latest],[data-testid=transcript-follow],.note-latest,.note-notice
     ) {
       background:var(--floating-fill);
       border-color:var(--floating-edge);
@@ -1441,4 +1446,4 @@ html.main-window, .main-window body, .main-window #root { overscroll-behavior-x:
 .main-window :is(.workspace-sidebar-body,.native-library,.note-page-scroll,[data-testid=transcript],.ask-page,.ask-thread,.chat-history,textarea,.settings-scroll,.settings-nav-list,.agenda-scroll,.agenda-inspector-scroll,.native-agenda) { overscroll-behavior-x:none; }
 
 /* Small floating surfaces use the original Player elevation. Panels retain --shadow. */
-:root.main-window :is(.transcript-player,.note-floating-ask>.chat-trigger,[data-testid=transcript-latest],[data-testid=transcript-follow],.note-latest,.app-toast,.meeting-selection-bar) { box-shadow:0 2px 8px #0000000D; }
+:root.main-window :is(.transcript-player,.note-floating-ask>.chat-trigger,[data-testid=transcript-latest],[data-testid=transcript-follow],.note-latest,.note-notice,.app-toast,.meeting-selection-bar) { box-shadow:0 2px 8px #0000000D; }

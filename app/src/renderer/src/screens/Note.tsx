@@ -545,7 +545,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
               </InlineError>
             )}
           {primary === 'notes' && shown === 'enhanced' && notes.status === 'done' && notes.peopleChanged && !rewriteOpen && (
-            <div data-testid="note-people-changed" className="pointer-events-auto mx-auto mt-3 flex w-fit max-w-[calc(100%-32px)] items-center gap-3 rounded-xl border border-line bg-float ps-4 pe-2.5 py-2 text-[13px] shadow-[var(--shadow)]">
+            <div data-testid="note-people-changed" className="note-notice pointer-events-auto flex items-center gap-3 border border-line ps-4 pe-2.5 text-[13px] shadow-[var(--shadow)]">
               <div className="flex min-w-0 flex-wrap items-center gap-3">
                 <span>{t('The attendee list has changed.')}</span>
                 <button data-testid="note-people-write-again" onClick={requestRewrite} className="workspace-button primary">{t('Regenerate summary')}</button>
