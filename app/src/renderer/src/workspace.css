@@ -273,6 +273,11 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 :is(#workspace-actions:dir(rtl)[data-recorder-swap=in]>:not(.recorder-leaving),#workspace-actions:dir(rtl)[data-recorder-swap=out]>.recorder-leaving)>.recording-main::before {
   inset-inline:calc(0px - var(--recorder-reach,0px)) calc(100% - 9px);border-radius:0 6px 6px 0;clip-path:inset(0 round 0 6px 6px 0);
 }
+/* Both faces size the same cell, including when the translated action is longer. */
+.meeting-status { display:inline-grid;place-items:center; }
+.meeting-status > span { grid-area:1/1;display:inline-flex;align-items:center;gap:inherit; }
+.meeting-status:is(:hover,:focus) .meeting-progress,
+.meeting-status:not(:hover,:focus) .meeting-progress + .meeting-stop { visibility:hidden; }
 .workspace-toolbar .meeting-status { transition:opacity var(--dur-surface) var(--ease-out); }
 @starting-style { .workspace-toolbar .meeting-status[data-arriving] { opacity:0; } }
 .workspace-toolbar .meeting-status[data-leaving] { opacity:0; }

@@ -403,6 +403,8 @@ it('after a live recording the page moves once to Summary and the loader follows
   expect(find(tree, 'note-resume')!.props.primaryLabel).toBe('Resume recording')
   expect(find(find(tree, 'note-topbar'), TranscriptionControl)).toBe(find(tree, TranscriptionControl))
   expect(html(TranscriptionControl)).toContain('aria-label="Stop transcription"')
+  expect(html(TranscriptionControl)).toContain('>Transcribing<')
+  expect(html(TranscriptionControl)).toContain('data-icon="Loader"')
   expect(html(TranscriptionControl)).toContain('>Stop<')
   expect(html(TranscriptionControl)).toContain('summary-stop-square')
   // All three surfaces follow the same step; waiting for speakers does not look like summary generation.
@@ -425,6 +427,8 @@ it('after a live recording the page moves once to Summary and the loader follows
   expect(find(tree, TranscriptionControl)?.props.summarizing).toBe(true)
   expect(find(find(tree, 'note-topbar'), TranscriptionControl)).toBe(find(tree, TranscriptionControl))
   expect(html(TranscriptionControl)).toContain('aria-label="Stop summarizing"')
+  expect(html(TranscriptionControl)).toContain('>Summarizing<')
+  expect(html(TranscriptionControl)).toContain('data-icon="Loader"')
   expect(html(TranscriptionControl)).toContain('>Stop<')
   expect(find(tree, 'note-resume')!.props.primaryLabel).toBe('Resume recording')
   expect(find(tree, 'note-summary-tab')!.props['data-working']).toBe(true)

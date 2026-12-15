@@ -1,15 +1,9 @@
-import { _electron as electron, expect, test, type Locator, type Page } from '@playwright/test'
+import { _electron as electron, expect, test, type Page } from '@playwright/test'
 import { mkdtempSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const main = join(import.meta.dirname, '../out/main/index.js')
-const labelPosition = (button: Locator) => button.evaluate(el => {
-  const range = document.createRange()
-  range.selectNodeContents(el.lastChild!)
-  const { x, y } = range.getBoundingClientRect()
-  return { x, y }
-})
 
 async function launch(profile: string, env: Record<string, string> = {}) {
   const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile, YOGURT_FAKE_LLM_MS: '1', ...env } })
@@ -24,45 +18,39 @@ async function checkSummaryStop(page: Page) {
   const tab = page.getByRole('tab', { name: 'Summary', exact: true })
   const loader = tab.locator('.note-tab-loader')
   const square = button.locator('.summary-stop-square')
-  const checkControls = async () => {
+  const spinner = button.locator('svg[data-icon="Loader"]')
+  const checkControls = async (stopping: boolean) => {
     await expect(button).toHaveAccessibleName('Stop summarizing')
-    await expect(button).toHaveText('Stop')
-    await expect(square).toHaveCSS('opacity', '1')
+    await expect(button.getByText('Summarizing', { exact: true })).toBeVisible({ visible: !stopping })
+    await expect(spinner).toBeVisible({ visible: !stopping })
+    await expect(button.getByText('Stop', { exact: true })).toBeVisible({ visible: stopping })
+    await expect(square).toBeVisible({ visible: stopping })
+    if (stopping) await expect(square).toHaveCSS('opacity', '1')
     await expect(loader).toHaveCSS('opacity', '1')
   }
   await page.mouse.move(0, 0)
   await expect(button).toHaveAttribute('data-processing', 'true')
-  await expect(button.locator('svg[data-icon="Loader"]')).toHaveCount(0)
-  await expect(square).toBeVisible()
   await expect(tab).toHaveAttribute('data-working')
   await expect(tab).toHaveAccessibleDescription('Summarizing…')
   await expect(loader.locator('svg[data-icon="Loader"]')).toBeVisible()
-  await checkControls()
+  await checkControls(false)
   // Coming back to the note, measure once the toolbar has finished sliding into place.
-  let label = await labelPosition(button)
-  await expect.poll(async () => {
-    const before = label
-    label = await labelPosition(button)
-    return label.x === before.x && label.y === before.y
-  }).toBe(true)
-  const width = (await button.boundingBox())!.width
+  await expect(page.locator('#workspace-note-actions')).not.toHaveAttribute('data-toolbar-swap')
+  await expect(page.locator('#workspace-actions')).not.toHaveAttribute('data-label-swap')
+  const box = await button.boundingBox()
   await button.hover()
-  await checkControls()
-  expect((await labelPosition(button)).x).toBeCloseTo(label.x, 0)
-  expect((await labelPosition(button)).y).toBeCloseTo(label.y, 0)
-  // The same width, give or take how a display rounds the words (#93).
-  expect(Math.abs((await button.boundingBox())!.width - width)).toBeLessThan(1)
+  await checkControls(true)
+  expect(await button.boundingBox()).toEqual(box)
   await page.mouse.move(0, 0)
-  await checkControls()
+  await checkControls(false)
   await button.focus()
   await expect(button).toBeFocused()
-  await checkControls()
-  expect((await labelPosition(button)).x).toBeCloseTo(label.x, 0)
-  expect((await labelPosition(button)).y).toBeCloseTo(label.y, 0)
+  await checkControls(true)
+  expect(await button.boundingBox()).toEqual(box)
   return button
 }
 
-test('Stop summarizing preserves a saved rewrite and the header label stays still on hover and focus', async () => {
+test('Stop summarizing preserves a saved rewrite and the header button stays still on hover and focus', async () => {
   const { app, page } = await launch(mkdtempSync(join(tmpdir(), 'yogurt-summary-stop-')), { YOGURT_FAKE_LLM_MS: '120' })
   try {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -185,7 +173,8 @@ test('the meeting status stops a summary and Resume cancels writing without losi
     await expect.poll(async () => (await page.evaluate((id) => window.yogurt.notes.get(id), id)).status).toBe('writing')
     await expect(page.getByTestId('note-resume')).toBeEnabled()
     await expect(page.getByTestId('note-resume')).toHaveAccessibleName('Resume recording')
-    await expect(page.getByTestId('summary-stop')).toHaveText('Stop')
+    await page.mouse.move(0, 0)
+    await expect(page.getByTestId('summary-stop').getByText('Summarizing', { exact: true })).toBeVisible()
     await page.getByTestId('nav-chat').click()
     await page.evaluate((id) => window.yogurt.nav.go(`/note/${id}`), id)
     await expect(page.getByTestId('note-resume')).toBeEnabled()
