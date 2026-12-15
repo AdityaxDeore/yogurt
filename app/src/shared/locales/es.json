@@ -1254,5 +1254,7 @@
   "Join and record {title}": "Unirse a {title} y grabar",
   "Show what you're saying": "Mostrar lo que dices",
   "Your words appear in a small bar while you dictate.": "Tus palabras aparecen en una barra pequeña mientras dictas.",
-  "iOS and Watch beta": "Beta para iOS y Watch"
+  "iOS and Watch beta": "Beta para iOS y Watch",
+  "Week of {date}": "Semana del {date}",
+  "Meeting dates": "Fechas de reuniones"
 }

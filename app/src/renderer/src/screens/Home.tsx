@@ -3,10 +3,10 @@ import { meetingStatus } from '../../../shared/meetingStatus'
 import { LoadingContent } from '../components/LoadingContent'
 import { StartRecording } from '../components/StartRecording'
 import { Search, Check, Circle, FileText } from '../components/Icons'
-import { memo, useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
-import type { MeetingCard } from '../../../shared/types'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import type { MeetingCard, MeetingCardsRequest, MeetingCursor } from '../../../shared/types'
 import { useScrollMemory } from '../useScrollMemory'
-import { loadUpTo, meetingCursor } from '../paging'
+import { extendPage, keepMeetingPosition, loadAround, meetingCursor, reloadRange, type Direction, type MeetingPage, type MeetingRange } from '../paging'
 import { burst } from '../burst'
 import { useMeetingDateJump } from '../meetingDateJump'
 import { meetingListTime } from '../../../shared/dates'
@@ -23,26 +23,42 @@ import { command, keys, onMac } from '../keys'
 import { emptySelection, meetingSelection, meetingTargets, selectsMeeting } from '../meetingSelection'
 import { MeetingSelectionBar } from '../components/MeetingSelectionBar'
 import { meetingRowPeople, useMyName } from '../components/People'
+import { MeetingDates } from '../components/MeetingRail'
 
 const PAGE = 40
-const loadedCounts = new Map<string, number>()
+const MIN_ROW_HEIGHT = 57 // minimum height of a meeting link
+const ANCHOR_MARGIN = 360
+const loadedRanges = new Map<string, MeetingRange>()
 
 /** The saved meetings list; the workspace owns the calendar beside it. */
-export function Home({ open, openSearch, openFolder, agendaJump, searching, onCalendarGone }: { open: (id: string) => void; openSearch: () => void; openFolder?: (id: string) => void; agendaJump?: { at: number }; searching?: boolean; onCalendarGone?: () => void }) {
+export function Home({ open, openSearch, openFolder, agendaJump, searching, onCalendarGone }: {
+  open: (id: string) => void; openSearch: () => void; openFolder?: (id: string) => void; agendaJump?: { at: number }; searching?: boolean; onCalendarGone?: () => void
+}) {
   const past = usePastNotes()
   const day = useDay()
   const [emptyActions, setEmptyActions] = useState<HTMLDivElement | null>(null)
   const [listReady, setListReady] = useState(false)
-  useMeetingDateJump(agendaJump, past, listReady && !searching)
+  const [railJump, setRailJump] = useState<{ at: number; id?: string; anchor?: MeetingCursor; direct: true; after: typeof agendaJump }>()
+  // A new command supersedes a rail jump, including one still waiting for older pages.
+  if (railJump && railJump.after !== agendaJump) setRailJump(undefined)
+  useMeetingDateJump(railJump ?? agendaJump, past, listReady && !searching)
   return <div data-testid="home" className="native-home">
     <StartRecording testId="new-note" emptyActions={emptyActions} onGone={onCalendarGone} />
     <div className="native-library" ref={past.setRoot} tabIndex={-1}>
-      <div className="library-page-heading justify-between">
+      {listReady && past.root && !!past.cards?.length && <MeetingDates root={past.root} cards={past.cards} day={day}
+        failed={!!past.failed} onJump={(at, id, individual, distance) => {
+          // If an adjacent page could still be within two panes, keep the current rows.
+          // The final geometry, including day headings, decides whether to glide.
+          const nearby = distance * MIN_ROW_HEIGHT <= 2 * past.root!.clientHeight
+          const anchor = nearby || past.cards?.some(card => card.id === id) ? undefined : { at, id }
+          setRailJump({ at, id: individual ? id : undefined, anchor, direct: true, after: agendaJump })
+        }} />}
+      {!past.newer && <div className="library-page-heading justify-between">
         <h1>{t('Meetings')}</h1>
         <button className="workspace-search home-search" aria-label={t('Search meetings')} onClick={openSearch} aria-haspopup="dialog" aria-keyshortcuts={onMac() ? 'Meta+K' : 'Control+K'} title={`${t('Search meetings')} (${keys('⌘K')})`}>
           <Search size={16} aria-hidden="true" /><span>{t('Search')}</span><kbd aria-hidden="true">{keys('⌘K')}</kbd>
         </button>
-      </div>
+      </div>}
       {past.failed && !!past.cards?.length && <InlineError testId="meetings-read-error" retry={past.retry} />}
       <LoadingContent pending={!past.cards && !past.failed} onReady={() => setListReady(true)}
         testId="meetings-loading" skeleton={<MeetingListLoading />} className="library-load">
@@ -71,80 +87,117 @@ export function LibraryEmpty({ testId, icon, title, description, retry, children
   </section>
 }
 
-/**
- * Past notes a page at a time: the next page loads as the end of the list comes near. Any change to a meeting
- * reloads what is already shown (one query, however far down the person scrolled). folder: only its meetings (a
- * folder's page), which also follow every change to folders.
- */
+/** Remember the loaded range alongside its scroll position. Ordinary lists start at the
+ * newest meeting. A date jump can open the same list in the middle with either end paged. */
 export function usePastNotes(folder?: string, enabled = true) {
   const [cards, setCards] = useState<MeetingCard[]>()
   const [more, setMore] = useState(false)
-  const [failed, setFailed] = useState<'list' | 'page'>()
+  const [newer, setNewer] = useState(false)
+  const [landed, setLanded] = useState<MeetingCursor>()
+  const [failed, setFailed] = useState<'list' | Direction>()
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null)
   const memoryKey = folder ? `folder/${folder}` : 'meetings'
   const scroll = useScrollMemory<HTMLDivElement>(memoryKey, !!cards)
+  const restore = useRef<(() => void) | undefined>(undefined)
+  useLayoutEffect(() => { restore.current?.(); restore.current = undefined }, [cards])
   const animateRows = useMeetingRowMotion(scroll, memoryKey)
   const attachRoot = useCallback((el: HTMLDivElement | null) => { scroll.current = el; setRoot(el) }, [scroll])
-  const shown = useRef(loadedCounts.get(memoryKey) ?? 0)
+  const shown = useRef(loadedRanges.get(memoryKey) ?? { count: 0 })
+  const pending = useRef<MeetingCursor | undefined>(undefined)
   const loading = useRef(false)
   const seq = useRef(0)
+  const read = useCallback((o: MeetingCardsRequest) => window.yogurt.meetings.cards(folder ? { ...o, folder } : o), [folder])
+
+  const publish = useCallback((page: MeetingPage<MeetingCard>, preserve: boolean) => {
+    const { cards, newer, more } = page
+    restore.current = preserve && scroll.current ? keepMeetingPosition(scroll.current, cards) : undefined
+    shown.current = { count: cards.length, from: newer && cards.length ? meetingCursor(cards[0]) : undefined }
+    loadedRanges.set(memoryKey, shown.current)
+    loading.current = false
+    setFailed(undefined)
+    setCards(cards)
+    setMore(more)
+    setNewer(newer)
+  }, [memoryKey, scroll])
 
   const reload = useCallback(() => {
     const mine = ++seq.current
+    const anchor = pending.current
     loading.current = true
-    // however far down the person scrolled, in steps (one call to main is capped)
-    void readMeetingRows(() => loadUpTo((o) => window.yogurt.meetings.cards({ ...o, ...(folder ? { folder } : {}) }), shown.current, PAGE)).then(({ cards: list, more }) => {
+    // Mount just the destination and a scroll buffer. Scale up for unusually tall panes.
+    const size = anchor ? Math.max(30, 2 * Math.ceil((scroll.current?.clientHeight ?? 0) / MIN_ROW_HEIGHT)) : PAGE
+    void readMeetingRows(() => anchor ? loadAround(read, anchor, size) : reloadRange(read, shown.current, PAGE)).then(page => {
       if (mine !== seq.current) return
-      loading.current = false
-      setFailed(undefined)
-      animateRows(list)
-      shown.current = list.length; loadedCounts.set(memoryKey, list.length); setCards(list); setMore(more)
+      if (anchor) {
+        pending.current = undefined
+        setLanded(anchor)
+      } else animateRows(page.cards)
+      publish(page, !anchor && !!shown.current.from)
     }).catch(() => { if (mine === seq.current) { loading.current = false; setFailed('list') } })
-  }, [folder, animateRows])
+  }, [read, animateRows, publish, scroll])
+
+  const seek = useCallback((anchor: MeetingCursor) => {
+    pending.current = anchor
+    reload()
+    return () => {
+      if (pending.current !== anchor) return
+      pending.current = undefined
+      seq.current++
+      loading.current = false
+    }
+  }, [reload])
+
   useEffect(() => {
     if (!enabled) return
     reload()
-    // notes being written change meetings often: one reload for a burst, and the list still follows a long one
+    // Keep the list up to date during a recording without reloading on every edit.
     const changes = burst(reload, 150, 600)
     const off = window.yogurt.meetings.onChange(changes.changed)
     const offFolders = window.yogurt.folders.onChange(changes.changed)
     const offPause = onMeetingPause((id, paused) => setCards(current => current?.map(card =>
       card.id === id && card.state === 'recording' ? { ...card, paused: paused || undefined } : card)))
     return () => { off(); offFolders(); offPause(); changes.stop(); seq.current++ }
-  }, [reload, folder, enabled])
+  }, [reload, enabled])
 
-  const next = useCallback(() => {
-    if (loading.current || !cards?.length) return
+  const extend = useCallback((direction: Direction) => {
+    if (loading.current || !cards?.length || !(direction === 'newer' ? newer : more)) return
     loading.current = true
-    const last = cards[cards.length - 1]
-    const mine = seq.current
-    void window.yogurt.meetings.cards({ limit: PAGE, before: meetingCursor(last), ...(folder ? { folder } : {}) }).then((page) => {
+    const mine = ++seq.current
+    // Retain several screens on both sides. Never prune a selection or a folder list.
+    const keep = newer && root && !root.querySelector('[data-selecting=true]') ? Math.max(3 * PAGE, Math.ceil(root.clientHeight / MIN_ROW_HEIGHT) * 3) : Infinity
+    void readMeetingRows(() => extendPage(read, { cards, more, newer }, direction, PAGE, keep)).then(page => {
       if (mine !== seq.current) return
-      loading.current = false
-      setFailed(undefined)
-      setCards((cur) => {
-        const have = new Set(cur?.map((c) => c.id))
-        const all = [...(cur ?? []), ...page.filter((c) => !have.has(c.id))]
-        shown.current = all.length; loadedCounts.set(memoryKey, all.length)
-        return all
-      })
-      setMore(page.length === PAGE)
-    }).catch(() => { if (mine === seq.current) { loading.current = false; setFailed('page') } })
-  }, [cards, folder])
+      publish(page, direction === 'newer' || page.cards[0]?.id !== cards[0].id)
+    }).catch(() => { if (mine === seq.current) { loading.current = false; setFailed(direction) } })
+  }, [cards, more, newer, read, root, publish])
+  const next = useCallback(() => extend('older'), [extend])
+  const previous = useCallback(() => extend('newer'), [extend])
 
   useEffect(() => {
-    if (!sentinel || !root || !more) return
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) next() }, { root, rootMargin: '800px 0px' })
+    if (!sentinel || !root || !more || failed) return
+    const rootMargin = newer ? `${ANCHOR_MARGIN}px 0px` : '800px 0px'
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) next() }, { root, rootMargin })
     io.observe(sentinel)
     return () => io.disconnect()
-  }, [sentinel, root, more, next])
+  }, [sentinel, root, more, newer, next, failed])
 
-  return { cards, root, more, next, failed, retry: failed === 'page' ? next : reload, setRoot: attachRoot, setSentinel }
+  useEffect(() => {
+    if (!root || !newer || failed) return
+    const first = root.querySelector('[data-row-id]')
+    if (!first) return
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) previous() },
+      { root, rootMargin: `${ANCHOR_MARGIN}px 0px` })
+    io.observe(first)
+    return () => io.disconnect()
+  }, [root, newer, previous, failed])
+
+  const retry = failed === 'newer' ? previous : failed === 'older' ? next : reload
+  return { cards, root, more, newer, next, previous, seek, landed, failed, retry, setRoot: attachRoot, setSentinel }
 }
 
 /** Delete on a row moves the meeting to the Trash at once (Undo in the note at the bottom) */
-export function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, showFolders = true, loading = false }: { loading?: boolean; cards: MeetingCard[]; day: string; more: boolean; sentinel: (el: HTMLDivElement | null) => void; onOpen: (id: string) => void; openFolder?: (id: string) => void; showFolders?: boolean }) {
+export const PastNotes = memo(function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, showFolders = true, loading = false }: { loading?: boolean; cards: MeetingCard[]; day: string; more: boolean; sentinel: (el: HTMLDivElement | null) => void; onOpen: (id: string) => void; openFolder?: (id: string) => void; showFolders?: boolean }) {
   const lang = useLanguage()
   const me = useMyName()
   const [selection, select] = useReducer(meetingSelection, emptySelection)
@@ -211,7 +264,7 @@ export function PastNotes({ cards, day, more, sentinel, onOpen, openFolder, show
     {more && <div data-testid="past-more" ref={sentinel} className="h-8" aria-hidden="true" />}
     {!loading && selected.length > 0 && <MeetingSelectionBar ids={selected} memberships={memberships} list={list} busy={busy} clear={() => select({ type: 'clear' })} trash={() => void trash(selected)} />}
   </section>
-}
+})
 
 // Keep people and previews on whole words. Titles use native ellipsis so a
 // long word cannot leave a hole before the attendee separator. Leave unbroken text

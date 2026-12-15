@@ -11,6 +11,7 @@ import type { WidgetLayout, WidgetSurface } from './widgetMorph'
 import type { ContextChip, ContextTarget } from './askContext'
 import type { FolderAppearance } from './folderAppearance'
 import type { LiveWord } from './liveWords'
+import type { RailRow } from './meetingRail'
 import type { Meeting, MeetingCard as StoredMeetingCard, Person, Segment, SnippetPart, Folder } from '../main/store'
 import type { CalEvent, CalendarSource, CalendarStatus } from '../main/calendar'
 /** a connected calendar link, as the window sees it: never its address */
@@ -34,6 +35,13 @@ export type AppVisibility = 'both' | 'menu-bar' | 'dock' | 'none'
 export type MeetingView = Meeting & { stopSavePending?: true; paused?: true }
 export type FolderMeetingChoice = Pick<Meeting, 'id' | 'title' | 'startedAt'> & { inFolder: boolean }
 export type MeetingCard = StoredMeetingCard & { paused?: true; summaryStatus?: NoteStatus | 'transcribing' }
+export type MeetingCursor = { at: number; id: string }
+/** Keep pages newest first. Use from to include the first meeting when jumping or restoring a saved position. */
+export type MeetingCardsRequest = { limit: number; folder?: string } & (
+  | { before?: MeetingCursor; after?: never; from?: never }
+  | { after: MeetingCursor; before?: never; from?: never }
+  | { from: MeetingCursor; before?: never; after?: never }
+)
 
 /** What the window sees of the app: window.yogurt (the preload bridge, contextIsolation on) */
 export type YogurtApi = {
@@ -96,8 +104,9 @@ export type YogurtApi = {
     /** consumes the initial recording reminder once, never on Resume */
     takeRecordingReminder(): Promise<string | null>
     get(id: string): Promise<MeetingView | undefined>
-    /** past and current meetings for home, newest first, a page at a time (before: the last card already shown) */
-    cards(o: { before?: { at: number; id: string }; limit: number; /** only the meetings in this folder */ folder?: string }): Promise<MeetingCard[]>
+    cards(o: MeetingCardsRequest): Promise<MeetingCard[]>
+    /** A compact preview of each listed meeting in card order, including unloaded pages. */
+    rail(): Promise<RailRow[]>
     /** creates a written note without starting the microphone */
     createFolderNote(folderId?: string): Promise<string>
     /** starts notes or opens the event's existing note with a guarded resume request */

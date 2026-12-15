@@ -88,6 +88,30 @@ describe('Go to a meeting day', () => {
     expect(jump(3, [14, 10, 7, 5, 4], false)).toEqual({ kind: 'bottom', key: key(4) })
     expect(jump(3, [], false)).toEqual({ kind: 'empty' })
   })
+  it('keeps paging for a chosen meeting when the first page ends partway through its day', () => {
+    const time = at(12, 10)
+    const page = Array.from({ length: 40 }, (_, i) => ({ id: `meeting-${i}`, startedAt: time }))
+    const chosen = { id: 'chosen', startedAt: at(14), eventId: 'linked', eventStartedAt: time }
+    expect(resolveMeetingDate(time, page, true, at(15))).toEqual({ kind: 'day', key: key(12) })
+    expect(resolveMeetingDate(time, page, true, at(15), chosen.id)).toEqual({ kind: 'page' })
+    expect(resolveMeetingDate(time, [...page, chosen], true, at(15), chosen.id)).toEqual({ kind: 'day', key: key(12) })
+  })
+  it('falls back to the day when the meeting was removed during paging', () => {
+    expect(resolveMeetingDate(at(12, 10), cards([12, 11]), true, at(15), 'removed')).toEqual({ kind: 'day', key: key(12) })
+  })
+  it('focuses the chosen meeting while marking the day it belongs to', () => {
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
+    vi.stubGlobal('requestAnimationFrame', vi.fn())
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    const root = Object.assign(new EventTarget(), { scrollTop: 0, clientHeight: 1, dataset: {} })
+    const heading = { focus: vi.fn(), dataset: {} }
+    const meeting = { focus: vi.fn() }
+    const clear = landOnHeading(root as HTMLElement, heading as unknown as HTMLElement, 4, true, meeting as unknown as HTMLElement)
+    expect(meeting.focus).toHaveBeenCalledWith({ preventScroll: true })
+    expect(heading.focus).not.toHaveBeenCalled()
+    expect(heading.dataset).toHaveProperty('landed')
+    clear()
+  })
   it('sends a future date directly to the top regardless of the loaded meetings', () => {
     for (const days of [[15, 12], [12], []]) expect(jump(16, days, true)).toEqual({ kind: 'top' })
   })

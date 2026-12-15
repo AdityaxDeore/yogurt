@@ -135,7 +135,7 @@ import { askSources } from './companion/handlers'
 import { hookCompanion } from './companion/ipc'
 import { companionWanted } from './companion/gate'
 import { copyFile, mkdir, rename } from 'node:fs/promises'
-import type { RecordingIndicator, NoteSaveResult, StartResult } from '../shared/types'
+import type { MeetingCardsRequest, RecordingIndicator, NoteSaveResult, StartResult } from '../shared/types'
 
 // the transcript's player streams each meeting's audio from here; seeking needs stream support (before ready)
 protocol.registerSchemesAsPrivileged([{ scheme: AUDIO_SCHEME, privileges: { standard: true, secure: true, stream: true } }])
@@ -1677,12 +1677,16 @@ app.whenReady().then(() => {
     },
   }).then((c) => { companion = c; return c }, (err) => { console.error('COMPANION could not start', (err as Error).name); return undefined })
   hookCompanion({ companion: companionReady, send: (s) => { if (win && !win.isDestroyed()) win.webContents.send('companion:status', s) } })
-  ipcMain.handle('meetings:cards', (_e, o: { before?: { at: number; id: string }; limit?: number; folder?: string }) => {
-    const limit = Math.max(1, Math.min(1000, Number(o?.limit) || 40))
-    const b = o?.before
-    return store.meetingCards({ limit, before: b && typeof b.at === 'number' && typeof b.id === 'string' ? b : undefined, ...(isId(o?.folder) ? { folder: o.folder } : {}) })
+  ipcMain.handle('meetings:cards', (_e, o: MeetingCardsRequest) => {
+    const limit = Number.isFinite(o?.limit) ? Math.max(1, Math.min(1000, Math.trunc(o.limit))) : 40
+    if (o?.folder !== undefined && !isId(o.folder)) return []
+    const cursors = [o?.before, o?.after, o?.from].filter(c => c !== undefined)
+    if (cursors.length > 1 || cursors.some(c => !Number.isFinite(c?.at) || !isId(c?.id))) return []
+    const page = o?.before ? { before: o.before } : o?.after ? { after: o.after } : o?.from ? { from: o.from } : {}
+    return store.meetingCards({ limit, folder: o?.folder, ...page })
       .map((m) => ({ ...withStopState(m), summaryStatus: notes.status(m.id), ...(recordingPaused(m.id) ? { paused: true } : {}) }))
   })
+  ipcMain.handle('meetings:rail', () => store.meetingRail())
   const calendarList = async () => {
     const list = await calendars(), settings = loadSettings(settingsFile), hidden = settings.hiddenCalendarIds ?? []
     const linkIds = new Set(calendarLinks?.list().map((l) => l.id) ?? [])

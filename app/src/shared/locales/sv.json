@@ -1239,5 +1239,7 @@
   "Join and record {title}": "Anslut till {title} och spela in",
   "Show what you're saying": "Visa det du säger",
   "Your words appear in a small bar while you dictate.": "Dina ord visas i ett litet fält medan du dikterar.",
-  "iOS and Watch beta": "Beta för iOS och Watch"
+  "iOS and Watch beta": "Beta för iOS och Watch",
+  "Week of {date}": "Veckan från {date}",
+  "Meeting dates": "Mötesdatum"
 }

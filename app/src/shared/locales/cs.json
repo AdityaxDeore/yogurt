@@ -1294,5 +1294,7 @@
   "Join and record {title}": "Připojit se k {title} a nahrávat",
   "Show what you're saying": "Zobrazovat, co říkáte",
   "Your words appear in a small bar while you dictate.": "Při diktování se vaše slova zobrazují v malém pruhu.",
-  "iOS and Watch beta": "Beta pro iOS a Watch"
+  "iOS and Watch beta": "Beta pro iOS a Watch",
+  "Week of {date}": "Týden od {date}",
+  "Meeting dates": "Data schůzek"
 }

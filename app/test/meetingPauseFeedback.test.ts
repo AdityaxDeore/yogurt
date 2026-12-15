@@ -21,6 +21,7 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   },
   useRef: (initial: unknown) => hooks.refs[hooks.ref++] ?? (hooks.refs[hooks.ref - 1] = { current: initial }),
   useCallback: (value: unknown, deps: unknown[]) => { const i = hooks.callback++, prev = hooks.callbacks[i]; if (!prev || deps.some((d, n) => d !== prev.deps[n])) hooks.callbacks[i] = { value, deps }; return hooks.callbacks[i].value },
+  useLayoutEffect: () => {},
   useEffect: (run: () => void | (() => void), deps?: unknown[]) => {
     const i = hooks.effect++, prev = hooks.effects[i]
     hooks.effects[i] = { run, deps, cleanup: prev?.cleanup, pending: !prev || !deps || deps.some((d, n) => d !== prev.deps?.[n]) }

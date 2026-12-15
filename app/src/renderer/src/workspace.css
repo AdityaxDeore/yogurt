@@ -342,7 +342,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .native-library { --library-width:1080px;--library-inset:26px;position:relative;padding:29px 26px 30px;min-width:0;overflow:auto; }
 /* Pinning the sidebar can cross the narrow-pane breakpoint without resizing the window. */
 .workspace-page .native-home>.native-library,.workspace-page .native-folder>.native-library { --library-inset:clamp(19px,4.1cqw,48px);padding-block-start:22px; }
-@media (max-height:600px) { .workspace-page .native-home>.native-library { padding-block-start:10px; } }
+@media (max-height:600px) { .workspace-page .native-home>.native-library { --library-top:10px;padding-block-start:var(--library-top); } }
 :is(.native-home,.native-folder)>.native-library>* { inline-size:min(100%,var(--library-width));margin-inline:auto; }
 .native-library>h1 { font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.55px;margin-bottom:9px; }
 .native-meeting-day { margin-top:20px; }
@@ -1050,3 +1050,84 @@ pre.answer-word { display:block; }
 .search-filter-option:hover,.search-filter-option:focus-within { background:var(--card); }
 .search-filter-option:active { background:var(--control-pressed); }
 .search-filter-option:has(input:disabled) { opacity:.45;cursor:default; }
+
+/* The month has 8px of clear space above and below its line. Land below the whole fade. */
+.native-home>.native-library {
+  --month-band:34px;--month-cover:calc(var(--month-band) + 20px);
+  scroll-padding-block-start:var(--month-cover);
+}
+@media (forced-colors:none) {
+  .main-window .native-home>.native-library:not([data-scrolling]) { scrollbar-color:transparent transparent; }
+}
+.native-library>.meeting-dates {
+  --top-gap:var(--library-top,22px);
+  position:sticky;top:calc(-1 * var(--top-gap));z-index:4;
+  display:flex;block-size:0;margin-block:calc(-1 * var(--top-gap)) var(--top-gap);pointer-events:none;
+}
+.meeting-month { position:relative;inline-size:min(100%,var(--library-width));margin-inline:auto; }
+/* Cover the rows before revealing the month, even on the first frame of a fast scroll. */
+.meeting-month[data-shown=true]::before {
+  content:"";position:absolute;top:0;inset-inline:calc(-1 * var(--column-box-inset));block-size:var(--month-cover);
+  background:linear-gradient(var(--bg) var(--month-band),transparent);
+}
+.meeting-month>span {
+  position:absolute;top:8px;inset-inline:0;
+  font-size:12px;line-height:18px;font-weight:600;color:var(--muted);opacity:0;
+}
+.meeting-month[data-shown=true]>span { opacity:1; }
+.native-meeting-day>h2[tabindex] { position:relative;isolation:isolate; }
+.native-meeting-day>h2[tabindex]::before {
+  content:"";position:absolute;inset:0 0 6px;z-index:-1;border-radius:4px;
+  background:var(--row-hover);pointer-events:none;opacity:0;
+}
+.native-meeting-day>h2[data-landed]::before { opacity:.8; }
+.native-meeting-day>h2[data-pinned] {
+  position:sticky;top:calc(var(--month-cover) - var(--library-top,22px));z-index:2;
+  background:var(--bg);box-shadow:0 -20px var(--bg);
+}
+.meeting-rail {
+  --rail-rest:.3;--rail-seen:.69;
+  position:absolute;inset-inline:calc(-1 * var(--column-box-inset) - var(--rail-outset));
+  top:calc((var(--pane-height) - var(--rail-height)) / 2);block-size:var(--rail-height);pointer-events:none;
+}
+.native-library:has([data-selecting=true]) .meeting-rail { display:none; }
+@media (prefers-color-scheme:dark) { .meeting-rail { --rail-rest:.21;--rail-seen:.62; } }
+.meeting-rail-ticks {
+  position:absolute;inset-block:0;inset-inline-end:0;inline-size:24px;overflow:clip;pointer-events:auto;cursor:pointer;
+}
+.meeting-rail-track>span { display:flex; }
+.meeting-rail-tick { position:relative;inline-size:100%;block-size:var(--rail-pitch);border-radius:3px;cursor:pointer; }
+.meeting-rail-tick>i {
+  position:absolute;top:calc(50% - 1px);inset-inline:0;block-size:2px;transform-origin:right center;
+  background:var(--ink);opacity:var(--rail-rest);
+}
+.meeting-rail:dir(rtl) .meeting-rail-tick>i { transform-origin:left center; }
+.meeting-rail-tick[data-start]>i { opacity:calc(var(--rail-rest) + .06); }
+.meeting-rail-tick:is([data-start=month],[data-start=year])>i { opacity:calc(var(--rail-rest) + .12); }
+.meeting-rail-tick[aria-current]>i { opacity:var(--rail-seen); }
+.meeting-rail-tick[data-active=true]>i { opacity:1; }
+.meeting-rail .meeting-rail-tick:is(:focus-visible:not([data-quiet-focus]),[data-focus-ring]) { outline:1.5px solid var(--muted);outline-offset:-1.5px; }
+.meeting-rail-card {
+  /* Row text passes directly behind the preview during a scrub. Keep the surface opaque. */
+  --floating-fill:var(--float);--floating-edge:color-mix(in srgb,var(--line) 70%,transparent);--floating-blur:0px;
+  position:absolute;top:0;inset-inline-end:32px;inline-size:min(289px,100% - 48px);
+}
+.meeting-rail-card>div[data-open=true] { opacity:1; }
+.meeting-rail-card>div {
+  opacity:0;padding:13px 10px 13px;border:1px solid var(--floating-edge);border-radius:11px;
+  background:var(--float);color:var(--ink);box-shadow:var(--shadow-soft),0 4px 12px color-mix(in srgb,black 8%,transparent);font-size:12px;line-height:20px;
+}
+.meeting-rail-card p { display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:3px; }
+.meeting-rail-card :is(strong,p>span,div>div) { overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+.meeting-rail-card strong { min-width:0;font-weight:500; }
+.meeting-rail-card p>span { flex:none;color:var(--muted);font-variant-numeric:tabular-nums; }
+.meeting-rail-card>div>div { color:var(--muted); }
+@media (prefers-reduced-motion:no-preference) {
+  .meeting-rail-tick>i { transition:transform var(--dur-micro) var(--ease-out),opacity var(--dur-micro) var(--ease-out); }
+  .meeting-rail-ticks[data-scrubbing=true] i,.meeting-rail-tick[data-pressed=true]>i { transition:none; }
+  .meeting-rail-card>div { transition:opacity var(--dur-micro) var(--ease-out); }
+  .meeting-rail-card>div[data-open=true],.meeting-month[data-shown=true]>span { transition:opacity var(--dur-base) var(--ease-out); }
+  .native-library[data-scrolling] .meeting-rail-card>div[data-open=false] { transition:none; }
+  .native-meeting-day>h2[tabindex]:not([data-landed])::before { transition:opacity var(--dur-surface) var(--ease-out); }
+  .native-library[data-landing] :is(.meeting-month>span,.meeting-rail-tick>i,.meeting-rail-card>div) { transition:none; }
+}
