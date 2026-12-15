@@ -38,11 +38,11 @@ export const permissionCopy = (k: PermissionKind): { icon: typeof Mic; name: str
 /** First run and Finish setup share these short reasons. Settings has more detail. */
 export function finishSetupReason(k: PermissionKind): string {
   switch (k) {
-    case 'mic': return t('Transcribes your side of the conversation.')
-    case 'systemAudio': return t('Transcribes what others say on the call.')
-    case 'calendar': return t('Adds meeting titles and attendees to your notes.')
-    case 'notifications': return t('Reminds you before meetings and when a call starts.')
-    case 'accessibility': return t('Shows who said what.')
+    case 'mic': return t('Writes down what you say.')
+    case 'systemAudio': return t('Writes down what other participants say.')
+    case 'calendar': return t('Puts the meeting name and guest list in your notes.')
+    case 'notifications': return t('Alerts you before meetings and when calls start.')
+    case 'accessibility': return t('Adds speaker names to your transcript.')
   }
 }
 

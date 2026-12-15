@@ -78,6 +78,7 @@ test('@everywhere on win32: the first run asks for a calendar link with the same
     await page.getByTestId('intro-next').click()
     const row = permissionRow(page, 'calendar')
     await expect(row).toBeVisible({ timeout: 15_000 })
+    await expect(row.getByTestId('permission-detail')).toHaveText('Puts the meeting name and guest list in your notes.')
     await expect(row.getByTestId('calendar-link-form')).toBeVisible()
     await page.getByTestId('step-later').click()
     await expect(page.getByTestId('onboarding-permissions')).toHaveCount(0)
