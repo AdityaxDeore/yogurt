@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -167,4 +168,14 @@ describe('Workspace Agenda', () => {
     expect(render()).toContain('data-agenda-open="false"')
     expect(render()).not.toContain('id="home-agenda"')
   })
+})
+
+it('returns the meetings list to the top when Meetings is chosen again', () => {
+  const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
+  const workspace = source('../src/renderer/src/components/Workspace.tsx')
+  expect(workspace).toContain('onClick={() => reselect(link.route)}')
+  expect(workspace).toMatch(/const reselect = [\s\S]*?window\.dispatchEvent\(new Event\('yogurt:meetings-top'\)\)/)
+  expect(source('../src/renderer/src/screens/Home.tsx')).toContain("window.addEventListener('yogurt:meetings-top', top)")
+  // Home asks for a date after today, which always resolves to the top of the list.
+  expect(resolveMeetingDate(Date.now() + 2 * 86_400_000, [], false)).toEqual({ kind: 'top' })
 })

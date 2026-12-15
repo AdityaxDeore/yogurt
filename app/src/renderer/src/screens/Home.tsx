@@ -39,9 +39,15 @@ export function Home({ open, openSearch, openFolder, agendaJump, searching, onCa
   const day = useDay()
   const [emptyActions, setEmptyActions] = useState<HTMLDivElement | null>(null)
   const [listReady, setListReady] = useState(false)
-  const [railJump, setRailJump] = useState<{ at: number; id?: string; direct: true; after: typeof agendaJump }>()
+  const [railJump, setRailJump] = useState<{ at: number; id?: string; direct?: true; after: typeof agendaJump }>()
   // A new command supersedes the last rail jump.
   if (railJump && railJump.after !== agendaJump) setRailJump(undefined)
+  useEffect(() => {
+    // A date after today lands on the top of the list.
+    const top = () => setRailJump({ at: Date.now() + 2 * 86_400_000, after: agendaJump })
+    window.addEventListener('yogurt:meetings-top', top)
+    return () => window.removeEventListener('yogurt:meetings-top', top)
+  }, [agendaJump])
   const history = useMeetingWindow(past, day)
   useMeetingDateJump(railJump ?? agendaJump, history, listReady && !searching)
   return <div data-testid="home" className="native-home">

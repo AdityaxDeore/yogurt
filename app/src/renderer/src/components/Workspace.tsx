@@ -50,6 +50,12 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
   const sidebarVisible = !collapsed || peek.open
   const sidebarLabel = collapsed ? t('Show sidebar') : t('Hide sidebar')
   const navigate = (next: string) => { if (peek.open) peek.dismiss(); go(next) }
+  // Choosing Meetings again while it's open returns the list to the newest meetings, like a tab bar.
+  const reselect = (next: string) => {
+    if (next !== '' || (route !== '' && route !== '/meetings')) return navigate(next)
+    if (peek.open) peek.dismiss()
+    window.dispatchEvent(new Event('yogurt:meetings-top'))
+  }
   const sidebar = useSidebarWidth(collapsed)
   const motion = useWorkspaceMotion(route, agendaJump, collapsed, sidebar.width)
   const note = route.startsWith('/note/')
@@ -94,7 +100,7 @@ export function Workspace({ agendaJump, makeRoomForAgenda, calendarRevision, rou
   const current = links.find((link) => link.route === section) ?? (route.startsWith('/folder/') ? { label: folder?.name ?? t('Folder') } : undefined)
   const label = note ? (meeting && route === `/note/${meeting.id}` ? meeting.title : t('Meeting')) : route === '/shared-links' ? t('Shared links') : route === '/trash' ? t('Trash') : route === '/search' ? t('Search meetings') : current?.label ?? t('Meetings')
   const nav = (link: typeof links[number]) => <button key={link.route} data-testid={link.route === '' ? 'nav-home' : 'nav-chat'}
-    data-sidebar="menu-button" aria-label={link.label} className="workspace-nav" aria-current={section === link.route || link.route === '' && route === '/meetings' ? 'page' : undefined} onClick={() => navigate(link.route)}>
+    data-sidebar="menu-button" aria-label={link.label} className="workspace-nav" aria-current={section === link.route || link.route === '' && route === '/meetings' ? 'page' : undefined} onClick={() => reselect(link.route)}>
     <link.Icon size={16} aria-hidden="true" /><span>{link.label}</span>
   </button>
 
