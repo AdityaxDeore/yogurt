@@ -17,8 +17,10 @@ function suspendShortcuts(on: boolean) {
   window.yogurt.openShortcut.pick(on)
 }
 
-export function ShortcutSetting({ kind, s, onChange, onRefresh }: {
+export function ShortcutSetting({ kind, s, onChange, onRefresh, side = 'left' }: {
   kind: 'dictation' | 'mic' | 'recording' | 'open'; s: ShortcutState; onChange(shortcut: string): Promise<ShortcutState>; onRefresh?(): void
+  /** where the recorder opens from the shortcut: beside it (Settings), or under it where there is no room beside */
+  side?: 'left' | 'bottom'
 }) {
   const dictation = kind === 'dictation', enabled = !dictation || !!s.on
   const prefix = kind
@@ -168,7 +170,7 @@ export function ShortcutSetting({ kind, s, onChange, onRefresh }: {
             {keys ? <ShortcutKeys value={keys} /> : t('Add shortcut')}
           </Popover.Trigger>
           {recording && enabled && <Popover.Portal>
-            <Popover.Positioner anchor={shortcutButton} side="left" align="center" sideOffset={8} collisionPadding={16} positionMethod="fixed" className="settings-shortcut-positioner">
+            <Popover.Positioner anchor={shortcutButton} side={side} align={side === 'left' ? 'center' : 'end'} sideOffset={8} collisionPadding={16} positionMethod="fixed" className="settings-shortcut-positioner">
               <Popover.Popup ref={capture} data-testid={`${prefix}-shortcut-recorder`} data-shortcut-recorder
                 className="settings-shortcut-popover" initialFocus={capture} finalFocus={() => restoreFocus.current ? shortcutButton.current : false}
                 aria-label={label} aria-describedby={`${prefix}-recorder-instructions${invalid ? '' : ` ${prefix}-recorder-cue`}`} aria-errormessage={invalid ? `${prefix}-recorder-cue` : undefined} aria-invalid={!!invalid || undefined}

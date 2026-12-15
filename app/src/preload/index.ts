@@ -275,7 +275,7 @@ const api: YogurtApi = {
   onboarding: {
     plan: () => ipcRenderer.invoke('onboarding:plan'),
     introSeen: () => ipcRenderer.invoke('onboarding:intro-seen'),
-    done: () => ipcRenderer.invoke('onboarding:done'),
+    done: (o) => ipcRenderer.invoke('onboarding:done', o),
     nudge: () => ipcRenderer.invoke('onboarding:nudge'),
     dismissNudge: () => ipcRenderer.invoke('onboarding:dismiss-nudge'),
     restoreNudge: () => ipcRenderer.invoke('onboarding:restore-nudge'),

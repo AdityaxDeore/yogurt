@@ -22,7 +22,11 @@ export type { Access, PermissionKind, PermissionStatus }
 /** one first-run question: a permission, or open at login last */
 export type OnboardingStep = { kind: PermissionKind; status: Access }
 /** the first run: the intro screens (once), then one step per permission still open */
-export type OnboardingPlan = { granola?: boolean; intro: boolean; steps: OnboardingStep[] }
+export type OnboardingPlan = { granola?: boolean; intro: boolean; steps: OnboardingStep[]
+  /** dictation works here and was neither turned on nor put off: its page asks once */
+  dictation?: boolean
+  /** the first run isn't finished: it ends on the page with the download, Open at login and what to do next */
+  finish?: boolean }
 /** a permission still off after the first run, for home's Finish setup */
 export type MissingPermission = { kind: PermissionKind; status: Access; essential: boolean }
 export type DeleteRecordingResult = 'deleted' | 'missing' | 'recording' | 'not-transcribed' | 'kept' | 'failed'
@@ -402,7 +406,8 @@ export type YogurtApi = {
     plan(): Promise<OnboardingPlan>
     /** the intro was read or skipped: never shown again */
     introSeen(): Promise<void>
-    done(): Promise<void>
+    /** the last page's button: the first run never shows again. openAtLogin: its switch, on unless turned off */
+    done(o?: { openAtLogin: boolean }): Promise<void>
     /** what home's Finish setup lists now (empty: nothing missing, or put away) */
     nudge(): Promise<MissingPermission[]>
     /** put Finish setup away until something else goes missing */

@@ -4,6 +4,7 @@ import { basename, dirname, join } from 'node:path'
 import type { Hardware } from '@yogurt/picker'
 import { DiskSpaceError, type DownloadDeps } from './downloader'
 import type { Helper } from './calendar'
+import { PERMISSION_KINDS, SETTINGS_URL } from './permissions'
 import type { Reading } from './detectSignals'
 import type { Store } from './store'
 
@@ -64,6 +65,15 @@ export const fakeAccess: Record<'mic' | 'systemAudio' | 'notifications' | 'acces
 }
 /** YOGURT_FAKE_PLAYER=1: Music is running, and the Mac hasn't asked about controlling it yet */
 let playerAsked = process.env.YOGURT_FAKE_PLAYER !== '1'
+/**
+ * YOGURT_FAKE_SETTINGS_MS: the person turns a permission on in System Settings this long after Yogurt opens it there
+ * (fake mode opens nothing). Unset: it stays as it is until a test changes it.
+ */
+export function fakeSettingsOpened(url: string) {
+  const ms = process.env.YOGURT_FAKE_SETTINGS_MS, kind = PERMISSION_KINDS.find((k) => SETTINGS_URL[k] === url)
+  if (ms === undefined || !kind) return
+  setTimeout(() => { if (kind === 'calendar') calendar = 'granted'; else fakeAccess[kind] = 'granted' }, Number(ms))
+}
 /** YOGURT_FAKE_ANSWER=deny: the person says no to the Mac's prompts */
 const answer: FakeAccess = process.env.YOGURT_FAKE_ANSWER === 'deny' ? 'denied' : 'granted'
 const ask = (k: keyof typeof fakeAccess) => { if (fakeAccess[k] === 'unknown') fakeAccess[k] = answer }

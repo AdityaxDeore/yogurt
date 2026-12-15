@@ -1,3 +1,5 @@
+// first: a preview of the first run sets itself up before anything below reads how Yogurt was started
+import './firstRunPreview'
 import { appIconOf, type AppIcon } from '../shared/appIcon'
 import { isSpoken } from '../shared/spoken'
 import { createShareGuard, hiddenWhenSharing, newWindow } from './windows'
@@ -52,7 +54,7 @@ import { readSysInfo, toHardware, type GpuProbe } from './hardware'
 import { downloadDeps } from './downloader'
 import { proxyAwareFetch, proxySwitches } from './proxyFetch'
 import { wavOf } from './fakeCapture'
-import { askFakeNotifications, chatMeetings, fakeAccess, fakeDownloadDeps, fakeHardware, fakeHelper, fakeNow, installFakeHooks, manyMeetings, messyMeeting, mediaCalls, waitForFakeAudioMetadata } from './fake'
+import { askFakeNotifications, chatMeetings, fakeAccess, fakeDownloadDeps, fakeHardware, fakeHelper, fakeNow, fakeSettingsOpened, installFakeHooks, manyMeetings, messyMeeting, mediaCalls, waitForFakeAudioMetadata } from './fake'
 import { createPermissions } from './permissions'
 import { hookPreferences, onboardingShowing } from './preferences'
 import { BOOT } from '../shared/onboarding'
@@ -360,7 +362,7 @@ const permissions = createPermissions({
   // Requested before is not proof that permission was granted.
   notifications: () => isFake() ? fakeAccess.notifications : notificationPermission.status(),
   askNotifications: async () => isFake() ? askFakeNotifications() : notificationPermission.request(),
-  open: (url) => { if (isFake()) systemSettings.push(url); else void shell.openExternal(url) },
+  open: (url) => { if (isFake()) { systemSettings.push(url); fakeSettingsOpened(url) } else void shell.openExternal(url) },
   axAsked: () => !!loadSettings(join(userDataDir(), 'settings.json')).axAsked,
   setAxAsked: () => updateSettings(join(userDataDir(), 'settings.json'), { axAsked: true }),
   platform, micBlocked: () => micBlocked,

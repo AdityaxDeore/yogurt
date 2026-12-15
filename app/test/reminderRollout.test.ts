@@ -14,7 +14,7 @@ afterEach(() => { dirs.splice(0).forEach(dir => rmSync(dir, { recursive: true, f
 const directory = () => { const dir = mkdtempSync(join(tmpdir(), 'yogurt-rollout-')); dirs.push(dir); return dir }
 const invoke = (channel: string, ...args: unknown[]) => handlers.get(channel)!({}, ...args)
 
-function fixture(existing?: Settings) {
+function fixture(existing?: Settings, os?: string) {
   const dir = directory(), file = join(dir, 'settings.json')
   if (existing) updateSettings(file, existing)
   beginReminderOnboarding(file)
@@ -25,16 +25,16 @@ function fixture(existing?: Settings) {
     request: vi.fn(async () => { status.notifications = result; return result }),
     openSettings: vi.fn(async () => {}),
   }
-  const changed = vi.fn(), calendarConnected = vi.fn(async () => connected)
-  const deps = { file, permissions, ask: true, calendarConnected, detectionChanged: changed,
-    setLogin() {}, setTrayVisible() {}, setShowNextMeeting() {}, setDockVisible() {},
+  const changed = vi.fn(), calendarConnected = vi.fn(async () => connected), setLogin = vi.fn()
+  const deps = { file, permissions, ask: true, calendarConnected, detectionChanged: changed, os,
+    setLogin, setTrayVisible() {}, setShowNextMeeting() {}, setDockVisible() {},
     loginOn: () => false, macName: () => '', relaunch: () => false }
   let prefs = hookPreferences(deps)
   return {
-    file, status, permissions, changed, calendarConnected,
+    file, status, permissions, changed, calendarConnected, setLogin,
     calendar: (value: boolean) => { connected = value }, notificationResult: (value: Access) => { result = value },
     mode: () => prefs.read().meetingReminders,
-    plan: () => invoke('onboarding:plan'), grant: () => invoke('permissions:request', 'notifications'), done: () => invoke('onboarding:done'),
+    plan: () => invoke('onboarding:plan'), grant: () => invoke('permissions:request', 'notifications'), done: (answer?: { openAtLogin: boolean }) => invoke('onboarding:done', answer),
     choose: (value: string) => invoke('settings:meeting-reminders', value),
     reopen: () => { beginReminderOnboarding(file); prefs = hookPreferences(deps) },
   }
@@ -191,14 +191,45 @@ it.each(['permission', 'calendar'])('finishes safely on-call if the %s check fai
 })
 
 
-it.each([true, false])('consumes the fresh marker when a restarted onboarding has no screens left, consent=%s', async consent => {
+it.each([true, false])('a restarted first run with nothing left to ask still ends on its last page, which consumes the fresh marker, consent=%s', async consent => {
   const f = fixture()
   await f.plan(); invoke('onboarding:intro-seen')
   if (consent) await f.grant()
   for (const kind of Object.keys(f.status) as Array<keyof PermissionStatus>) f.status[kind] = 'granted'
   f.reopen()
-  expect(await f.plan()).toEqual({ intro: false, steps: [] })
+  const plan = await f.plan()
+  expect(plan).toMatchObject({ intro: false, steps: [], finish: true })
+  // nothing is decided until the last page's button is pressed
+  expect(loadSettings(f.file).welcomed).toBeUndefined()
+  expect(loadSettings(f.file).reminderOnboarding).toBeDefined()
+  await f.done({ openAtLogin: true })
   expect(f.mode()).toBe(consent ? 'before-calendar' : 'on-call')
   expect(loadSettings(f.file).welcomed).toBe(true)
   expect(loadSettings(f.file).reminderOnboarding).toBeUndefined()
+})
+
+it.each([true, false])('the last page decides Open at login: its switch as it stood, %s', async on => {
+  const f = fixture()
+  await f.plan()
+  expect(loadSettings(f.file).openAtLogin).toBeUndefined()
+  await f.done({ openAtLogin: on })
+  expect(loadSettings(f.file).openAtLogin).toBe(on)
+  expect(f.setLogin).toHaveBeenCalledTimes(1)
+  expect(f.setLogin).toHaveBeenCalledWith(on)
+})
+
+it('only the first run decides Open at login: a finished profile keeps its own choice', async () => {
+  const f = fixture({ welcomed: true, openAtLogin: false })
+  await f.plan(); await f.done({ openAtLogin: true })
+  expect(loadSettings(f.file).openAtLogin).toBe(false)
+  expect(f.setLogin).not.toHaveBeenCalled()
+})
+
+it('asks about dictation in the first run only where it works and while it is unanswered', async () => {
+  expect((await fixture(undefined, 'darwin').plan()).dictation).toBe(true)
+  expect((await fixture(undefined, 'win32').plan()).dictation).toBe(true)
+  expect((await fixture(undefined, 'linux').plan()).dictation).toBeUndefined()
+  // turned on, or put off with Not now: it was answered, so a restarted first run does not ask again
+  expect((await fixture({ dictation: { on: true } }, 'darwin').plan()).dictation).toBeUndefined()
+  expect((await fixture({ dictationPromptHidden: true }, 'darwin').plan()).dictation).toBeUndefined()
 })
