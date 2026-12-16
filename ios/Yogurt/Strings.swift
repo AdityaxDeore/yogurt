@@ -69,6 +69,8 @@ enum S {
     static let emptyTitle = String(localized: "Your meetings will show up here")
     static let emptyBody = String(localized: "They come over from your computer when both are on the same Wi-Fi.")
     static let emptyBodyAlone = String(localized: "Tap Record when a meeting starts. Yogurt writes the notes on this iPhone.")
+    static let emptyHome = String(localized: "Tap Record when a meeting starts.")
+    static let voiceNote = String(localized: "Voice note")
     static let emptyFolder = String(localized: "No meetings in this folder yet")
     static let search = String(localized: "Search")
     static let settings = String(localized: "Settings")

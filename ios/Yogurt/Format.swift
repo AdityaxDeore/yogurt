@@ -15,6 +15,16 @@ enum Format {
             : date.formatted(.dateTime.month(.abbreviated).day().year())
     }
 
+    /// The date beside a day's name on Home: "Tue, Dec 15" after Yesterday, "Dec 14" after a weekday. Nothing for Today,
+    /// or for a day already written as its date.
+    static func dayDetail(_ date: Date, now: Date = Date()) -> String? {
+        let cal = Calendar.current
+        let days = cal.dateComponents([.day], from: cal.startOfDay(for: date), to: cal.startOfDay(for: now)).day ?? 0
+        if days == 1 { return date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) }
+        if days > 1 && days < 7 { return date.formatted(.dateTime.month(.abbreviated).day()) }
+        return nil
+    }
+
     static func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 
     static func duration(_ m: Meeting) -> String? {

@@ -1,52 +1,98 @@
 import SwiftUI
 import YogurtKit
 
-/// One meeting in the list, laid out like desktop's meeting card: a tile, the title over who was there, and the time.
+/// One meeting in the list: the title, then one quiet line with the time, how long it ran and who was there.
 struct MeetingRow: View {
     let meeting: Meeting
     var folders: [Folder] = []
-    /// in place of who was there: "Recorded on this iPhone · waiting for your computer"
+    /// in place of who was there: "Voice note" for a recording made on this iPhone
     var detail: String? = nil
+    /// at the right while the note is still being written: "Writing notes…"
+    var status: String? = nil
+    /// a hairline above, between two meetings of the same day
+    var divider = false
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            MeetingTile(attendees: meeting.attendees)
+        HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(meeting.title.isEmpty ? S.personalNotes : meeting.title)
-                    .font(.body.weight(.medium))
+                    .font(Theme.Typo.rowTitle)
                     .foregroundStyle(Theme.ink)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                Text(detail ?? Format.people(meeting.attendees))
-                    .font(.subheadline)
+                Text(meta)
+                    .font(Theme.Typo.meta)
                     .foregroundStyle(Theme.muted)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 if !folders.isEmpty {
                     HStack(spacing: 6) { ForEach(folders) { MeetingFolderLabel(name: $0.name) } }
                         .padding(.top, 4)
                 }
-                if typeSize.isAccessibilitySize { time }
+                if typeSize.isAccessibilitySize, let status { statusLabel(status) }
             }
-            if !typeSize.isAccessibilitySize {
-                Spacer(minLength: 4)
-                time
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !typeSize.isAccessibilitySize, let status {
+                statusLabel(status).frame(maxWidth: 150, alignment: .trailing)
             }
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 10)
         .padding(.horizontal, 8)
+        .frame(minHeight: 56)
+        .overlay(alignment: .top) {
+            if divider {
+                Rectangle().fill(Theme.line.opacity(0.45)).frame(height: 1).padding(.horizontal, 8)
+            }
+        }
         .accessibilityElement(children: .combine)
     }
 
-    private var time: some View {
-        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 4) {
-            Text(Format.time(meeting.startedAt))
-                .font(.footnote.monospacedDigit())
-            if let d = Format.duration(meeting) {
-                Text(d).font(.caption.monospacedDigit())
-            }
+    /// "9:05 AM · 3 min · Voice note", with only the parts this meeting has
+    private var meta: String {
+        var parts = [Format.time(meeting.startedAt)]
+        if let duration = Format.duration(meeting) { parts.append(duration) }
+        if let detail {
+            parts.append(detail)
+        } else if !meeting.attendees.isEmpty {
+            parts.append(Format.people(meeting.attendees))
         }
-        .foregroundStyle(Theme.muted)
+        return parts.joined(separator: " · ")
+    }
+
+    private func statusLabel(_ text: String) -> some View {
+        HStack(alignment: .center, spacing: 6) {
+            Circle().fill(Theme.accent).frame(width: 6, height: 6)
+            Text(text)
+                .font(Theme.Typo.status)
+                .foregroundStyle(Theme.muted)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+        }
+    }
+}
+
+/// A day's name over its meetings, with the date beside it when the name alone doesn't say it, and a hairline under.
+struct DayHeader: View {
+    let label: String
+    var detail: String? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(label)
+                    .font(Theme.Typo.dayHeader)
+                    .foregroundStyle(Theme.ink)
+                if let detail {
+                    Text(detail)
+                        .font(Theme.Typo.dayDetail)
+                        .foregroundStyle(Theme.muted)
+                }
+            }
+            Rectangle().fill(Theme.line.opacity(0.6)).frame(height: 1)
+        }
+        .padding(.top, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -84,12 +130,14 @@ struct MeetingFolderLabel: View {
 #Preview {
     let start = Date().addingTimeInterval(-3600)
     VStack(spacing: 0) {
+        DayHeader(label: "Yesterday", detail: "Tue, Dec 15")
         MeetingRow(meeting: Meeting(id: "1", title: "Weekly product sync", startedAt: start, endedAt: start.addingTimeInterval(2520),
                                     attendees: [Attendee(name: "Maya Chen", email: nil), Attendee(name: "Leo Park", email: nil)],
                                     app: "Zoom", trashedAt: nil, language: nil),
                    folders: [Folder(id: "f", name: "Product", createdAt: start)])
         MeetingRow(meeting: Meeting(id: "2", title: "Coffee with Priya", startedAt: start, endedAt: nil,
-                                    attendees: [Attendee(name: "Priya Nair", email: nil)], app: nil, trashedAt: nil, language: nil))
+                                    attendees: [Attendee(name: "Priya Nair", email: nil)], app: nil, trashedAt: nil, language: nil),
+                   detail: "Voice note", status: "Writing notes…", divider: true)
     }
     .padding()
 }

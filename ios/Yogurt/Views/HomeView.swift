@@ -12,7 +12,7 @@ enum Route: Hashable {
     case ask(String?, question: String? = nil)
 }
 
-/// Meetings by day, newest first, with the connection always showing at the top.
+/// Meetings by day, newest first, with Record and Ask at the thumb.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.undoManager) private var undoManager
@@ -90,8 +90,6 @@ struct HomeView: View {
         default: filter
         }
         let meetings = model.store.meetings(folder: shown.folderID, trashed: shown == .trash)
-        let filed = shown == .all ? folderMap(folders) : [:]
-        let alone = !model.engine.status.isPaired
         let recordings = Dictionary(model.store.localRecordings().map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         // a List, not a stack: it gives every meeting the standard swipe to the Trash
         return List {
@@ -104,22 +102,17 @@ struct HomeView: View {
                     .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                 }
                 if meetings.isEmpty {
-                    EmptyMeetings(inFolder: shown.folderID != nil, alone: alone).padding(.top, 72)
+                    EmptyMeetings(inFolder: shown.folderID != nil).padding(.top, 120)
                         .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                 } else {
                     ForEach(days(meetings), id: \.label) { day in
-                        Text(day.label)
-                            .font(.caption.weight(.semibold))
-                            .textCase(.uppercase)
-                            .tracking(0.6)
-                            .foregroundStyle(Theme.muted)
-                            .padding(.top, 22).padding(.bottom, 2)
-                            .accessibilityAddTraits(.isHeader)
+                        DayHeader(label: day.label, detail: day.meetings.first.flatMap { Format.dayDetail($0.startedAt) })
                             .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                         ForEach(day.meetings) { m in
                             // a button, not a NavigationLink: inside a List that would add a chevron the design has no room for
                             Button { path.append(.meeting(m.id)) } label: {
-                                MeetingRow(meeting: m, folders: filed[m.id] ?? [], detail: PhoneDrafts.shared.homeDetail(for: m, recordings: recordings, model: model))
+                                MeetingRow(meeting: m, detail: recordedDetail(m, recordings), status: recordedStatus(m, recordings),
+                                           divider: m.id != day.meetings.first?.id)
                             }
                             .buttonStyle(RowButtonStyle())
                             .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
@@ -130,6 +123,12 @@ struct HomeView: View {
                             }
                         }
                     }
+                }
+                // the computer is no longer the first thing on Home: once paired, how sync stands is the list's last line
+                if model.engine.status.showsPill {
+                    StatusPill(status: model.engine.status) { showSettings = true }
+                        .padding(.top, 14)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                 }
             }
             .listRowSeparator(.hidden)
@@ -144,7 +143,7 @@ struct HomeView: View {
         .refreshable { await model.engine.syncNow() }
         .homeHeader { header }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            recordButton
+            recordBar
                 .padding(.top, 16)
                 .frame(maxWidth: .infinity)
                 .background {
@@ -167,61 +166,68 @@ struct HomeView: View {
                 }
                 VStack(alignment: .leading, spacing: 0) { title; tools }
             }
-            if model.engine.status.showsPill {
-                StatusPill(status: model.engine.status) { showSettings = true }
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
         .padding(.top, 4)
+        .padding(.bottom, 6)
         .background(Theme.bg)
     }
 
     private var title: some View {
         Text(S.meetings)
-            .font(.largeTitle.weight(.semibold))
+            .font(Theme.Typo.screenTitle)
             .foregroundStyle(Theme.heading)
             .accessibilityAddTraits(.isHeader)
     }
 
     private var tools: some View {
-        HStack(spacing: 0) {
-            Button { path.append(.ask(nil)) } label: {
-                Text(S.ask)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(Theme.card, in: Capsule())
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("ask")
-            IconButton(symbol: "magnifyingglass", label: S.search) { path.append(.search) }
-            IconButton(symbol: "gearshape", label: S.settings) { showSettings = true }
+        HStack(spacing: 4) {
+            RoundIconButton(symbol: "magnifyingglass", label: S.search) { path.append(.search) }
+            RoundIconButton(symbol: "gearshape", label: S.settings) { showSettings = true }
         }
     }
 
-    private var recordButton: some View {
-        Button { showRecord = true } label: {
-            Label(S.record, systemImage: "mic.fill")
-        }
-        .buttonStyle(PrimaryButtonStyle())
-        .background {
-            RecordRevealAnchor(available: path.isEmpty && !showSettings && !showConnect && !showRecord) {
-                recordFocused = true
+    /// The wide Record bar, with Ask beside it.
+    private var recordBar: some View {
+        HStack(spacing: 10) {
+            Button { showRecord = true } label: {
+                HStack(spacing: 9) {
+                    RecordingMark(size: 26, ink: Theme.onAccent).accessibilityHidden(true)
+                    Text(S.record)
+                }
             }
+            .buttonStyle(RecordBarStyle())
+            .background {
+                RecordRevealAnchor(available: path.isEmpty && !showSettings && !showConnect && !showRecord) {
+                    recordFocused = true
+                }
+            }
+            .accessibilityFocused($recordFocused)
+            .accessibilityIdentifier("record")
+            RoundIconButton(symbol: "bubble.left", label: S.ask, size: Theme.Size.largeRoundButton) { path.append(.ask(nil)) }
+                .accessibilityIdentifier("ask")
         }
-        .accessibilityFocused($recordFocused)
         .padding(.horizontal, 20)
-        .accessibilityIdentifier("record")
         .padding(.bottom, 12)
     }
 
-    /// every meeting's folders, from one read
-    private func folderMap(_ folders: [Folder]) -> [String: [Folder]] {
-        let byId = Dictionary(folders.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        return model.store.memberships().mapValues { $0.compactMap { byId[$0] } }
+    /// In place of who was there, for a recording made on this iPhone or Apple Watch that names nobody: "Voice note",
+    /// and that it still waits for the computer.
+    private func recordedDetail(_ m: Meeting, _ recordings: [String: LocalRecording]) -> String? {
+        guard let rec = recordings[m.id], m.attendees.isEmpty else { return nil }
+        let kind = rec.source == .watch ? S.recordedOnWatch : S.voiceNote
+        let draft = model.store.notes(m.id)?.summarySource == .phoneDraft
+        let paired = model.engine.status != .notPaired
+        let unsent = rec.uploadedAt == nil && !model.store.audioDeleted(m.id)
+        let waiting = draft && paired && unsent && !PhoneDrafts.shared.isWriting(m.id)
+        return waiting ? "\(kind) · \(S.waitingForComputer)" : kind
+    }
+
+    /// At the right of a recording's row while its notes are being written.
+    private func recordedStatus(_ m: Meeting, _ recordings: [String: LocalRecording]) -> String? {
+        guard recordings[m.id] != nil, PhoneDrafts.shared.isWriting(m.id) else { return nil }
+        return S.writingNotes
     }
 
     private func days(_ meetings: [Meeting]) -> [(label: String, meetings: [Meeting])] {
@@ -326,33 +332,19 @@ private struct FolderFilter: View {
     }
 }
 
-/// desktop's empty library: a soft tile, a title and one line
+/// Nothing here yet: one calm line. Record, right below, does the inviting.
 struct EmptyMeetings: View {
     let inFolder: Bool
-    var alone = false
-    @ScaledMetric(relativeTo: .title) private var tile: CGFloat = 64
+
     var body: some View {
-        VStack(spacing: 0) {
-            Image(systemName: inFolder ? "folder" : "doc.text")
-                .font(.title.weight(.light))
-                .foregroundStyle(Theme.written)
-                .frame(width: tile, height: tile)
-                .background(Theme.card, in: Circle())
-                .accessibilityHidden(true)
-                .padding(.bottom, 16)
-            Text(inFolder ? S.emptyFolder : S.emptyTitle)
-                .font(.headline)
-                .foregroundStyle(Theme.heading)
-            if !inFolder {
-                Text(alone ? S.emptyBodyAlone : S.emptyBody)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 6)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 24)
+        Text(inFolder ? S.emptyFolder : S.emptyHome)
+            .font(.body)
+            .foregroundStyle(Theme.muted)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 32)
+            .accessibilityIdentifier("home-empty")
     }
 }
 

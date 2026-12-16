@@ -4,23 +4,63 @@ import UIKit
 /// Desktop Yogurt's tokens (app/src/renderer/src/styles.css, the main window's `:root:not(.widget)` palette and its dark
 /// twin), so the phone reads as the same app.
 enum Theme {
-    static let bg = dynamic(0xFFFFFF, 0x1B1B1D)
+    static let bg = dynamic(0xFAFAFA, 0x1B1B1D)
     static let chrome = dynamic(0xF3F3F3, 0x242425)
-    static let card = dynamic(0xF6F6F6, 0x202021)
+    static let card = dynamic(0xF0F0F1, 0x242426)
     static let float = dynamic(0xFFFFFF, 0x29292B)
-    static let ink = dynamic(0x29292C, 0xE7E6EB)
-    static let muted = dynamic(0x606066, 0xA7A4AD)
-    static let heading = dynamic(0x29292C, 0xE7E6EB)
+    static let ink = dynamic(0x292929, 0xE7E6EB)
+    static let muted = dynamic(0x68686D, 0xA7A4AD)
+    /// a step quieter than muted: tabs not chosen, small markers
+    static let faint = dynamic(0x9B9BA1, 0x77757D)
+    static let heading = dynamic(0x292929, 0xE7E6EB)
     /// the written summary, a step softer than ink
-    static let written = dynamic(0x54545A, 0xC6C3CC)
-    static let line = dynamic(0xE6E6E8, 0x343436)
+    static let written = dynamic(0x505050, 0xC6C3CC)
+    static let line = dynamic(0xE0E0E0, 0x343436)
     static let accent = dynamic(0x6F00FF, 0xB780FF)
+    /// the lit top of the Record bar and Stop
+    static let accentHi = dynamic(0x9443FF, 0xD2B0FF)
     static let accentSoft = dynamic(0xF1E6FF, 0x2C164A)
     static let onAccent = dynamic(0xFFFFFF, 0x1B1B1D)
-    static let control = dynamic(0xECECEE, 0x333335)
+    static let control = dynamic(0xECECEC, 0x333335)
     static let rowPressed = dynamic(0xF0F0F1, 0x262628)
     static let live = dynamic(0x416D48, 0xAED4B5)
     static let danger = dynamic(0xB63C4D, 0xF098A5)
+
+    /// Record and Stop: lighter at the top, the accent below.
+    static var accentFill: LinearGradient {
+        LinearGradient(colors: [accentHi, accent], startPoint: .top, endPoint: .bottom)
+    }
+
+    enum Radius {
+        /// soft boxes, like a note's Next steps
+        static let box: CGFloat = 20
+        /// small labels, like a folder's name
+        static let pill: CGFloat = 8
+    }
+
+    enum Size {
+        /// round buttons at the top of a screen
+        static let roundButton: CGFloat = 40
+        /// round buttons at the thumb: Ask, Pause, My notes
+        static let largeRoundButton: CGFloat = 52
+        static let recordBar: CGFloat = 56
+        static let stop: CGFloat = 76
+    }
+
+    /// Text styles, so every size follows the person's text size setting.
+    enum Typo {
+        static var screenTitle: Font { Font.largeTitle.weight(.bold) }
+        static var noteTitle: Font { Font.title.weight(.bold) }
+        static var dayHeader: Font { Font.footnote.weight(.bold) }
+        static var dayDetail: Font { Font.caption }
+        static var rowTitle: Font { Font.body.weight(.semibold) }
+        static var meta: Font { Font.footnote }
+        static var status: Font { Font.caption.weight(.semibold) }
+        static var sectionTitle: Font { Font.body.weight(.bold) }
+        /// the words as they are heard on the recording screen
+        static var liveLine: Font { Font.title3.weight(.medium) }
+        static var buttonCaption: Font { Font.caption.weight(.medium) }
+    }
 
     private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
@@ -49,6 +89,63 @@ struct PrimaryButtonStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.85 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// The wide purple Record bar at the foot of Home.
+struct RecordBarStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(Theme.onAccent)
+            .padding(.horizontal, 22)
+            .frame(maxWidth: .infinity, minHeight: Theme.Size.recordBar)
+            .background(Theme.accentFill, in: Capsule())
+            .shadow(color: Theme.accent.opacity(0.3), radius: 10, y: 8)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// One symbol on a round floating surface: the look of the search, settings and Ask buttons.
+struct RoundIcon: View {
+    let symbol: String
+    var size: CGFloat = Theme.Size.roundButton
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size > 44 ? 21 : 18, weight: .medium))
+            .foregroundStyle(Theme.ink)
+            .frame(width: size, height: size)
+            .background(Theme.float, in: Circle())
+            .softShadow()
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+    }
+}
+
+/// A round floating button with one symbol; VoiceOver reads the label.
+struct RoundIconButton: View {
+    let symbol: String
+    let label: String
+    var size: CGFloat = Theme.Size.roundButton
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            RoundIcon(symbol: symbol, size: size)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+extension View {
+    /// The soft lift under floating buttons and bars.
+    func softShadow() -> some View {
+        shadow(color: Color.black.opacity(0.05), radius: 1, x: 0, y: 1)
+            .shadow(color: Color.black.opacity(0.07), radius: 9, x: 0, y: 6)
     }
 }
 
