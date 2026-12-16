@@ -116,7 +116,7 @@ describe('the Trash', () => {
 
   it('a database from before the Trash gets its column, and nothing in it is trashed', () => {
     const s = fresh()
-    s.db.exec('ALTER TABLE meetings DROP COLUMN trashed_at')
+    s.db.exec('DROP INDEX meetings_trashed; ALTER TABLE meetings DROP COLUMN trashed_at')
     s.db.prepare("INSERT INTO meetings (id, title, started_at, state) VALUES ('old1', 'Old', 1, 'done')").run()
     const file = s.db.prepare('PRAGMA database_list').get() as { file: string }
     s.close(); stores.splice(stores.indexOf(s), 1)
