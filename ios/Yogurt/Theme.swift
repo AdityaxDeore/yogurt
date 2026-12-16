@@ -124,24 +124,35 @@ struct RecordBarStyle: ButtonStyle {
     }
 }
 
-/// A label's words at the text size asked for, wrapping between words and never inside one. When its longest word is
-/// wider than the line (very large text, a long language) the label steps down to the largest text size at which
-/// every word stays whole, instead of being broken with a hyphen. It takes the whole width it is offered.
+/// A label's or a title's words at the text size asked for, wrapping between words and never inside one. When its
+/// longest word is wider than the line (very large text, a long language) it steps down to the largest text size at
+/// which every word stays whole, and no further: the longest word alone decides the size, however many lines the
+/// words then take. It takes the whole width it is offered.
+///
+/// At very large text iOS hyphenates wrapped text to fill its lines, also when every word would fit. So at those
+/// sizes the words are set one by one in lines (`WordFlow`), where the only place a line can end is between two
+/// words. At ordinary sizes it is plain text, as it always was.
+///
+/// `paragraph` is for running text: it stays plain text (the system may hyphenate it), but still steps down when a
+/// word with its punctuation is wider than the line, so no word is cut between two letters and no comma is left to
+/// start a line.
 struct WholeWords: View {
     let text: String
     var alignment: Alignment = .leading
+    var paragraph = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if WholeWords.breaksAnywhere(text) {
             words
         } else {
             ViewThatFits(in: .horizontal) {
-                measured
-                measured.dynamicTypeSize(...DynamicTypeSize.accessibility4)
-                measured.dynamicTypeSize(...DynamicTypeSize.accessibility3)
-                measured.dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                measured.dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                measured.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                sized
+                sized.dynamicTypeSize(...DynamicTypeSize.accessibility4)
+                sized.dynamicTypeSize(...DynamicTypeSize.accessibility3)
+                sized.dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                sized.dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                sized.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 words.dynamicTypeSize(...DynamicTypeSize.xLarge)
             }
         }
@@ -153,13 +164,43 @@ struct WholeWords: View {
             .frame(maxWidth: .infinity, alignment: alignment)
     }
 
-    /// The words, with each word alone laid out unseen above them: to the layout this is as wide as its longest word,
-    /// which is what decides whether a text size can be used. Drawn, it is the words across the whole line.
+    /// One form of the label at whatever text size it is given. To the layout it is as wide as its longest word,
+    /// which is what decides whether that size can be used.
+    @ViewBuilder private var sized: some View {
+        if typeSize.isAccessibilitySize && !paragraph {
+            flowed
+        } else {
+            measured
+        }
+    }
+
+    private var parts: [String] {
+        text.split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init)
+    }
+
+    /// The words set one by one in lines. VoiceOver reads them as the one label they are.
+    private var flowed: some View {
+        let list = parts
+        return WordFlow(centered: alignment == .center) {
+            // never seen: the difference in their widths is the space between two words
+            Text(verbatim: "n n").hidden()
+            Text(verbatim: "nn").hidden()
+            ForEach(list.indices, id: \.self) { k in
+                Text(verbatim: list[k])
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: text))
+        .frame(maxWidth: .infinity, alignment: alignment)
+    }
+
+    /// Plain text, with each word alone laid out unseen above it: to the layout this is as wide as its longest word.
+    /// Drawn, it is the words across the whole line.
     private var measured: some View {
-        let parts = text.split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init)
+        let list = parts
         return VStack(spacing: 0) {
-            ForEach(parts.indices, id: \.self) { k in
-                Text(verbatim: parts[k])
+            ForEach(list.indices, id: \.self) { k in
+                Text(verbatim: list[k])
                     .lineLimit(1)
                     .fixedSize()
                     .frame(height: 0)
@@ -176,6 +217,102 @@ struct WholeWords: View {
         text.unicodeScalars.contains { scalar in
             (scalar.value >= 0x0E00 && scalar.value <= 0x0E7F) || scalar.value >= 0x2E80
         }
+    }
+}
+
+/// Words in lines: every subview after the first two is one word, and a new line starts when the next word does not
+/// fit, so a line can only end between two words. Asked how wide it would like to be, it answers with its widest
+/// word. The first two subviews are never seen: "n n" and "nn", whose difference in width is the space between two
+/// words in the font in use.
+private struct WordFlow: Layout {
+    var centered = false
+
+    private struct Line {
+        var words: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let room = lineWidth(proposal, subviews)
+        let lines = wrap(subviews, sizes: measure(subviews, room: room), room: room, gap: gap(subviews))
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+        for line in lines {
+            width = max(width, line.width)
+            height += line.height
+        }
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let room = bounds.width
+        let sizes = measure(subviews, room: room)
+        let space = gap(subviews)
+        let lines = wrap(subviews, sizes: sizes, room: room, gap: space)
+        // the two that are only measured still need a place
+        for k in subviews.indices.prefix(2) {
+            subviews[k].place(at: bounds.origin, anchor: .topLeading, proposal: .unspecified)
+        }
+        var y = bounds.minY
+        for line in lines {
+            var x = bounds.minX + (centered ? max(bounds.width - line.width, 0) / 2 : 0)
+            for k in line.words {
+                let size = sizes[k]
+                subviews[k].place(at: CGPoint(x: x, y: y), anchor: .topLeading,
+                                  proposal: ProposedViewSize(width: size.width, height: size.height))
+                x += size.width + space
+            }
+            y += line.height
+        }
+    }
+
+    /// The width a line may have: what is offered, or with nothing offered the widest word.
+    private func lineWidth(_ proposal: ProposedViewSize, _ subviews: Subviews) -> CGFloat {
+        if let offered = proposal.width { return offered }
+        var widest: CGFloat = 0
+        for k in subviews.indices.dropFirst(2) {
+            widest = max(widest, subviews[k].sizeThatFits(.unspecified).width)
+        }
+        return widest
+    }
+
+    private func gap(_ subviews: Subviews) -> CGFloat {
+        guard subviews.count >= 2 else { return 0 }
+        let apart = subviews[0].sizeThatFits(.unspecified).width
+        let together = subviews[1].sizeThatFits(.unspecified).width
+        return max(apart - together, 0)
+    }
+
+    /// Each subview's size on one line; a word wider than the line even alone gets the line, and breaks inside it.
+    private func measure(_ subviews: Subviews, room: CGFloat) -> [CGSize] {
+        var sizes: [CGSize] = []
+        for k in subviews.indices {
+            let whole = subviews[k].sizeThatFits(.unspecified)
+            if whole.width > room + 0.5 {
+                sizes.append(subviews[k].sizeThatFits(ProposedViewSize(width: room, height: nil)))
+            } else {
+                sizes.append(whole)
+            }
+        }
+        return sizes
+    }
+
+    private func wrap(_ subviews: Subviews, sizes: [CGSize], room: CGFloat, gap: CGFloat) -> [Line] {
+        var lines: [Line] = []
+        var line = Line()
+        for k in subviews.indices.dropFirst(2) {
+            let size = sizes[k]
+            if !line.words.isEmpty && line.width + gap + size.width > room + 0.5 {
+                lines.append(line)
+                line = Line()
+            }
+            line.width += (line.words.isEmpty ? 0 : gap) + size.width
+            line.height = max(line.height, size.height)
+            line.words.append(k)
+        }
+        if !line.words.isEmpty { lines.append(line) }
+        return lines
     }
 }
 

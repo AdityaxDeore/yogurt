@@ -198,11 +198,12 @@ struct OnboardingView: View {
             }
             // under a title, the note's body; on the first screen, with no title, the sentence stands alone in the
             // type the live words have on the recording screen
-            Text(text)
+            // running text: it steps down a size only when a word with its comma is wider than the line, so none is
+            // cut between two letters and no comma starts a line
+            WholeWords(text: text, alignment: step == .welcome ? .center : .leading, paragraph: true)
                 .font(step == .welcome ? Theme.Typo.liveLine : .body)
                 .foregroundStyle(step == .welcome ? Theme.ink : Theme.written)
                 .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(step == .welcome ? .center : .leading)
         .frame(maxWidth: .infinity, alignment: step == .welcome ? .center : .leading)
