@@ -67,7 +67,7 @@ function TabLabel({ children }: { children: string }) {
 }
 
 function TabLoader() {
-  return <span className="note-tab-loader" aria-hidden="true"><Loader size={15} /></span>
+  return <span className="note-tab-loader" aria-hidden="true"><Loader size={12} /></span>
 }
 
 /** A meeting keeps its reading tab when revisited; an explicit source or recording action can still switch it. */
