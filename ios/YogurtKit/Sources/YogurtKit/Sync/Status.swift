@@ -51,6 +51,20 @@ public enum ConnectionStatus: Sendable, Hashable {
     /// Home's pill is all about the computer, so a phone on its own shows none: only Settings mentions connecting.
     public var showsPill: Bool { isPaired }
 
+    /// Meetings may still be on their way from the computer, so a list that is empty isn't known to be empty yet and
+    /// must not say so. True while a sync is bringing meetings in batches or sending recordings. A sync that has only
+    /// just begun (connecting, or "Syncing…") counts only while this iPhone holds no meeting at all (the first sync
+    /// after pairing): once it holds some, that moment is the brief check each time the app opens, and an empty
+    /// folder then really is empty. Finished is `.connected` with nothing left to sync; offline, looking for the
+    /// computer and a problem aren't bringing anything, and say so in their own words.
+    public func meetingsStillComing(holdsMeetings: Bool) -> Bool {
+        switch self {
+        case .connected(_, syncing: let n?): n > 0 || !holdsMeetings
+        case .connecting: !holdsMeetings
+        case .notPaired, .searching, .connected(_, syncing: nil), .offline, .error: false
+        }
+    }
+
     /// The paired computer's name, when the status knows it.
     public var computerName: String? {
         switch self {

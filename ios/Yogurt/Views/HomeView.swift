@@ -117,6 +117,9 @@ struct HomeView: View {
         }
         let meetings = model.meetings(inFolder: shown.folderID, trashed: shown == .trash)
         let recordings = Dictionary(model.store.localRecordings().map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        // nothing to list, but meetings are still coming from the computer: the sync line stands where "nothing here" would
+        let stillComing = meetings.isEmpty && shown != .trash
+            && model.engine.status.meetingsStillComing(holdsMeetings: shown != .all && !model.store.meetings().isEmpty)
         // a List, not a stack: it gives every meeting the standard swipe to the Trash
         return List {
             Group {
@@ -136,7 +139,12 @@ struct HomeView: View {
                     .padding(.top, 8)
                     .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                 }
-                if meetings.isEmpty {
+                if stillComing {
+                    StatusPill(status: model.engine.status) { showSettings = true }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 120)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+                } else if meetings.isEmpty {
                     EmptyMeetings(inFolder: shown.folderID != nil,
                                   folderName: phoneFolders.first(where: { $0.id == shown.folderID })?.name)
                         .padding(.top, 120)
@@ -165,7 +173,8 @@ struct HomeView: View {
                     }
                 }
                 // the computer is no longer the first thing on Home: once paired, how sync stands is the list's last line
-                if model.engine.status.showsPill {
+                // (said once: not again here while it stands in for an empty list)
+                if model.engine.status.showsPill, !stillComing {
                     StatusPill(status: model.engine.status) { showSettings = true }
                         .padding(.top, 14)
                         .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))

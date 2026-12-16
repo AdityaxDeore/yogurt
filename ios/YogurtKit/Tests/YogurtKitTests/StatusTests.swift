@@ -39,6 +39,34 @@ import Testing
         }
     }
 
+    @Test func anEmptyListWaitsWhileMeetingsAreStillComing() {
+        // the first sync after pairing: nothing here yet, from connecting until the last batch is in
+        #expect(ConnectionStatus.connecting("MacBook").meetingsStillComing(holdsMeetings: false))
+        #expect(ConnectionStatus.connected("MacBook", syncing: 0).meetingsStillComing(holdsMeetings: false))
+        #expect(ConnectionStatus.connected("MacBook", syncing: 25).meetingsStillComing(holdsMeetings: false))
+        // some meetings are here and more are coming in batches: a folder with none yet may still get its own
+        #expect(ConnectionStatus.connected("MacBook", syncing: 25).meetingsStillComing(holdsMeetings: true))
+        #expect(ConnectionStatus.connected("MacBook", syncing: 1).meetingsStillComing(holdsMeetings: true))
+    }
+
+    @Test func anEmptyListSaysSoOnceSyncHasFinished() {
+        for holds in [false, true] {
+            #expect(!ConnectionStatus.connected("MacBook", syncing: nil).meetingsStillComing(holdsMeetings: holds))
+            #expect(!ConnectionStatus.notPaired.meetingsStillComing(holdsMeetings: holds))
+            // not reachable, or a problem: nothing is coming, and the status line says why
+            #expect(!ConnectionStatus.offline("MacBook", lastSync: nil).meetingsStillComing(holdsMeetings: holds))
+            #expect(!ConnectionStatus.offline("MacBook", lastSync: now).meetingsStillComing(holdsMeetings: holds))
+            #expect(!ConnectionStatus.searching.meetingsStillComing(holdsMeetings: holds))
+            #expect(!ConnectionStatus.error("Pair again.").meetingsStillComing(holdsMeetings: holds))
+        }
+    }
+
+    @Test func theBriefCheckOnOpeningDoesNotHideAnEmptyFolder() {
+        // meetings are already here: connecting and "Syncing…" pass in a moment and bring nothing in batches
+        #expect(!ConnectionStatus.connecting("MacBook").meetingsStillComing(holdsMeetings: true))
+        #expect(!ConnectionStatus.connected("MacBook", syncing: 0).meetingsStillComing(holdsMeetings: true))
+    }
+
     @Test func offlineSaysWhenItLastSynced() {
         func offline(_ ago: TimeInterval?) -> String {
             ConnectionStatus.offline("MacBook", lastSync: ago.map { now.addingTimeInterval(-$0) }).label(now: now)

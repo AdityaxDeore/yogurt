@@ -15,10 +15,12 @@ struct FoldersList: View {
         let _ = model.revision
         let folders = model.phoneFolders()
         let counts = model.folderCounts()
+        // meetings still coming from the computer: a folder with none yet shows no count, not "0"
+        let stillComing = model.engine.status.meetingsStillComing(holdsMeetings: true)
         List {
             Section {
                 ForEach(folders) { folder in
-                    row(folder, count: counts[folder.id] ?? 0)
+                    row(folder, count: counts[folder.id] ?? 0, stillComing: stillComing)
                 }
                 Button { editing = FolderDraft() } label: {
                     HStack(spacing: 12) {
@@ -49,8 +51,10 @@ struct FoldersList: View {
         .onAppear(perform: applyLaunch)
     }
 
-    private func row(_ folder: PhoneFolder, count: Int) -> some View {
-        let spoken = folder.madeHere ? S.meetingCount(count) + ", " + S.onPhoneOnly : S.meetingCount(count)
+    private func row(_ folder: PhoneFolder, count: Int, stillComing: Bool) -> some View {
+        let unknown = count == 0 && stillComing
+        let counted = unknown ? "" : S.meetingCount(count)
+        let spoken = folder.madeHere ? (unknown ? S.onPhoneOnly : counted + ", " + S.onPhoneOnly) : counted
         return HStack(spacing: 4) {
             Button {
                 if let open { open(folder.id) } else { editing = FolderDraft(folder: folder) }
@@ -70,7 +74,7 @@ struct FoldersList: View {
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
-                    Text(verbatim: "\(count)")
+                    Text(verbatim: unknown ? "" : "\(count)")
                         .font(.subheadline)
                         .monospacedDigit()
                         .foregroundStyle(Theme.muted)
