@@ -9,13 +9,23 @@ public enum FolderEditError: Error, Equatable {
     case blankName
 }
 
+public extension SyncEngineProtocol {
+    /// A phone on its own keeps folders locally. Once paired, wait for a positive hello, remembered while offline.
+    var canEditFolders: Bool { !status.isPaired || takesFolderEdits == true }
+
+    /// Older computers take membership changes only for folders they already have.
+    func foldersForFiling(in store: Store) -> [Folder] {
+        store.shownFolders(includingLocal: canEditFolders)
+    }
+}
+
 public extension Store {
     // MARK: - What to show
 
     /// The folders to show: the computer's, in its order, with the changes still on their way to it laid over (a new
     /// name or look shows at once, a deleted folder is gone at once), then the folders made here that it doesn't have
-    /// yet, in the order they were made.
-    func shownFolders() -> [Folder] {
+    /// yet, in the order they were made. Omit those last folders for actions that need a folder on the computer.
+    func shownFolders(includingLocal: Bool = true) -> [Folder] {
         var shown = folders()
         for pending in pendingOps() {
             let op = pending.op
@@ -24,7 +34,7 @@ public extension Store {
             switch op.kind {
             case .createFolder:
                 // one the computer has by now is the computer's
-                guard index == nil, let name = op.name else { continue }
+                guard includingLocal, index == nil, let name = op.name else { continue }
                 shown.append(Folder(id: id, name: name, createdAt: op.at.map(folderDate) ?? pending.createdAt,
                                     appearance: FolderAppearance(icon: op.icon ?? .folder, color: op.color ?? .default)))
             case .renameFolder:

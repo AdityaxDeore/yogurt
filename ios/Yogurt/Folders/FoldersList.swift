@@ -59,7 +59,7 @@ struct FoldersCard: View {
                         }
                     }
                 }
-                if !canEdit {
+                if model.engine.takesFolderEdits == false {
                     note(S.foldersNeedUpdate).accessibilityIdentifier("folders-need-update")
                 } else if waiting {
                     // as under a meeting's notes: the change is kept here and goes when the two next connect

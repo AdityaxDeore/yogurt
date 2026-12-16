@@ -17,7 +17,7 @@ struct FolderPickerSheet: View {
 
     var body: some View {
         let _ = model.revision
-        let folders = model.phoneFolders()
+        let folders = model.engine.foldersForFiling(in: model.store)
         let chosen = Set(model.phoneFolders(of: meetingId).map(\.id))
         let canEdit = model.canEditFolders
         ModalCard(title: S.addToFolder, close: close) {
@@ -44,7 +44,7 @@ struct FolderPickerSheet: View {
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text(S.manyFolders)
-                    if !canEdit {
+                    if model.engine.takesFolderEdits == false {
                         Text(S.foldersNeedUpdate).accessibilityIdentifier("folder-picker-need-update")
                     }
                     if let note {
@@ -81,6 +81,7 @@ struct FolderPickerSheet: View {
     }
 
     private func set(_ folder: Folder, holds: Bool) {
+        guard model.engine.foldersForFiling(in: model.store).contains(where: { $0.id == folder.id }) else { return }
         do {
             note = try model.setFolder(folder, holds: holds, meeting: meetingId)
         } catch {

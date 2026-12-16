@@ -82,14 +82,13 @@ extension AppModel {
     /// The folders a question can be asked about: the ones the computer has, under the name they show by here.
     func askFolders() -> [Folder] {
         guard FolderFeature.isOn else { return store.folders() }
-        let known = Set(store.folders().map(\.id))
-        return phoneFolders().filter { known.contains($0.id) }
+        return store.shownFolders(includingLocal: false)
     }
 
-    /// Folders can be made, changed and deleted here unless the paired computer runs an older Yogurt that can't take
-    /// those changes. With no computer paired, or one that isn't in reach, they are made here and wait for it, as
-    /// edits to a meeting do.
-    var canEditFolders: Bool { engine.takesFolderEdits != false }
+    var canEditFolders: Bool { engine.canEditFolders }
+
+    /// Only offer the picker when there is a destination or the person can make one.
+    var canFileMeetings: Bool { canEditFolders || !engine.foldersForFiling(in: store).isEmpty }
 
     /// A folder made, changed or deleted here is waiting for the computer, which is paired but not connected right
     /// now. A phone on its own says nothing about waiting, as with a meeting's edits.

@@ -174,7 +174,9 @@ struct NoteFolderPills: View {
     var body: some View {
         let _ = model.revision
         let folders = model.phoneFolders(of: meetingId)
-        if folders.isEmpty {
+        if !model.canFileMeetings {
+            ForEach(folders) { folder in FolderPill(folder: folder) }
+        } else if folders.isEmpty {
             Button(action: pick) {
                 HStack(spacing: 6) {
                     Image(systemName: "folder").font(.caption2).accessibilityHidden(true)
