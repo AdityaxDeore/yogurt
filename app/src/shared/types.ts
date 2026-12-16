@@ -441,6 +441,8 @@ export type YogurtApi = {
     setRecordingIndicator(value: RecordingIndicator): Promise<void>
     onNotchAvailable(cb: (available: boolean) => void): () => void
     setAppIcon(value: AppIcon): Promise<void>
+    /** the icon was changed in Settings: every open window hears it */
+    onAppIcon(cb: (value: AppIcon) => void): () => void
     setAppVisibility(choice: AppVisibility): Promise<void>
     setStopWhenCallEnds(on: boolean): Promise<void>
     setLiveTranscript(on: boolean): Promise<void>
