@@ -361,7 +361,7 @@ export function PastCard({ c, onOpen, openFolder, openFolders, when, fixed, me, 
       {!loading && (when || status) && <span className="meeting-meta row-swap-meta">
         {when ? <span className="whitespace-nowrap">{when}</span> : recording ? <span className="meeting-live-label">
           <span className="meeting-live" data-kind="recording" aria-hidden={!!c.paused}><Circle size={6} fill="currentColor" />{t('Recording')}</span>
-          <span className="meeting-live" data-kind="paused" aria-hidden={!c.paused}><Pause size={12} fill="currentColor" />{t('Paused')}</span>
+          <span className="meeting-live" data-kind="paused" aria-hidden={!c.paused}><Pause size={10} fill="currentColor" strokeWidth={0} />{t('Paused')}</span>
         </span> : status && <span className="meeting-live" data-kind={status.kind} title={status.reason}>
           {status.kind === 'working' && (status.active ? <Loader size={15} /> : <Circle size={6} fill="currentColor" />)}
           {status.label}
