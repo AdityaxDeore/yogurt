@@ -709,6 +709,7 @@
   "Transcribing…": "লিখিত রূপ তৈরি হচ্ছে…",
   "Waiting for the speech model": "স্পিচ মডেলের অপেক্ষায়",
   "Waiting for recording to stop": "রেকর্ডিং থামার অপেক্ষায়",
+  "Waiting for dictation to finish": "ডিকটেশন শেষ হওয়ার অপেক্ষায়",
   "This audio format is not supported.": "এই অডিও ফরম্যাট সমর্থিত নয়।",
   "Yogurt couldn't read this audio file.": "Yogurt এই অডিও ফাইলটি পড়তে পারেনি।",
   "Yogurt couldn't transcribe this file.": "Yogurt এই ফাইলের লিখিত রূপ তৈরি করতে পারেনি।",

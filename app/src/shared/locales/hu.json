@@ -709,6 +709,7 @@
   "Transcribing…": "Átírás…",
   "Waiting for the speech model": "Várakozás a beszédmodellre",
   "Waiting for recording to stop": "Várakozás a felvétel leállítására",
+  "Waiting for dictation to finish": "Várakozás a diktálás befejezésére",
   "This audio format is not supported.": "Ez a hangformátum nem támogatott.",
   "Yogurt couldn't read this audio file.": "A Yogurt nem tudta beolvasni ezt a hangfájlt.",
   "Yogurt couldn't transcribe this file.": "A Yogurt nem tudta átírni ezt a fájlt.",

@@ -730,6 +730,7 @@
   "Transcribing…": "Litteroidaan…",
   "Waiting for the speech model": "Odotetaan puhemallia",
   "Waiting for recording to stop": "Odotetaan tallennuksen pysähtymistä",
+  "Waiting for dictation to finish": "Odotetaan sanelun päättymistä",
   "This audio format is not supported.": "Tätä äänimuotoa ei tueta.",
   "Yogurt couldn't read this audio file.": "Yogurt ei voinut lukea tätä äänitiedostoa.",
   "Yogurt couldn't transcribe this file.": "Yogurt ei voinut litteroida tätä tiedostoa.",

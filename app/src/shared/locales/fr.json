@@ -739,6 +739,7 @@
   "Transcribing…": "Transcription…",
   "Waiting for the speech model": "En attente du modèle vocal",
   "Waiting for recording to stop": "En attente de l’arrêt de l’enregistrement",
+  "Waiting for dictation to finish": "En attente de la fin de la dictée",
   "This audio format is not supported.": "Ce format audio n’est pas pris en charge.",
   "Yogurt couldn't read this audio file.": "Yogurt n’a pas pu lire ce fichier audio.",
   "Yogurt couldn't transcribe this file.": "Yogurt n’a pas pu transcrire ce fichier.",

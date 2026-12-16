@@ -682,6 +682,7 @@
   "Transcribing…": "文字起こし中…",
   "Waiting for the speech model": "音声モデルを待機中",
   "Waiting for recording to stop": "録音の停止を待っています",
+  "Waiting for dictation to finish": "音声入力の完了を待っています",
   "This audio format is not supported.": "この音声形式はサポートされていません。",
   "Yogurt couldn't read this audio file.": "Yogurtはこの音声ファイルを読み取れませんでした。",
   "Yogurt couldn't transcribe this file.": "Yogurtはこのファイルを文字起こしできませんでした。",

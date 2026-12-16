@@ -38,7 +38,7 @@ export type AppVisibility = 'both' | 'menu-bar' | 'dock' | 'none'
 /** The capture has stopped, but its final database state may still need an explicit retry. */
 export type MeetingView = Meeting & { stopSavePending?: true; paused?: true }
 export type FolderMeetingChoice = Pick<Meeting, 'id' | 'title' | 'startedAt'> & { inFolder: boolean }
-export type MeetingCard = StoredMeetingCard & { paused?: true; summaryStatus?: NoteStatus | 'transcribing' }
+export type MeetingCard = StoredMeetingCard & { paused?: true; summaryStatus?: NoteStatus | 'transcribing'; /** NoteView.held, for the row */ summaryHeld?: NoteView['held'] }
 export type MeetingCursor = { at: number; id: string }
 /** Keep pages newest first. Use from to include the first meeting when jumping or restoring a saved position. */
 export type MeetingCardsRequest = { limit: number; folder?: string } & (
@@ -587,6 +587,11 @@ export type NoteView = {
    * transcribing: after Stop, until the summary is queued: the transcript is finished and the speakers told apart.
    */
   step?: 'loading' | 'transcribing'
+  /**
+   * A waiting note's work is held for now: the person is dictating, and the summary or the speakers wait for that. Set
+   * only once the dictation has lasted a moment, and gone when the work goes on.
+   */
+  held?: 'dictation'
   /** Show the notice for a changed attendee list until this membership is dismissed. */
   peopleChanged: boolean
   /** the notes were just written again (for new people): what they replaced, so an open editor with no edits since takes them */

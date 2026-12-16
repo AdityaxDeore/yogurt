@@ -682,6 +682,7 @@
   "Transcribing…": "Đang chép lời…",
   "Waiting for the speech model": "Đang chờ mô hình nhận dạng giọng nói",
   "Waiting for recording to stop": "Đang chờ dừng ghi âm",
+  "Waiting for dictation to finish": "Đang chờ đọc chính tả xong",
   "This audio format is not supported.": "Định dạng âm thanh này không được hỗ trợ.",
   "Yogurt couldn't read this audio file.": "Yogurt không thể đọc tệp âm thanh này.",
   "Yogurt couldn't transcribe this file.": "Yogurt không thể chép lời tệp này.",

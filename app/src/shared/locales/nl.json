@@ -724,6 +724,7 @@
   "Transcribing…": "Transcriberen…",
   "Waiting for the speech model": "Wachten op het spraakmodel",
   "Waiting for recording to stop": "Wachten tot de opname stopt",
+  "Waiting for dictation to finish": "Wachten tot het dicteren klaar is",
   "This audio format is not supported.": "Dit audioformaat wordt niet ondersteund.",
   "Yogurt couldn't read this audio file.": "Yogurt kon dit audiobestand niet lezen.",
   "Yogurt couldn't transcribe this file.": "Yogurt kon dit bestand niet transcriberen.",

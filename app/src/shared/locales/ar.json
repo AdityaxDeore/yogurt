@@ -785,6 +785,7 @@
   "Transcribing…": "جارٍ نسخ الصوت…",
   "Waiting for the speech model": "بانتظار نموذج الكلام",
   "Waiting for recording to stop": "بانتظار توقف التسجيل",
+  "Waiting for dictation to finish": "بانتظار انتهاء الإملاء",
   "This audio format is not supported.": "صيغة الصوت هذه غير مدعومة.",
   "Yogurt couldn't read this audio file.": "تعذّر على Yogurt قراءة ملف الصوت هذا.",
   "Yogurt couldn't transcribe this file.": "تعذّر على Yogurt نسخ هذا الملف.",

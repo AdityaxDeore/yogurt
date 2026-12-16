@@ -3164,6 +3164,28 @@ it('only labels a responsive button while its text is hidden and preserves its a
   cleanup?.(); expect(disconnect).toHaveBeenCalledOnce()
 })
 
+it('says why a control stands still in place of its name, also while its text shows, and preserves its action', () => {
+  let measure!: () => void, visible = true
+  const click = vi.fn(), child = createElement('button', { 'aria-label': 'Stop summarizing', onClick: click }, createElement('span', null, 'Waiting'))
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { measure = callback }
+    observe() {}
+    disconnect() {}
+  })
+  const draw = renderer(() => ActionTooltip({ children: child, visibleText: 'span', label: 'Waiting for dictation to finish' }))
+  const tree = draw() as ReactElement<any>
+  tree.props.children[0].props.ref({ querySelector: () => ({ getBoundingClientRect: () => ({ width: visible ? 60 : 1, height: visible ? 20 : 1 }) }) })
+  const cleanup = vi.mocked(useLayoutEffect).mock.calls[0][0]()
+  for (const shown of [true, false]) {
+    visible = shown; measure()
+    expect((draw() as ReactElement<any>).props.disabled).toBe(false)
+    expect(find(draw(), 'ActionTooltipPopup').props.label).toBe('Waiting for dictation to finish')
+  }
+  ;(draw() as ReactElement<any>).props.children[0].props.render.props.onClick()
+  expect(click).toHaveBeenCalledOnce()
+  cleanup?.()
+})
+
 it('uses the default tooltip portal outside a native dialog and keeps dialog labels inside it', () => {
   const draw = renderer(() => ActionTooltip({ children: createElement('button', { 'aria-label': 'Close' }) }))
   expect(find(draw(), 'ActionTooltipPopup').props.container).toBeUndefined()

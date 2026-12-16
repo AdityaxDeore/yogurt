@@ -733,6 +733,7 @@
   "Transcribing…": "מתמלל…",
   "Waiting for the speech model": "ממתין למודל הדיבור",
   "Waiting for recording to stop": "בהמתנה לעצירת ההקלטה",
+  "Waiting for dictation to finish": "בהמתנה לסיום ההכתבה",
   "This audio format is not supported.": "פורמט השמע הזה אינו נתמך.",
   "Yogurt couldn't read this audio file.": "Yogurt לא הצליח לקרוא את קובץ השמע הזה.",
   "Yogurt couldn't transcribe this file.": "Yogurt לא הצליח לתמלל את הקובץ הזה.",

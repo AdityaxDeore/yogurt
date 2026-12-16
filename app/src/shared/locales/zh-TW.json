@@ -682,6 +682,7 @@
   "Transcribing…": "正在轉錄…",
   "Waiting for the speech model": "正在等待語音模型",
   "Waiting for recording to stop": "正在等待錄音停止",
+  "Waiting for dictation to finish": "正在等待聽寫完成",
   "This audio format is not supported.": "不支援此音訊格式。",
   "Yogurt couldn't read this audio file.": "Yogurt 無法讀取此音訊檔案。",
   "Yogurt couldn't transcribe this file.": "Yogurt 無法轉錄此檔案。",

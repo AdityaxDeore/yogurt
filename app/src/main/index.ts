@@ -1132,6 +1132,8 @@ app.whenReady().then(() => {
   })
   const notes = hookNotes({
     voiced: (id) => voices.forSummary(id),
+    // a dictation began or stopped holding a meeting's summary: its row says so, and nothing of the meeting changed
+    heldChanged: () => win?.webContents.send('meetings:changed'),
     summarized: id => { folderSuggestions.schedule(id); void removeRecording(id, true) },
     // Windows and Linux: a note waiting while the model loads says so (a Mac shows what it always did)
     showLoading: platform !== 'darwin',
@@ -1710,7 +1712,7 @@ app.whenReady().then(() => {
     if (cursors.length > 1 || cursors.some(c => !Number.isFinite(c?.at) || !isId(c?.id))) return []
     const page = o?.before ? { before: o.before } : o?.after ? { after: o.after } : o?.from ? { from: o.from } : {}
     return store.meetingCards({ limit, folder: o?.folder, ...page })
-      .map((m) => ({ ...withStopState(m), summaryStatus: notes.status(m.id), ...(recordingPaused(m.id) ? { paused: true } : {}) }))
+      .map((m) => ({ ...withStopState(m), summaryStatus: notes.status(m.id), ...(notes.held(m.id) ? { summaryHeld: notes.held(m.id) } : {}), ...(recordingPaused(m.id) ? { paused: true } : {}) }))
   })
   ipcMain.handle('meetings:rail', () => store.meetingRail())
   const calendarList = async () => {

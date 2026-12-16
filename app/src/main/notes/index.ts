@@ -44,6 +44,8 @@ export function hookNotes(p: {
   send: (v: NoteView) => void
   /** the meeting's own row changed (title, summary status or completion) */
   changed: (id: string) => void
+  /** what the meeting's row shows of a wait changed, and nothing of the meeting itself: a dictation began or stopped holding its work */
+  heldChanged?: (id: string) => void
   summarized?: (id: string) => void
   namesWaitMs?: number
   /** a long meeting's parts summarised while it was recorded (readAhead.ts) */
@@ -79,14 +81,26 @@ export function hookNotes(p: {
     return sameAttendeeMembership(was, current) ? null : current
   }
 
+  /**
+   * A waiting note whose next job is held by a dictation: the summary once it is queued, before that (after Stop) the
+   * pass that tells the speakers apart. Nothing while the notes model loads: that job is running.
+   */
+  const held = (id: string): NoteView['held'] => {
+    const l = live.get(id)
+    if (l?.status !== 'waiting' || l.step === 'loading') return undefined
+    return p.queue.heldByDictation(id, l.step === 'transcribing' ? 'voices' : 'enhance') ? 'dictation' : undefined
+  }
+  p.queue.onHeld((id) => { if (live.get(id)?.status === 'waiting') { p.send(view(id)); p.heldChanged?.(id) } })
+
   /** out of date, unless they are being written again on their own right now (then no hint) */
   const view = (id: string): NoteView => {
     const n = currentNotes(id)
     const l = live.get(id)
+    const waits = held(id)
     const saved = edits.get(id)
     const saves = saved && Object.fromEntries(Object.entries(saved).map(([side, edit]) => [side, { revision: edit.revision, status: edit.status, ...(edit.reason ? { reason: edit.reason } : {}) }]))
     const membership = n.enhanced != null && !rewriteTimers.has(id) && !rewriting.has(id) ? changedMembership(id) : null
-    return { meetingId: id, mine: n.mine, enhanced: n.enhanced, edited: n.edited, status: l?.status ?? (n.enhanced != null ? 'done' : 'idle'), draft: l?.draft ?? '', peopleChanged: membership != null && !p.store.attendeeNoticeDismissed(id, membership), ...(l?.part ? { part: l.part } : {}), ...(l?.step ? { step: l.step } : {}), ...(saves ? { saves } : {}) }
+    return { meetingId: id, mine: n.mine, enhanced: n.enhanced, edited: n.edited, status: l?.status ?? (n.enhanced != null ? 'done' : 'idle'), draft: l?.draft ?? '', peopleChanged: membership != null && !p.store.attendeeNoticeDismissed(id, membership), ...(l?.part ? { part: l.part } : {}), ...(l?.step ? { step: l.step } : {}), ...(waits ? { held: waits } : {}), ...(saves ? { saves } : {}) }
   }
   const set = (id: string, status: NoteStatus, draft = '', part?: { part: number; of: number }, step?: NoteView['step']) => {
     const changed = live.get(id)?.status !== status || live.get(id)?.step !== step
@@ -284,6 +298,8 @@ export function hookNotes(p: {
       const note = live.get(id)
       return note?.status === 'waiting' && note.step === 'transcribing' ? 'transcribing' : note?.status
     },
+    /** what holds the meeting's waiting status back for now (NoteView.held), for its row */
+    held,
     dismissPeopleChange(id: string, membership: string) {
       if (changedMembership(id) === membership) p.store.setDismissedAttendees(id, membership)
       p.send(view(id))

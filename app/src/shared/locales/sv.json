@@ -724,6 +724,7 @@
   "Transcribing…": "Transkriberar…",
   "Waiting for the speech model": "Väntar på talmodellen",
   "Waiting for recording to stop": "Väntar på att inspelningen ska stoppas",
+  "Waiting for dictation to finish": "Väntar på att dikteringen ska bli klar",
   "This audio format is not supported.": "Det här ljudformatet stöds inte.",
   "Yogurt couldn't read this audio file.": "Yogurt kunde inte läsa den här ljudfilen.",
   "Yogurt couldn't transcribe this file.": "Yogurt kunde inte transkribera den här filen.",

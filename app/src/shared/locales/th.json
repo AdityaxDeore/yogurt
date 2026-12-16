@@ -682,6 +682,7 @@
   "Transcribing…": "กำลังถอดเสียง…",
   "Waiting for the speech model": "กำลังรอโมเดลเสียงพูด",
   "Waiting for recording to stop": "กำลังรอให้การบันทึกหยุดลง",
+  "Waiting for dictation to finish": "กำลังรอให้การป้อนตามคำบอกเสร็จสิ้น",
   "This audio format is not supported.": "ไม่รองรับรูปแบบเสียงนี้",
   "Yogurt couldn't read this audio file.": "Yogurt ไม่สามารถอ่านไฟล์เสียงนี้ได้",
   "Yogurt couldn't transcribe this file.": "Yogurt ไม่สามารถถอดเสียงไฟล์นี้ได้",

@@ -709,6 +709,7 @@
   "Transcribing…": "Yazıya dökülüyor…",
   "Waiting for the speech model": "Konuşma modeli bekleniyor",
   "Waiting for recording to stop": "Kaydın durması bekleniyor",
+  "Waiting for dictation to finish": "Diktenin bitmesi bekleniyor",
   "This audio format is not supported.": "Bu ses biçimi desteklenmiyor.",
   "Yogurt couldn't read this audio file.": "Yogurt bu ses dosyasını okuyamadı.",
   "Yogurt couldn't transcribe this file.": "Yogurt bu dosyayı yazıya dökemedi.",

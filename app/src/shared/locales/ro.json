@@ -741,6 +741,7 @@
   "Transcribing…": "Se transcrie…",
   "Waiting for the speech model": "Se așteaptă modelul vocal",
   "Waiting for recording to stop": "Se așteaptă oprirea înregistrării",
+  "Waiting for dictation to finish": "Se așteaptă terminarea dictării",
   "This audio format is not supported.": "Acest format audio nu este acceptat.",
   "Yogurt couldn't read this audio file.": "Yogurt nu a putut citi acest fișier audio.",
   "Yogurt couldn't transcribe this file.": "Yogurt nu a putut transcrie acest fișier.",

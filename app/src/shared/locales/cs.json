@@ -759,6 +759,7 @@
   "Transcribing…": "Přepisování…",
   "Waiting for the speech model": "Čekání na model řeči",
   "Waiting for recording to stop": "Čeká se na zastavení nahrávání",
+  "Waiting for dictation to finish": "Čeká se na dokončení diktování",
   "This audio format is not supported.": "Tento zvukový formát není podporován.",
   "Yogurt couldn't read this audio file.": "Yogurt nemohl přečíst tento zvukový soubor.",
   "Yogurt couldn't transcribe this file.": "Yogurt nemohl přepsat tento soubor.",

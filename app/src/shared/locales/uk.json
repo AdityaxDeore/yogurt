@@ -752,6 +752,7 @@
   "Transcribing…": "Транскрибування…",
   "Waiting for the speech model": "Очікування мовленнєвої моделі",
   "Waiting for recording to stop": "Очікування зупинення запису",
+  "Waiting for dictation to finish": "Очікування завершення диктування",
   "This audio format is not supported.": "Цей аудіоформат не підтримується.",
   "Yogurt couldn't read this audio file.": "Yogurt не вдалося прочитати цей аудіофайл.",
   "Yogurt couldn't transcribe this file.": "Yogurt не вдалося транскрибувати цей файл.",
