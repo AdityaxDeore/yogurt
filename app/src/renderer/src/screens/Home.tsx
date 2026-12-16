@@ -30,6 +30,8 @@ import { useMeetingWindow, type MeetingWindow } from '../useMeetingWindow'
 
 const PAGE = 40
 const loadedRanges = new Map<string, MeetingRange>()
+// The last list read stays for this app session. Coming back shows it at once, where it was left, and the read that follows updates it in place.
+const lastLists = new Map<string, { cards: MeetingCard[]; rows?: RailRow[]; more: boolean }>()
 
 /** The saved meetings list; the workspace owns the calendar beside it. */
 export function Home({ open, openSearch, openFolder, agendaJump, searching, onCalendarGone }: {
@@ -95,13 +97,15 @@ export function LibraryEmpty({ testId, icon, title, description, retry, children
  * provides the whole scroll range, independently of any card request in flight.
  * Folders keep their ordinary next-page control and scroll memory. */
 export function usePastNotes(folder?: string, enabled = true) {
-  const [cards, setCards] = useState<MeetingCard[]>()
-  const [rows, setRows] = useState<RailRow[]>()
-  const [more, setMore] = useState(false)
+  const memoryKey = folder ? `folder/${folder}` : 'meetings'
+  const last = lastLists.get(memoryKey)
+  const [cards, setCards] = useState(last?.cards)
+  const [rows, setRows] = useState(last?.rows)
+  const [more, setMore] = useState(last?.more ?? false)
   const [failed, setFailed] = useState(false)
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null)
-  const memoryKey = folder ? `folder/${folder}` : 'meetings'
+  useEffect(() => { if (cards) lastLists.set(memoryKey, { cards, rows, more }) }, [memoryKey, cards, rows, more])
   const scroll = useScrollMemory<HTMLDivElement>(memoryKey, !!cards)
   const animateRows = useMeetingRowMotion(scroll, memoryKey)
   const attachRoot = useCallback((el: HTMLDivElement | null) => { scroll.current = el; setRoot(el) }, [scroll])
