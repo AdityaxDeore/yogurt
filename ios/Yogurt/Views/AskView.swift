@@ -30,10 +30,11 @@ struct AskView: View {
     var body: some View {
         let _ = model.revision
         let turns = session.turns(key)
-        let answerer = AskSession.whereAnswered(model)
+        let phoneOnly = chosen.scope?.requiresPhone(in: model.store) == true
         let connected = computerConnected
-        // what the next question will use: the pick when it can answer now, else the other one
-        let used = AskPlace.used(picked: place, computerConnected: connected, phoneCanAnswer: AskSession.onThisPhone)
+        let used = AskPlace.used(picked: place, computerConnected: connected, phoneCanAnswer: AskSession.onThisPhone,
+                                 phoneOnly: phoneOnly)
+        let picker = model.engine.status.isPaired && !phoneOnly ? used : nil
         let large = typeSize.isAccessibilitySize
         // Two parts, one above the other: everything that scrolls, and under it the question box, which is the last
         // thing in the sheet and sits on its foot (on the keyboard when that is up). Nothing scrolls under or past the
@@ -43,10 +44,10 @@ struct AskView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         // at very large text the top is tall, so it scrolls with the rest and leaves the room to read
-                        if large { header(hasTurns: !turns.isEmpty, used: used, connected: connected) }
+                        if large { header(hasTurns: !turns.isEmpty, picker: picker, connected: connected) }
                         VStack(alignment: .leading, spacing: 0) {
                             if turns.isEmpty {
-                                intro(answerer)
+                                intro(available: used != nil, phoneOnly: phoneOnly)
                             }
                             ForEach(turns) { turn in
                                 TurnView(turn: turn, open: open, askAll: askAll(after: turn, last: turns.last)) {
@@ -65,12 +66,13 @@ struct AskView: View {
                     if let last = turns.last { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(last.id, anchor: .top) } }
                 }
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    if !large { header(hasTurns: !turns.isEmpty, used: used, connected: connected) }
+                    if !large { header(hasTurns: !turns.isEmpty, picker: picker, connected: connected) }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
-            if answerer == .nowhere {
+            if used == nil {
+                if phoneOnly { chips }
                 // The way on when nothing can answer: a plain wide button in the neutral fill, since the accent is for
                 // asking. At very large text the words have the whole width, with no symbol, and take two lines at most.
                 Button { open(.search) } label: {
@@ -97,7 +99,7 @@ struct AskView: View {
                 .padding(.vertical, 12)
                 .accessibilityIdentifier("ask-search")
             } else {
-                askBar
+                askBar(picker: picker, connected: connected)
             }
         }
         .background(Theme.bg)
@@ -106,9 +108,7 @@ struct AskView: View {
 
     // MARK: - The sheet's top: Ask, New chat and Close
 
-    private func header(hasTurns: Bool, used: AskPlace?, connected: Bool) -> some View {
-        // a phone on its own never mentions a computer here, and with nowhere to ask there is nothing to pick
-        let picker: AskPlace? = model.engine.status.isPaired ? used : nil
+    private func header(hasTurns: Bool, picker: AskPlace?, connected: Bool) -> some View {
         // the computer is the pick and is not connected: said plainly, and this iPhone answers
         let away = picker == .phone && place == .computer && !connected
         return Group {
@@ -234,7 +234,7 @@ struct AskView: View {
 
     // MARK: - Before the first question
 
-    @ViewBuilder private func intro(_ answerer: AskSession.Where) -> some View {
+    @ViewBuilder private func intro(available: Bool, phoneOnly: Bool) -> some View {
         // at very large text the sheet's own "Ask" is the title: the room goes to the questions to start from
         if !typeSize.isAccessibilitySize {
             Text(S.askTitle)
@@ -244,8 +244,8 @@ struct AskView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 12)
         }
-        if answerer == .nowhere {
-            unavailable.padding(.top, 20)
+        if !available {
+            unavailable(phoneOnly: phoneOnly).padding(.top, 20)
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(starters, id: \.self) { q in
@@ -274,10 +274,10 @@ struct AskView: View {
     }
 
     /// No computer nearby and no Apple Intelligence here: say so, and offer Search, which always works.
-    private var unavailable: some View {
+    private func unavailable(phoneOnly: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             // on its own the phone doesn't mention a computer outside Settings
-            Label(model.engine.status.isPaired ? S.askNeedsModel : S.askNeedsModelAlone, systemImage: "iphone")
+            Label(model.engine.status.isPaired && !phoneOnly ? S.askNeedsModel : S.askNeedsModelAlone, systemImage: "iphone")
                 .font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(S.askSearchInstead).font(.subheadline).foregroundStyle(Theme.muted)
@@ -306,13 +306,9 @@ struct AskView: View {
         }
     }
 
-    private var askBar: some View {
+    private func askBar(picker: AskPlace?, connected: Bool) -> some View {
         let busy = session.busy
         let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let connected = computerConnected
-        // a phone on its own never mentions a computer here, so it has no menu
-        let picker: AskPlace? = model.engine.status.isPaired
-            ? AskPlace.used(picked: place, computerConnected: connected, phoneCanAnswer: AskSession.onThisPhone) : nil
         return VStack(spacing: 2) {
             chips
             HStack(alignment: .bottom, spacing: 8) {
@@ -403,7 +399,9 @@ struct AskView: View {
             guard !receivedQuestion else { return }
             receivedQuestion = true
             text = searchQuestion
-            if AskSession.whereAnswered(model) != .nowhere { send(searchQuestion) }
+            if AskSession.onThisPhone || (computerConnected && chosen.scope?.requiresPhone(in: model.store) != true) {
+                send(searchQuestion)
+            }
             return
         }
         #if DEBUG

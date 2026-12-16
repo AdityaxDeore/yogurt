@@ -212,10 +212,19 @@ struct WholeWords: View {
         }
     }
 
-    /// Thai, Chinese, Japanese and Korean wrap between characters and are never hyphenated: nothing to guard.
+    /// Let the system find line breaks in scripts that can run without spaces.
     private static func breaksAnywhere(_ text: String) -> Bool {
         text.unicodeScalars.contains { scalar in
-            (scalar.value >= 0x0E00 && scalar.value <= 0x0E7F) || scalar.value >= 0x2E80
+            switch scalar.value {
+            case 0x0E00...0x0EFF, 0x1000...0x109F, 0x1780...0x17FF, // Thai, Lao, Myanmar, Khmer
+                 0x1100...0x11FF, 0x3130...0x318F, 0xAC00...0xD7AF, // Hangul
+                 0x3040...0x30FF, 0x31F0...0x31FF, 0xFF66...0xFF9F, // Kana
+                 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xF900...0xFAFF, // Han
+                 0x20000...0x2FA1F, 0x30000...0x323AF:
+                return true
+            default:
+                return false
+            }
         }
     }
 }
@@ -316,16 +325,13 @@ private struct WordFlow: Layout {
     }
 }
 
-/// How things stand, as a sentence whose parts are joined by a middle dot ("Connected to MacBook · Synced just now"):
-/// on one line when it fits; else each part on a line of its own with no dot, wrapping between words and never inside
-/// one. For very large text; at ordinary sizes the sentence is set as plain text.
+/// Show the status on one line if it fits, otherwise stack its parts.
 struct StatusLines: View {
-    let text: String
+    let parts: [String]
 
     var body: some View {
-        let parts = text.components(separatedBy: " · ")
         ViewThatFits(in: .horizontal) {
-            Text(text).lineLimit(1).fixedSize()
+            Text(parts.joined(separator: " · ")).lineLimit(1).fixedSize()
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(parts.indices, id: \.self) { k in
                     WholeWords(text: parts[k])
@@ -382,23 +388,6 @@ struct RowButtonStyle: ButtonStyle {
         configuration.label
             .contentShape(Rectangle())
             .background(configuration.isPressed ? Theme.rowPressed : .clear, in: RoundedRectangle(cornerRadius: 10))
-    }
-}
-
-/// One equal-width choice in the meeting and recording tab rows.
-struct MeetingTabStyle: ButtonStyle {
-    let selected: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.subheadline.weight(selected ? .semibold : .regular))
-            .foregroundStyle(selected ? Theme.ink : Theme.muted)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(selected ? Theme.float : .clear, in: RoundedRectangle(cornerRadius: 11))
-            .contentShape(Rectangle())
     }
 }
 

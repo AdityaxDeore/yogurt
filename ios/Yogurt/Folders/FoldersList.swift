@@ -5,8 +5,7 @@ import YogurtKit
 /// ("…", or press and hold) and deleted (swipe, or press and hold). One quiet line at the foot says folders made or
 /// changed here stay on this iPhone for now.
 struct FoldersList: View {
-    /// A folder was tapped: show its meetings. Without it a tap opens the folder to edit.
-    var open: ((String) -> Void)? = nil
+    let open: (String) -> Void
     @Environment(AppModel.self) private var model
     @State private var editing: FolderDraft?
     @State private var deleting: PhoneFolder?
@@ -70,7 +69,7 @@ struct FoldersList: View {
         let counted = unknown ? "" : S.meetingCount(count)
         let spoken = folder.madeHere ? (unknown ? S.onPhoneOnly : counted + ", " + S.onPhoneOnly) : counted
         let large = typeSize.isAccessibilitySize
-        let tap: () -> Void = { if let open { open(folder.id) } else { editing = FolderDraft(folder: folder) } }
+        let tap: () -> Void = { open(folder.id) }
         return Group {
             if large {
                 // very large text: the name has a line of its own across the whole row, so it breaks between words and
@@ -105,7 +104,7 @@ struct FoldersList: View {
                             .foregroundStyle(Theme.muted)
                             .accessibilityHidden(true)
                         Spacer(minLength: 8)
-                        if open != nil { editButton(folder) }
+                        editButton(folder)
                     }
                 }
                 .padding(.vertical, 4)
@@ -139,7 +138,7 @@ struct FoldersList: View {
                     .accessibilityLabel(folder.name)
                     .accessibilityValue(spoken)
                     .accessibilityIdentifier("folder-row-\(folder.id)")
-                    if open != nil { editButton(folder) }
+                    editButton(folder)
                 }
             }
         }

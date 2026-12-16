@@ -18,18 +18,30 @@ public enum ConnectionStatus: Sendable, Hashable {
 
     // Looked up in the app's Localizable.xcstrings (the main bundle); English, the keys, where there is none (tests).
     public func label(now: Date) -> String {
+        labelParts(now: now).joined(separator: " · ")
+    }
+
+    /// Only the separator in the translation starts a new line. Names and errors are opaque.
+    public func labelParts(now: Date) -> [String] {
         switch self {
-        // not a problem: the phone works on its own, a computer is optional
-        case .notPaired: String(localized: "On this iPhone only")
-        case .searching: String(localized: "Looking for your computer…")
-        case .connecting(let name): String(localized: "Connecting to \(name)…")
-        case .connected(let name, nil): String(localized: "Connected to \(name) · Synced just now")
-        // no number: what the phone knows is the size of the batch in hand, not how many are left
-        case .connected(_, syncing: _?): String(localized: "Syncing…")
-        case .offline(_, let last?): String(localized: "Not on the same Wi-Fi · last synced \(relativeTime(last, now: now))")
-        case .offline(_, nil): String(localized: "Not on the same Wi-Fi · not synced yet")
-        case .error(let message): message
+        case .notPaired: return [String(localized: "On this iPhone only")]
+        case .searching: return [String(localized: "Looking for your computer…")]
+        case .connecting(let name): return [String(localized: "Connecting to \(name)…")]
+        case .connected(let name, nil):
+            let format = NSLocalizedString("Connected to %@ · Synced just now", comment: "Connection and sync status")
+            return Self.connectedParts(format, name: name)
+        case .connected(_, syncing: _?): return [String(localized: "Syncing…")]
+        case .offline(_, let last?):
+            return String(localized: "Not on the same Wi-Fi · last synced \(relativeTime(last, now: now))")
+                .components(separatedBy: " · ")
+        case .offline(_, nil):
+            return String(localized: "Not on the same Wi-Fi · not synced yet").components(separatedBy: " · ")
+        case .error(let message): return [message]
         }
+    }
+
+    static func connectedParts(_ format: String, name: String) -> [String] {
+        format.components(separatedBy: " · ").map { String(format: $0, name) }
     }
 
     /// The same, without the computer's name, for when the full one doesn't fit beside Home's buttons.
@@ -100,6 +112,11 @@ public struct AskScope: Sendable, Hashable, Codable {
     public var folderId: String?
     public var meetingIds: [String]?
     public init(folderId: String? = nil, meetingIds: [String]? = nil) { self.folderId = folderId; self.meetingIds = meetingIds }
+
+    /// The computer cannot answer about an explicitly selected recording until it has received it.
+    public func requiresPhone(in store: Store) -> Bool {
+        meetingIds?.contains(where: store.awaitsFirstUpload) == true
+    }
 }
 
 /// What the Ask sheet is set to cover: one meeting (opened from its note), a folder, or every meeting.
@@ -147,7 +164,8 @@ public enum AskPlace: String, Sendable, Hashable, Codable, CaseIterable {
 
     /// What the next question will use. The pick, when it can answer right now; else the other one, when that can;
     /// nil when neither can (no computer connected, and no model on this iPhone).
-    public static func used(picked: AskPlace, computerConnected: Bool, phoneCanAnswer: Bool) -> AskPlace? {
+    public static func used(picked: AskPlace, computerConnected: Bool, phoneCanAnswer: Bool, phoneOnly: Bool = false) -> AskPlace? {
+        if phoneOnly { return phoneCanAnswer ? .phone : nil }
         switch picked {
         case .computer:
             if computerConnected { return .computer }
@@ -183,8 +201,7 @@ public struct RemoteAnswer: Sendable, Hashable, Codable {
     public init(answer: String, sources: [Source]) { self.answer = answer; self.sources = sources }
 }
 
-/// What the app's screens need from sync. The real engine (Task 9) and the app's preview engine both conform, so the
-/// screens don't care which one is behind them.
+/// The live and preview engines expose the same sync operations to the screens.
 @MainActor
 public protocol SyncEngineProtocol: AnyObject, Observable {
     var status: ConnectionStatus { get }

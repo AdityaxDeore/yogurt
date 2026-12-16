@@ -115,8 +115,8 @@ extension AppModel {
 
     /// The name and look from the edit screen, saved over what the folder had.
     func saveFolder(_ folder: PhoneFolder, name: String, appearance: FolderAppearance) throws {
-        if PhoneFolderStore.name(name) != folder.name { try folderBook.changes.rename(folder.id, to: name) }
-        if appearance != folder.appearance { try folderBook.changes.recolour(folder.id, to: appearance) }
+        try folderBook.changes.update(folder.id, name: PhoneFolderStore.name(name) == folder.name ? nil : name,
+                                      appearance: appearance == folder.appearance ? nil : appearance)
         edited()
     }
 

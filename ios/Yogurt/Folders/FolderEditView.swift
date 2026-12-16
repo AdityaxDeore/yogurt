@@ -57,7 +57,7 @@ struct FolderEditView: View {
                 // "Save". Cancel is plain ink; the tick is the screen's one accent and is dimmed until there is a name.
                 ToolbarItem(placement: .cancellationAction) {
                     if #available(iOS 26.0, *) {
-                        Button(role: .close) { dismiss() } label: {
+                        Button(role: .cancel) { dismiss() } label: {
                             Label(S.cancel, systemImage: "xmark")
                         }
                         .tint(Theme.ink)

@@ -90,6 +90,27 @@ private let fruit = Folder(id: "f1", name: "Fruit", createdAt: Date(timeInterval
         #expect(shown.first?.changedHere == true)
     }
 
+    @Test func failedWriteKeepsBothFieldsUntilRetry() throws {
+        let parent = tempFoldersURL()
+        let file = parent.appendingPathComponent("folders.json")
+        let folders = PhoneFolderStore(file: file)
+        let original = folders.folders(over: [fruit])
+        let look = FolderAppearance(icon: .star, color: .rose)
+
+        // A regular file in place of the directory prevents the write.
+        try Data().write(to: parent)
+        #expect(throws: (any Error).self) {
+            try folders.update(fruit.id, name: "Ideas", appearance: look)
+        }
+        #expect(folders.folders(over: [fruit]) == original)
+
+        try FileManager.default.removeItem(at: parent)
+        try folders.update(fruit.id, name: "Ideas", appearance: look)
+        let saved = try #require(PhoneFolderStore(file: file).folders(over: [fruit]).first)
+        #expect(saved.name == "Ideas")
+        #expect(saved.appearance == look)
+    }
+
     @Test func assignAndUnassign() throws {
         let folders = PhoneFolderStore(file: tempFoldersURL())
         let ideas = try folders.create(name: "Ideas")

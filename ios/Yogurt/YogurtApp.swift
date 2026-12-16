@@ -158,6 +158,17 @@ final class AppModel {
 
     static func open() -> AppModel? {
         if let current { return current }
+        #if !DEBUG
+        // Ignore launch overrides before pairing cleanup or any screen reads saved preferences.
+        let defaults = UserDefaults.standard
+        let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        let preferences = [AskPlace.defaultsKey, "onboarded", "lockWithFaceID", RecordingActivityState.transcriptSetting,
+                           SpokenLanguage.defaultsKey, "yogurt.sync.lastSync"]
+        let filtered = arguments.filter { !preferences.contains($0.key) }
+        if filtered.count != arguments.count {
+            defaults.setVolatileDomain(filtered, forName: UserDefaults.argumentDomain)
+        }
+        #endif
         guard UIApplication.shared.isProtectedDataAvailable else { return nil }
         let support = URL.applicationSupportDirectory
         // nothing can still be sharing an export from before this launch

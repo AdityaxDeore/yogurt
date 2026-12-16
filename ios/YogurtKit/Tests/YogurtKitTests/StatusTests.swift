@@ -14,6 +14,17 @@ import Testing
         #expect(ConnectionStatus.error("Pair again.").label(now: now) == "Pair again.")
     }
 
+    @Test func statusPartsKeepNamesAndErrorsIntact() {
+        let name = "Office · Upstairs"
+        let status = ConnectionStatus.connected(name, syncing: nil)
+        #expect(status.labelParts(now: now) == ["Connected to Office · Upstairs", "Synced just now"])
+        #expect(ConnectionStatus.connecting(name).labelParts(now: now) == ["Connecting to Office · Upstairs…"])
+        #expect(ConnectionStatus.error("Check · retry").labelParts(now: now) == ["Check · retry"])
+        #expect(ConnectionStatus.offline(name, lastSync: nil).labelParts(now: now) == ["Not on the same Wi-Fi", "not synced yet"])
+        #expect(ConnectionStatus.connectedParts("Conectado a %@ · Al día", name: name) == ["Conectado a Office · Upstairs", "Al día"])
+        #expect(ConnectionStatus.connectedParts("%@ al día", name: name) == ["Office · Upstairs al día"])
+    }
+
     @Test func syncingNeverShowsANumberItCannotStandBehind() {
         // the count is the batch in hand, not what remains: it went up and down during one sync
         for n in [1, 2, 12, 25] {
@@ -157,6 +168,24 @@ import Testing
             defaults.set("tablet", forKey: AskPlace.defaultsKey)
             #expect(AskPlace.saved(in: defaults) == .computer)
         }
+    }
+
+    @Test func onlyThePhoneCanAnswerAboutAnUnsentRecording() throws {
+        let store = try Store(url: tempStoreURL())
+        let recording = LocalRecording(id: "local", title: "Planning", startedAt: now, endedAt: nil, attendees: [],
+                                       audioURL: URL.temporaryDirectory.appending(path: "audio.m4a"),
+                                       myNotes: "", transcript: [], summary: nil)
+        try store.saveLocalRecording(recording)
+        let scope = AskScope(meetingIds: [recording.id])
+        func route(phoneAvailable: Bool) -> AskPlace? {
+            AskPlace.used(picked: .computer, computerConnected: true, phoneCanAnswer: phoneAvailable,
+                          phoneOnly: scope.requiresPhone(in: store))
+        }
+        #expect(route(phoneAvailable: true) == .phone)
+        #expect(route(phoneAvailable: false) == nil)
+        #expect(!AskScope(folderId: "f").requiresPhone(in: store))
+        try store.markUploaded(recording.id)
+        #expect(route(phoneAvailable: false) == .computer)
     }
 
     @Test func askUsesThePickWhenItCanAnswer() {

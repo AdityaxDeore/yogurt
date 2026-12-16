@@ -262,7 +262,7 @@ struct SyncSheet: View {
                 Group {
                     if large {
                         // each part on its own line with no dot leading it, every word whole
-                        StatusLines(text: status.label(now: context.date))
+                        StatusLines(parts: status.labelParts(now: context.date))
                     } else {
                         Text(status.label(now: context.date))
                             .fixedSize(horizontal: false, vertical: true)

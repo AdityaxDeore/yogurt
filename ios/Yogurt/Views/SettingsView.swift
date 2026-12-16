@@ -135,7 +135,7 @@ struct SettingsView: View {
                             Group {
                                 if typeSize.isAccessibilitySize {
                                     // each part on its own line, every word whole
-                                    StatusLines(text: status.label(now: context.date))
+                                    StatusLines(parts: status.labelParts(now: context.date))
                                 } else {
                                     Text(status.label(now: context.date))
                                 }
@@ -310,26 +310,22 @@ struct SettingsView: View {
 
     /// A row that opens another page: its words, what it stands at, and a small chevron, the last two in the column at
     /// the right. What it stands at stays on one line: in full when there is room, else in its shorter form.
-    private func linkRow(_ title: String, symbol: String, value: String?, short: String? = nil) -> some View {
+    private func linkRow(_ title: String, symbol: String, value: String, short: String? = nil) -> some View {
         rowFrame {
             HStack(alignment: .center, spacing: 12) {
                 if typeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 2) {
                         rowLabel(title, symbol: symbol)
-                        if let value { Text(value).font(.body).foregroundStyle(Theme.muted).multilineTextAlignment(.leading) }
+                        Text(value).font(.body).foregroundStyle(Theme.muted).multilineTextAlignment(.leading)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     rowLabel(title, symbol: symbol).layoutPriority(1)
-                    if let value {
-                        ViewThatFits(in: .horizontal) {
-                            valueText(value).fixedSize()
-                            valueText(short ?? value).minimumScaleFactor(0.8)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                    } else {
-                        Spacer(minLength: 0)
+                    ViewThatFits(in: .horizontal) {
+                        valueText(value).fixedSize()
+                        valueText(short ?? value).minimumScaleFactor(0.8)
                     }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))

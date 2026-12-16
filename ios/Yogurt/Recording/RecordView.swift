@@ -342,29 +342,6 @@ struct RecordView: View {
     }
 }
 
-/// The recording timer and its live microphone meter, also shown in onboarding.
-struct RecordingMeter: View {
-    let elapsedAt: (Date) -> TimeInterval
-    let level: () -> SpeechWave.Sample
-    let still: Bool
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 14) {
-            TimelineView(.periodic(from: .now, by: 0.25)) { context in
-                Text(Format.offset(Int(elapsedAt(context.date) * 1000)))
-                    .font(.largeTitle.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(Theme.heading)
-                    .contentTransition(.numericText())
-                    .accessibilityLabel(S.recordedTime)
-                    .accessibilityValue(Format.offset(Int(elapsedAt(context.date) * 1000)))
-            }
-            LevelMeter(level: level, still: still)
-                .frame(height: 24)
-                .accessibilityLabel(S.micLevel)
-        }
-    }
-}
-
 /// The live words as the screen: the newest line in full ink at the foot, older lines stepping back above it. Scrolled
 /// up to read back, every line is in full ink again.
 struct LiveTranscriptView: View {
@@ -465,37 +442,6 @@ struct LiveTranscriptView: View {
             }
         }
         .scrollIndicators(.hidden)
-    }
-}
-
-/// Desktop's 15 × 16 round-capped line meter, scaled with the recording timer.
-struct LevelMeter: View {
-    /// read each frame, so the level never goes through the view's state
-    let level: () -> SpeechWave.Sample
-    let still: Bool
-    @State private var wave = WaveBox()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var phase
-
-    var body: some View {
-        let resting = still || phase != .active
-        TimelineView(.animation(paused: resting)) { context in
-            Canvas { ctx, size in
-                let state = wave.step(to: level(), at: context.date, still: resting)
-                let scale = size.height / 16
-                let stroke = 1.75 * scale, stub = 3 * scale
-                for (i, value) in state.heights(reduced: reduceMotion).enumerated() {
-                    let height = stub + CGFloat(value) * (size.height - stub)
-                    let x = stroke / 2 + CGFloat(i) * (size.width - stroke) / 4
-                    var line = Path()
-                    line.move(to: CGPoint(x: x, y: (size.height - height + stroke) / 2))
-                    line.addLine(to: CGPoint(x: x, y: (size.height + height - stroke) / 2))
-                    ctx.stroke(line, with: .color(Theme.accent.opacity(state.alpha)), style: StrokeStyle(lineWidth: stroke, lineCap: .round))
-                }
-            }
-        }
-        .frame(width: 22.5)
-        .accessibilityHidden(true)
     }
 }
 

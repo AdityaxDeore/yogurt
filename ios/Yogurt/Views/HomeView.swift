@@ -8,8 +8,6 @@ enum Route: Hashable {
     /// a meeting's transcript where it says this (an Ask answer's claim from the notes); the notes when it doesn't
     case cited(String, String)
     case search
-    /// Ask across meetings; with a meeting id, about that meeting first
-    case ask(String?, question: String? = nil)
 }
 
 /// What the Ask sheet opens with: the meeting it is about (from a note), and a question to ask right away (from Search).
@@ -56,7 +54,6 @@ struct HomeView: View {
                     case .search:
                         SearchView(open: { path.append(.meeting($0)) }, ask: { asking = AskRequest(question: $0) })
                             .id(model.storeFolder)
-                    case .ask(let id, let question): AskView(meetingId: id, searchQuestion: question, open: openFromAsk)
                     }
                 }
         }
@@ -89,7 +86,7 @@ struct HomeView: View {
                                    deleting: $folderToDelete) { filter = .folder($0) })
         .fullScreenCover(isPresented: $showRecord) {
             RecordView(saved: { path.append(.meeting($0)) },
-                       preview: RecordingController.active == nil && UserDefaults.standard.bool(forKey: "previewRecording"), trashed: didTrash)
+                       preview: previewRecording, trashed: didTrash)
         }
         .onAppear(perform: applyLaunch)
         // recordings a crash left behind, and notes not written yet
@@ -103,6 +100,14 @@ struct HomeView: View {
         // Shortcuts, the Action Button or the Record control: Record asked for, or a recording started out of sight
         .task(id: RecordingNavigation.shared.recordAsked) { await openRecording() }
         .task(id: model.recording?.id) { await openRecording() }
+    }
+
+    private var previewRecording: Bool {
+        #if DEBUG
+        return RecordingController.active == nil && UserDefaults.standard.bool(forKey: "previewRecording")
+        #else
+        return false
+        #endif
     }
 
     private func openRecording() async {
@@ -137,6 +142,7 @@ struct HomeView: View {
         default: filter
         }
         let meetings = model.meetings(inFolder: shown.folderID, trashed: shown == .trash)
+        let filed = !FolderFeature.isOn && shown == .all ? folderMap(folders) : [:]
         let recordings = Dictionary(model.store.localRecordings().map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         // nothing to list, but meetings are still coming from the computer: the sync line stands where "nothing here" would
         let stillComing = meetings.isEmpty && shown != .trash
@@ -181,7 +187,8 @@ struct HomeView: View {
                         ForEach(day.meetings) { m in
                             // a button, not a NavigationLink: inside a List that would add a chevron the design has no room for
                             Button { path.append(.meeting(m.id)) } label: {
-                                MeetingRow(meeting: m, detail: recordedDetail(m, recordings), status: recordedStatus(m, recordings),
+                                MeetingRow(meeting: m, folders: filed[m.id] ?? [],
+                                           detail: recordedDetail(m, recordings), status: recordedStatus(m, recordings),
                                            metaFolders: (inFolders[m.id] ?? []).filter { $0.id != shown.folderID })
                             }
                             .buttonStyle(RowButtonStyle())
@@ -363,6 +370,12 @@ struct HomeView: View {
     private func recordedStatus(_ m: Meeting, _ recordings: [String: LocalRecording]) -> String? {
         guard recordings[m.id] != nil, PhoneDrafts.shared.isWriting(m.id) else { return nil }
         return S.writingNotes
+    }
+
+    /// Computer folder labels in All meetings, in membership order.
+    private func folderMap(_ folders: [Folder]) -> [String: [Folder]] {
+        let byId = Dictionary(folders.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        return model.store.memberships().mapValues { $0.compactMap { byId[$0] } }
     }
 
     private func days(_ meetings: [Meeting]) -> [(label: String, meetings: [Meeting])] {

@@ -33,15 +33,6 @@ actor AskReader {
 final class AskSession {
     static let shared = AskSession(file: URL.applicationSupportDirectory.appending(path: "Yogurt/ask.json"))
 
-    enum Where: Equatable {
-        /// on the same Wi-Fi as the computer, which answers
-        case computer
-        /// Apple's model on this iPhone
-        case phone
-        /// neither: no computer nearby and no Apple Intelligence here
-        case nowhere
-    }
-
     struct Turn: Identifiable, Codable {
         enum State: Codable { case answering, answered(AskAnswer), failed }
         var id = UUID()
@@ -100,11 +91,6 @@ final class AskSession {
         return AppleIntelligence.available()
     }
 
-    static func whereAnswered(_ model: AppModel) -> Where {
-        if case .connected = model.engine.status { return .computer }
-        return AskSession.onThisPhone ? .phone : .nowhere
-    }
-
     func ask(_ question: String, scope: AskScope?, scopeName: String, key: String, model: AppModel, place: AskPlace = .computer) {
         let turn = Turn(question: question, scope: scope, scopeName: scopeName, place: place)
         conversations[key, default: []].append(turn)
@@ -141,13 +127,12 @@ final class AskSession {
 
     /// The answer, and whether the computer was asked first and did not answer.
     private func answer(_ turn: Turn, model: AppModel) async throws -> (answer: AskAnswer, computerFailed: Bool) {
-        // a recording made here that the computer doesn't have yet: only this iPhone can answer about it
-        let notSent = Set(model.store.localRecordings().filter { $0.uploadedAt == nil }.map(\.id))
-        let phoneOnly = turn.scope?.meetingIds.map { !$0.isEmpty && $0.allSatisfy(notSent.contains) } ?? false
-        // "This iPhone" was picked, and this iPhone can answer: the computer isn't asked
-        let phonePicked = turn.place == .phone && AskSession.onThisPhone
+        let connected: Bool
+        if case .connected = model.engine.status { connected = true } else { connected = false }
+        let used = AskPlace.used(picked: turn.place ?? .computer, computerConnected: connected,
+                                 phoneCanAnswer: AskSession.onThisPhone, phoneOnly: turn.scope?.requiresPhone(in: model.store) == true)
         var computerFailed = false
-        if case .connected = model.engine.status, !phoneOnly, !phonePicked {
+        if used == .computer {
             do {
                 return (AskAnswer(remote: try await model.engine.ask(turn.question, scope: turn.scope)), false)
             } catch {

@@ -461,56 +461,6 @@ struct SummaryPane: View {
     }
 }
 
-/// The summary's Next steps section, lifted out so it can be drawn in a box of its own: the section so named, or (in
-/// any language) the last section when every line of it starts with a bold name, the way summaries write them.
-struct NextSteps {
-    let title: String
-    let steps: [String]
-    /// the summary without that section
-    let rest: [MarkdownBlock]
-
-    static func find(in blocks: [MarkdownBlock]) -> NextSteps? {
-        var headings: [(at: Int, text: String)] = []
-        for (i, block) in blocks.enumerated() {
-            if case .heading(_, let text) = block { headings.append((i, text)) }
-        }
-        for (n, heading) in headings.enumerated() {
-            let end = n + 1 < headings.count ? headings[n + 1].at : blocks.count
-            let body = Array(blocks[(heading.at + 1)..<end])
-            let steps = body.compactMap { step($0) }
-            // a section with anything but list lines in it stays as it was written
-            guard !steps.isEmpty, steps.count == body.count else { continue }
-            let named = heading.text.trimmingCharacters(in: .whitespaces).lowercased() == "next steps"
-            let lastAndOwned = n == headings.count - 1 && steps.allSatisfy { ownerAndAction($0) != nil }
-            guard named || lastAndOwned else { continue }
-            var rest = blocks
-            rest.removeSubrange(heading.at..<end)
-            return NextSteps(title: heading.text, steps: steps, rest: rest)
-        }
-        return nil
-    }
-
-    private static func step(_ block: MarkdownBlock) -> String? {
-        switch block {
-        case .bullet(_, let text): return text
-        case .numbered(_, _, let text): return text
-        case .task(_, _, let text): return text
-        case .heading, .paragraph, .rule: return nil
-        }
-    }
-
-    /// "**Leo:** share the numbers" as who and what; nil for a line written another way
-    static func ownerAndAction(_ step: String) -> (owner: String, action: String)? {
-        guard step.hasPrefix("**"), let close = step.range(of: ":**") ?? step.range(of: "**:") else { return nil }
-        let nameStart = step.index(step.startIndex, offsetBy: 2)
-        guard nameStart <= close.lowerBound else { return nil }
-        let owner = String(step[nameStart..<close.lowerBound]).trimmingCharacters(in: .whitespaces)
-        let action = String(step[close.upperBound...]).trimmingCharacters(in: .whitespaces)
-        guard !owner.isEmpty, !owner.contains("**"), !action.isEmpty else { return nil }
-        return (owner, action)
-    }
-}
-
 /// Next steps as text in a soft box: an arrow, what is to be done, and who does it, quiet at the end. Nothing to tick:
 /// the note doesn't keep track of them.
 struct NextStepsBox: View {

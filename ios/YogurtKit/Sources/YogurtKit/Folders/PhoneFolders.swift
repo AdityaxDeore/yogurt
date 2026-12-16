@@ -42,13 +42,22 @@ public enum FolderEditError: Error, Equatable {
 public protocol FolderEditing: AnyObject {
     /// A new folder. Throws `blankName` when the name is blank.
     @discardableResult func create(name: String, appearance: FolderAppearance) throws -> PhoneFolder
-    /// A blank name keeps the one it had.
-    func rename(_ folderId: String, to name: String) throws
-    func recolour(_ folderId: String, to appearance: FolderAppearance) throws
+    /// Save both changes together. Missing values and blank names keep the current field.
+    func update(_ folderId: String, name: String?, appearance: FolderAppearance?) throws
     /// Only the folder goes. Its meetings stay where they are.
     func delete(_ folderId: String) throws
     func assign(_ meetingId: String, to folderId: String) throws
     func unassign(_ meetingId: String, from folderId: String) throws
+}
+
+public extension FolderEditing {
+    func rename(_ folderId: String, to name: String) throws {
+        try update(folderId, name: name, appearance: nil)
+    }
+
+    func recolour(_ folderId: String, to appearance: FolderAppearance) throws {
+        try update(folderId, name: nil, appearance: appearance)
+    }
 }
 
 /// Folders made and changed on this iPhone, in a small file of their own beside the meetings (never inside them), so
@@ -190,27 +199,17 @@ public final class PhoneFolderStore: FolderEditing {
                            appearance: made.appearance, origin: .phone)
     }
 
-    public func rename(_ folderId: String, to name: String) throws {
-        let name = Self.name(name)
-        guard !name.isEmpty else { return }
+    public func update(_ folderId: String, name: String?, appearance: FolderAppearance?) throws {
+        let cleaned = Self.name(name ?? "")
+        guard !cleaned.isEmpty || appearance != nil else { return }
         try change { file in
             if let i = file.made.firstIndex(where: { $0.id == folderId }) {
-                file.made[i].name = name
+                if !cleaned.isEmpty { file.made[i].name = cleaned }
+                if let appearance { file.made[i].appearance = appearance }
             } else {
                 var edit = file.edited[folderId] ?? File.Edit()
-                edit.name = name
-                file.edited[folderId] = edit
-            }
-        }
-    }
-
-    public func recolour(_ folderId: String, to appearance: FolderAppearance) throws {
-        try change { file in
-            if let i = file.made.firstIndex(where: { $0.id == folderId }) {
-                file.made[i].appearance = appearance
-            } else {
-                var edit = file.edited[folderId] ?? File.Edit()
-                edit.appearance = appearance
+                if !cleaned.isEmpty { edit.name = cleaned }
+                if let appearance { edit.appearance = appearance }
                 file.edited[folderId] = edit
             }
         }

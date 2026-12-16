@@ -120,24 +120,6 @@ struct DayHeader: View {
     }
 }
 
-/// desktop's `.meeting-identity`: initials for one person, people for a group, a page for personal notes
-struct MeetingTile: View {
-    let attendees: [Attendee]
-    var body: some View {
-        Group {
-            if let initials = Format.initials(attendees) {
-                Text(initials).font(.caption.weight(.semibold))
-            } else {
-                Image(systemName: attendees.count > 1 ? "person.2" : "doc.text").font(.system(size: 15, weight: .regular))
-            }
-        }
-        .foregroundStyle(Theme.written)
-        .frame(width: 38, height: 38)
-        .background(Theme.card, in: Circle())
-        .accessibilityHidden(true)
-    }
-}
-
 /// A folder name under a meeting title.
 struct MeetingFolderLabel: View {
     let name: String
