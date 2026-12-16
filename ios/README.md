@@ -89,7 +89,9 @@ Useful launch arguments (DEBUG builds only):
   Ask's screen as if this iPhone can answer, for captures on a simulator without the model)
 - `-typeMyNotes <words>` with `-openTab mine`: adds the words to My notes as if typed (with `-previewStatus offline`,
   the line about changes waiting for the computer shows a second later)
+- `-askPlacePreview B`: Ask's place menu inside the question box, to compare with the line over it
 - `-askPlace computer|phone` (where Ask sends questions), `-previewAskFails YES` (the sample computer doesn't answer)
+- `-openSync YES` (the sheet the sync glyph on Home opens)
 - `-openSettings YES`, `-openConnect YES`, `-openRecord YES -previewRecording YES`
 - `-phoneFolders YES|NO`: folders made and edited on the phone (on in DEBUG builds; never in a release build)
 - `-openFolder <id>` or `-openFolderNamed <name>` (a folder's meetings), `-openFolders YES` (the folders list; with it

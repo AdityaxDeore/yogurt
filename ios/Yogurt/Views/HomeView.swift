@@ -28,6 +28,9 @@ struct HomeView: View {
     @State private var trashNotice: (id: UUID, text: String)?
     @State private var showSettings = false
     @State private var showConnect = false
+    /// the sync glyph's sheet, and Settings asked for from it (opened once that sheet has closed)
+    @State private var showSync = false
+    @State private var settingsAfterSync = false
     /// Ask, as a sheet over wherever you are
     @State private var asking: AskRequest?
     /// folders on the phone: the picker a row's long press opens, and the folders list
@@ -64,6 +67,14 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .sheet(isPresented: $showConnect) { ConnectSheet() }
+        .sheet(isPresented: $showSync, onDismiss: {
+            if settingsAfterSync {
+                settingsAfterSync = false
+                showSettings = true
+            }
+        }) {
+            SyncSheet { settingsAfterSync = true }
+        }
         .sheet(item: $asking) { request in
             // at very large text half a screen can't hold the top, the questions and the question box: full height
             AskView(meetingId: request.meetingId, searchQuestion: request.question, open: openFromAsk)
@@ -95,6 +106,8 @@ struct HomeView: View {
         guard let destination = await RecordingNavigation.shared.destination(model: model) else { return }
         showSettings = false
         showConnect = false
+        settingsAfterSync = false
+        showSync = false
         asking = nil
         folderPick = nil
         showFolders = false
@@ -172,13 +185,7 @@ struct HomeView: View {
                         }
                     }
                 }
-                // the computer is no longer the first thing on Home: once paired, how sync stands is the list's last line
-                // (said once: not again here while it stands in for an empty list)
-                if model.engine.status.showsPill, !stillComing {
-                    StatusPill(status: model.engine.status) { showSettings = true }
-                        .padding(.top, 22)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
-                }
+                // how sync stands is not a line of the list: it is the glyph beside the buttons at the top
             }
             .listRowSeparator(.hidden)
             .listRowBackground(Theme.bg)
@@ -255,17 +262,10 @@ struct HomeView: View {
     }
 
     private var tools: some View {
-        // meetings arriving in batches, or recordings going over: a small spinner beside the buttons, only for as long
-        // as that lasts, so a long list shows it without scrolling to the sync line at its foot. It takes no height.
-        let busy = model.engine.status.meetingsStillComing(holdsMeetings: true)
-        return HStack(spacing: 4) {
-            if busy {
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(Theme.accent)
-                    .frame(width: 28, height: 44)
-                    .accessibilityLabel(model.engine.status.label)
-                    .accessibilityIdentifier("home-syncing")
+        // once paired, how sync stands is one glyph here, always in sight; a tap opens the computer's details
+        HStack(spacing: 4) {
+            if model.engine.status.showsPill {
+                SyncStatusButton(status: model.engine.status) { showSync = true }
             }
             RoundIconButton(symbol: "magnifyingglass", label: S.search) { path.append(.search) }
             RoundIconButton(symbol: "gearshape", label: S.settings) { showSettings = true }
@@ -359,6 +359,7 @@ struct HomeView: View {
         if d.object(forKey: "openAsk") != nil, path.count <= 1 { asking = AskRequest(meetingId: path.isEmpty ? nil : d.string(forKey: "openMeeting")) }
         if d.bool(forKey: "openSettings") { showSettings = true }
         if d.bool(forKey: "openConnect") { showConnect = true }
+        if d.bool(forKey: "openSync") { showSync = true }
         if d.bool(forKey: "openRecord") { showRecord = true }
         if let f = d.string(forKey: "openFolder") { filter = .folder(f) }
         if FolderFeature.isOn {

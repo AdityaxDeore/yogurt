@@ -113,33 +113,21 @@ struct AskView: View {
         let away = picker == .phone && place == .computer && !connected
         return Group {
             if typeSize.isAccessibilitySize {
-                // very large text: "Ask" and the round buttons share the first line, and everything else has the
-                // sheet's whole width under it, so nothing is cut short
+                // very large text: "Ask" and the round buttons share the first line, and the rest has the sheet's
+                // whole width under it, so nothing is cut short
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .center, spacing: 4) {
                         heading
                         Spacer(minLength: 8)
                         headerButtons(hasTurns: hasTurns)
                     }
-                    if let picker { placeMenu(picker, connected: connected) }
                     scopeLine
                     if away { awayLine }
                 }
             } else {
                 HStack(alignment: .top, spacing: 4) {
                     VStack(alignment: .leading, spacing: 1) {
-                        // "Ask", with where it is answered beside it, the way a chat names its model; under it when
-                        // it doesn't fit
-                        ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                heading
-                                if let picker { placeMenu(picker, connected: connected) }
-                            }
-                            VStack(alignment: .leading, spacing: 0) {
-                                heading
-                                if let picker { placeMenu(picker, connected: connected) }
-                            }
-                        }
+                        heading
                         scopeLine
                         if away { awayLine }
                     }
@@ -197,11 +185,24 @@ struct AskView: View {
         return false
     }
 
-    /// Where questions are answered, as a small menu at the title: My computer (it has every meeting and transcript)
-    /// or This iPhone. The name showing is the one the next question will use; a place that can't answer now is greyed
-    /// and says why.
-    private func placeMenu(_ used: AskPlace, connected: Bool) -> some View {
+    /// Where the place menu sits. `line`: a quiet line of words over the question box, where the question is sent
+    /// from. `field`: a small glyph inside the question box, beside Send.
+    enum PlaceSpot { case line, field }
+
+    /// Release builds use `line`. In DEBUG, `-askPlacePreview B` shows `field`, so both can be seen from one build.
+    private var placeSpot: PlaceSpot {
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "askPlacePreview")?.uppercased() == "B" { return .field }
+        #endif
+        return .line
+    }
+
+    /// Where questions are answered, as a small menu: My computer (it has every meeting and transcript) or This
+    /// iPhone. What shows is the one the next question will use; a place that can't answer now is greyed and says why.
+    /// `compact` is the glyph alone, for inside the question box.
+    private func placeMenu(_ used: AskPlace, connected: Bool, compact: Bool) -> some View {
         let onPhone = AskSession.onThisPhone
+        let name = used == .computer ? S.askMyComputer : S.askThisPhone
         return Menu {
             Button { pick(.computer) } label: {
                 Label {
@@ -224,24 +225,35 @@ struct AskView: View {
             .disabled(!onPhone)
             .accessibilityIdentifier("ask-place-phone")
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: used == .computer ? "laptopcomputer" : "iphone")
-                    .font(.caption)
-                    .accessibilityHidden(true)
-                Text(used == .computer ? S.askMyComputer : S.askThisPhone)
-                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                    .multilineTextAlignment(.leading)
-                Image(systemName: "chevron.down")
-                    .font(.caption2.weight(.semibold))
-                    .accessibilityHidden(true)
+            if compact {
+                HStack(spacing: 2) {
+                    Image(systemName: used == .computer ? "laptopcomputer" : "iphone")
+                        .font(.subheadline)
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.semibold))
+                }
+                .foregroundStyle(Theme.muted)
+                .frame(minWidth: 40, minHeight: 44)
+                .contentShape(Rectangle())
+            } else {
+                HStack(spacing: 4) {
+                    Image(systemName: used == .computer ? "laptopcomputer" : "iphone")
+                        .font(.caption)
+                        .accessibilityHidden(true)
+                    Text(name)
+                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                        .multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(Theme.muted)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(Theme.muted)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
         }
-        // a full-height place to tap, without pushing the lines around it apart (very large text is tall enough itself)
-        .padding(.vertical, typeSize.isAccessibilitySize ? 0 : -12)
+        .accessibilityLabel(name)
         .accessibilityIdentifier("ask-place")
     }
 
@@ -327,7 +339,19 @@ struct AskView: View {
     private var askBar: some View {
         let busy = session.busy
         let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let connected = computerConnected
+        // a phone on its own never mentions a computer here, so it has no menu
+        let picker: AskPlace? = model.engine.status.isPaired
+            ? AskPlace.used(picked: place, computerConnected: connected, phoneCanAnswer: AskSession.onThisPhone) : nil
+        let spot = placeSpot
         return VStack(spacing: 2) {
+            if let picker, spot == .line {
+                // where the question goes, in words, over what it covers and the box it is typed in
+                placeMenu(picker, connected: connected, compact: false)
+                    .padding(.vertical, typeSize.isAccessibilitySize ? 0 : -6)
+                    .padding(.horizontal, 24)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             chips
             HStack(alignment: .bottom, spacing: 8) {
                 // a placeholder is one line and is cut when it doesn't fit: at very large text it is the one word
@@ -339,6 +363,9 @@ struct AskView: View {
                     .onSubmit { send(q) }
                     .padding(.leading, 14).padding(.vertical, 12)
                     .accessibilityIdentifier("ask-field")
+                if let picker, spot == .field {
+                    placeMenu(picker, connected: connected, compact: true)
+                }
                 Button { send(q) } label: {
                     Image(systemName: "arrow.up")
                         .font(.body.weight(.semibold)).foregroundStyle(q.isEmpty || busy ? Theme.accent : Theme.onAccent)
