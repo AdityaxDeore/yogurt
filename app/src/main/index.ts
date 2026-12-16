@@ -526,13 +526,14 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     os: process.platform,
   })
   const presence = createPreCallPresence(!caps.callNames ? () => ({ stop() {} }) : isFake() ? fakeCallWatch : helperWatch(helperPath), now,
-    () => [loadSettings(join(userDataDir(), 'settings.json')).myName ?? '', macName()])
+    () => [loadSettings(join(userDataDir(), 'settings.json')).myName ?? '', macName()], state => preCallLog('presence', state))
   let suspended = false, locked = !isFake() && powerMonitor.getSystemIdleState(1) === 'locked'
   const preCall = createPreCall({
     now,
     enabled: () => meetingRemindersSetting(loadSettings(join(userDataDir(), 'settings.json'))) === 'before-calendar',
     ready: () => BACKGROUND ? 'background' : suspended ? 'suspended' : locked ? 'locked' : onboardingShowing() ? 'onboarding' : activeMeeting() ? 'recording' : true,
     diagnose: (event, gate) => preCallLog('gate', `state=${gate}`, event.id),
+    held: (event, why) => preCallLog('start', `state=${why}`, event.id),
     read: () => signals.read(now()),
     freshEvents: async () => {
       refreshCalendarLinks(); signals.invalidateCalendar()
