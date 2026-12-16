@@ -37,7 +37,7 @@ enum S {
     static let pairTitle = String(localized: "Connect to your computer")
     static let pairIntro = String(localized: "See the meetings from Yogurt on your computer here too, and send what you record on your iPhone back.")
     static let pairStep1 = String(localized: "Open Yogurt on your computer.")
-    static let pairStep2 = String(localized: "Go to Settings, then Phone, and click Pair a phone.")
+    static let pairStep2 = String(localized: "Go to Settings, then Permissions & connections › iPhone, and click Pair a phone.")
     static let pairStep3 = String(localized: "Keep this iPhone on the same Wi-Fi.")
     static let pairLooking = String(localized: "Looking for your computer on this Wi-Fi…")
     static let pairFound = String(localized: "Pick your computer")
@@ -49,7 +49,7 @@ enum S {
     /// a computer on the Wi-Fi before pairing: its advert carries no name
     static let unnamedComputer = String(localized: "Yogurt on this Wi-Fi")
     static func computerName(_ name: String) -> String { name.isEmpty ? unnamedComputer : name }
-    static let codeHelp = String(localized: "It's the 6-digit code in Yogurt's Settings, under Phone.")
+    static let codeHelp = String(localized: "It's the 6-digit code in Yogurt's Settings, under Permissions & connections › iPhone.")
     static let codeField = String(localized: "Pairing code")
     static let pairing = String(localized: "Pairing…")
     static let pairFailed = String(localized: "That didn't work. Check the code on your computer and try again.")

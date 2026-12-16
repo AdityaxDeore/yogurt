@@ -2,8 +2,9 @@ import SwiftUI
 import YogurtKit
 
 /// Home's quiet filter row with folders on the phone, and the place folders are made and looked after: All meetings,
-/// each folder with its dot and the Trash when it holds something scroll sideways, whole chips only (a chip that is
-/// not wholly in the row is not drawn, so the row never ends in a folder's dot with no name); at the end of the row,
+/// each folder with its dot and the Trash when it holds something scroll sideways (the chip cut by the row's end fades
+/// out there when its dot and the start of its name are in the row, and is not drawn at all when less is, so the row
+/// never ends in a folder's dot with no name); at the end of the row,
 /// always in reach and never scrolled away, one small button opens the list of folders, where each can be changed and
 /// a new one made. Pressing and holding a folder is the shortcut: Change icon, Rename and Delete, as its menu on the
 /// computer. Before the first folder exists the row is only "New folder" (with the Trash and All meetings when there

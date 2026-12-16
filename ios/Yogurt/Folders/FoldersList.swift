@@ -93,39 +93,36 @@ struct FoldersCard: View {
         }
         return Group {
             if large {
-                // very large text: the name has a line of its own across the whole row, so it breaks between words and
-                // not inside one; the icon, the count and the menu sit on a second line under it
-                VStack(alignment: .leading, spacing: 0) {
+                // very large text: still one row. The icon's tile stops growing, the count and the menu keep their
+                // places at the end, and only the name wraps, between words and never inside one
+                HStack(spacing: 0) {
                     Button(action: tap) {
-                        Text(folder.name)
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(Theme.ink)
-                            .lineLimit(3)
-                            .minimumScaleFactor(0.8)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
+                        HStack(spacing: 12) {
+                            glyph(folder)
+                            WholeWords(text: folder.name)
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(Theme.ink)
+                                .multilineTextAlignment(.leading)
+                            // the count has its room first: the name takes what is left
+                            Text(verbatim: unknown ? "" : "\(count)")
+                                .font(.subheadline)
+                                .monospacedDigit()
+                                .foregroundStyle(Theme.muted)
+                                .fixedSize()
+                                .layoutPriority(1)
+                        }
+                        .padding(.vertical, 8)
+                        .frame(minHeight: CardLayout.row)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(folder.name)
                     .accessibilityValue(spoken)
                     .accessibilityIdentifier("folder-row-\(folder.id)")
-                    HStack(spacing: 12) {
-                        glyph(folder)
-                        Text(verbatim: unknown ? "" : "\(count)")
-                            .font(.subheadline)
-                            .monospacedDigit()
-                            .foregroundStyle(Theme.muted)
-                            .accessibilityHidden(true)
-                        Spacer(minLength: 8)
-                        if canEdit { menuButton(folder) }
-                    }
-                    .frame(minHeight: 44)
+                    if canEdit { menuButton(folder).layoutPriority(1) }
                 }
                 .padding(.leading, 14)
                 .padding(.trailing, canEdit ? 2 : 14)
-                .padding(.vertical, 4)
             } else {
                 HStack(spacing: 0) {
                     Button(action: tap) {
@@ -158,13 +155,17 @@ struct FoldersCard: View {
         }
     }
 
-    /// A folder's icon on a small tile of its own colour, as the folder's card shows the one picked.
+    /// A folder's icon on a small tile of its own colour, as the folder's card shows the one picked. The tile grows
+    /// with the text up to the size of a place to tap and no further, and the icon on it stops growing with it, so at
+    /// the largest text the row's width is the name's.
     private func glyph(_ folder: Folder) -> some View {
-        FolderGlyph(appearance: folder.appearance)
+        let side = min(tile, CardLayout.control)
+        return FolderGlyph(appearance: folder.appearance)
             .font(.subheadline)
-            .frame(width: tile, height: tile)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .frame(width: side, height: side)
             .background(FolderStyle.tint(folder.appearance.color),
-                        in: RoundedRectangle(cornerRadius: tile * 0.3, style: .continuous))
+                        in: RoundedRectangle(cornerRadius: side * 0.3, style: .continuous))
     }
 
     /// "…" at the end of a folder's row: Change icon, Rename and Delete, as a press and hold on the row gives.

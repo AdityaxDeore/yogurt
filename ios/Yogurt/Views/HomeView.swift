@@ -487,7 +487,7 @@ private struct FolderFilter: View {
     let pick: (MeetingFilter) -> Void
 
     var body: some View {
-        // whole chips only, as with folders on the phone
+        // the same row of chips as with folders on the phone
         ChipRow { room in
             chip(S.allMeetings, id: .all).wholeChip(in: room)
             ForEach(folders) { chip($0.name, id: .folder($0.id)).wholeChip(in: room) }

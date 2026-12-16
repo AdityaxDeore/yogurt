@@ -22876,198 +22876,198 @@
         }
       }
     },
-    "Go to Settings, then Phone, and click Pair a phone." : {
+    "Go to Settings, then Permissions & connections › iPhone, and click Pair a phone." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Go to Settings, then Phone, and click Pair a phone."
+            "value" : "Go to Settings, then Permissions & connections › iPhone, and click Pair a phone."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "انتقل إلى الإعدادات، ثم الهاتف، وانقر إقران هاتف."
+            "value" : "انتقل إلى الإعدادات، ثم الأذونات والاتصالات › iPhone، وانقر إقران هاتف."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "সেটিংসে যান, তারপর ফোন, এবং ফোন যুক্ত করুন-এ ক্লিক করুন।"
+            "value" : "সেটিংসে যান, তারপর অনুমতি ও সংযোগ › iPhone, এবং ফোন যুক্ত করুন-এ ক্লিক করুন।"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přejděte do Nastavení, pak Telefon, a klikněte na Spárovat telefon."
+            "value" : "Přejděte do Nastavení, pak Oprávnění a připojení › iPhone, a klikněte na Spárovat telefon."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gå til Indstillinger, derefter Telefon, og klik på Par en telefon."
+            "value" : "Gå til Indstillinger, derefter Tilladelser og forbindelser › iPhone, og klik på Par en telefon."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geh zu Einstellungen, dann Telefon, und klick auf iPhone koppeln."
+            "value" : "Geh zu Einstellungen, dann Zugriff und Verbindungen › iPhone, und klick auf iPhone koppeln."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Μεταβείτε στις Ρυθμίσεις, μετά στο Τηλέφωνο, και κάντε κλικ στη Σύζευξη τηλεφώνου."
+            "value" : "Μεταβείτε στις Ρυθμίσεις, μετά στο Άδειες και συνδέσεις › iPhone, και κάντε κλικ στη Σύζευξη τηλεφώνου."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ve a Ajustes, luego a Teléfono, y haz clic en Vincular un teléfono."
+            "value" : "Ve a Ajustes, luego a Permisos y conexiones › iPhone, y haz clic en Vincular un teléfono."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mene kohtaan Asetukset, sitten Puhelin, ja klikkaa Yhdistä puhelin."
+            "value" : "Mene kohtaan Asetukset, sitten Oikeudet ja yhteydet › iPhone, ja klikkaa Yhdistä puhelin."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pumunta sa Settings, tapos sa Telepono, at i-click ang Ipares ang isang phone."
+            "value" : "Pumunta sa Settings, tapos sa Pahintulot at koneksyon › iPhone, at i-click ang Ipares ang isang phone."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allez dans Réglages, puis Téléphone, et cliquez sur Associer un téléphone."
+            "value" : "Allez dans Réglages, puis Accès et connexions › iPhone, et cliquez sur Associer un téléphone."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "יש לעבור להגדרות, אחר כך לטלפון, וללחוץ על צימוד טלפון."
+            "value" : "יש לעבור להגדרות, אחר כך להרשאות וחיבורים › iPhone, וללחוץ על צימוד טלפון."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "सेटिंग्स में जाएँ, फिर फ़ोन, और फ़ोन जोड़ें पर क्लिक करें।"
+            "value" : "सेटिंग्स में जाएँ, फिर अनुमतियाँ और कनेक्शन › iPhone, और फ़ोन जोड़ें पर क्लिक करें।"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lépj a Beállításokba, majd a Telefonhoz, és kattints a Telefon párosítása gombra."
+            "value" : "Lépj a Beállításokba, majd az Engedélyek és kapcsolatok › iPhone részhez, és kattints a Telefon párosítása gombra."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buka Pengaturan, lalu Ponsel, dan klik Pasangkan ponsel."
+            "value" : "Buka Pengaturan, lalu Izin dan koneksi › iPhone, dan klik Pasangkan ponsel."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vai in Impostazioni, poi Telefono, e fai clic su Abbina un telefono."
+            "value" : "Vai in Impostazioni, poi Permessi e connessioni › iPhone, e fai clic su Abbina un telefono."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「設定」の「iPhone」で「iPhoneとペアリング」をクリックします。"
+            "value" : "「設定」の「権限と接続」›「iPhone」で「iPhoneとペアリング」をクリックします。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "설정에서 휴대폰으로 가서 휴대폰 페어링을 클릭하세요."
+            "value" : "설정에서 권한 및 연결 › iPhone으로 가서 휴대폰 페어링을 클릭하세요."
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pergi ke Seting, kemudian Telefon, dan klik Pasangkan telefon."
+            "value" : "Pergi ke Tetapan, kemudian Kebenaran & sambungan › iPhone, dan klik Pasangkan telefon."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gå til Innstillinger, så Telefon, og klikk på Koble til en telefon."
+            "value" : "Gå til Innstillinger, så Tillatelser og tilkoblinger › iPhone, og klikk på Koble til en telefon."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ga naar Instellingen, dan Telefoon, en klik op Telefoon koppelen."
+            "value" : "Ga naar Instellingen, dan Toegang en verbindingen › iPhone, en klik op Telefoon koppelen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przejdź do Ustawień, potem Telefon, i kliknij Sparuj telefon."
+            "value" : "Przejdź do Ustawień, potem Uprawnienia i połączenia › iPhone, i kliknij Sparuj telefon."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vá em Ajustes, depois Celular, e clique em Parear um celular."
+            "value" : "Vá em Ajustes, depois Permissões e conexões › iPhone, e clique em Parear um celular."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mergeți la Setări, apoi Telefon, și dați clic pe Asociază un telefon."
+            "value" : "Mergeți la Setări, apoi Permisiuni și conexiuni › iPhone, și dați clic pe Asociază un telefon."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откройте Настройки, затем Телефон, и нажмите «Подключить телефон»."
+            "value" : "Откройте Настройки, затем Доступ и подключения › iPhone, и нажмите «Подключить телефон»."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gå till Inställningar, sedan Telefon, och klicka på Parkoppla en telefon."
+            "value" : "Gå till Inställningar, sedan Åtkomst & anslutningar › iPhone, och klicka på Parkoppla en telefon."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ไปที่การตั้งค่า แล้วโทรศัพท์ จากนั้นคลิกจับคู่โทรศัพท์"
+            "value" : "ไปที่การตั้งค่า แล้วสิทธิ์และการเชื่อมต่อ › iPhone จากนั้นคลิกจับคู่โทรศัพท์"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ayarlar’a, ardından Telefon’a gidin ve Telefon eşle’ye tıklayın."
+            "value" : "Ayarlar’a, ardından İzinler ve bağlantılar › iPhone’a gidin ve Telefon eşle’ye tıklayın."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відкрийте Параметри, потім Телефон, і натисніть «Під’єднати телефон»."
+            "value" : "Відкрийте Параметри, потім Дозволи та підключення › iPhone, і натисніть «Під’єднати телефон»."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vào Cài đặt, rồi Điện thoại, và nhấp Ghép nối điện thoại."
+            "value" : "Vào Cài đặt, rồi Quyền và kết nối › iPhone, và nhấp Ghép nối điện thoại."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前往“设置”中的“手机”，点击“配对手机”。"
+            "value" : "前往“设置”中的“权限与连接”›“iPhone”，点击“配对手机”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前往「設定」中的「手機」，按一下「配對手機」。"
+            "value" : "前往「設定」中的「權限與連線」›「iPhone」，按一下「配對手機」。"
           }
         }
       }
@@ -24444,198 +24444,198 @@
         }
       }
     },
-    "It's the 6-digit code in Yogurt's Settings, under Phone." : {
+    "It's the 6-digit code in Yogurt's Settings, under Permissions & connections › iPhone." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It's the 6-digit code in Yogurt's Settings, under Phone."
+            "value" : "It's the 6-digit code in Yogurt's Settings, under Permissions & connections › iPhone."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إنه الرمز المكوّن من 6 أرقام في إعدادات Yogurt، تحت الهاتف."
+            "value" : "إنه الرمز المكوّن من 6 أرقام في إعدادات Yogurt، تحت الأذونات والاتصالات › iPhone."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এটি Yogurt-এর সেটিংসে ফোন অংশের ৬ অঙ্কের কোড।"
+            "value" : "এটি Yogurt-এর সেটিংসে অনুমতি ও সংযোগ › iPhone অংশের ৬ অঙ্কের কোড।"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je to 6místný kód v Nastavení Yogurtu, v části Telefon."
+            "value" : "Je to 6místný kód v Nastavení Yogurtu, v části Oprávnění a připojení › iPhone."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det er den 6-cifrede kode i Yogurts indstillinger under Telefon."
+            "value" : "Det er den 6-cifrede kode i Yogurts indstillinger under Tilladelser og forbindelser › iPhone."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es ist der 6-stellige Code in den Einstellungen von Yogurt unter Telefon."
+            "value" : "Es ist der 6-stellige Code in den Einstellungen von Yogurt unter Zugriff und Verbindungen › iPhone."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Είναι ο 6ψήφιος κωδικός στις Ρυθμίσεις του Yogurt, στο Τηλέφωνο."
+            "value" : "Είναι ο 6ψήφιος κωδικός στις Ρυθμίσεις του Yogurt, στο Άδειες και συνδέσεις › iPhone."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es el código de 6 dígitos en los Ajustes de Yogurt, en Teléfono."
+            "value" : "Es el código de 6 dígitos en los Ajustes de Yogurt, en Permisos y conexiones › iPhone."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se on 6-numeroinen koodi Yogurtin asetuksissa kohdassa Puhelin."
+            "value" : "Se on 6-numeroinen koodi Yogurtin asetuksissa kohdassa Oikeudet ja yhteydet › iPhone."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ito ang 6-digit na code sa Settings ng Yogurt, sa ilalim ng Telepono."
+            "value" : "Ito ang 6-digit na code sa Settings ng Yogurt, sa ilalim ng Pahintulot at koneksyon › iPhone."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "C’est le code à 6 chiffres dans les Réglages de Yogurt, sous Téléphone."
+            "value" : "C’est le code à 6 chiffres dans les Réglages de Yogurt, sous Accès et connexions › iPhone."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "זה הקוד בן 6 הספרות בהגדרות של Yogurt, תחת טלפון."
+            "value" : "זה הקוד בן 6 הספרות בהגדרות של Yogurt, תחת הרשאות וחיבורים › iPhone."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "यह Yogurt की सेटिंग्स में फ़ोन के नीचे दिया 6 अंकों का कोड है।"
+            "value" : "यह Yogurt की सेटिंग्स में अनुमतियाँ और कनेक्शन › iPhone के नीचे दिया 6 अंकों का कोड है।"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ez a 6 jegyű kód a Yogurt Beállításaiban, a Telefon alatt."
+            "value" : "Ez a 6 jegyű kód a Yogurt Beállításaiban, az Engedélyek és kapcsolatok › iPhone alatt."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Itu kode 6 digit di Pengaturan Yogurt, di bagian Ponsel."
+            "value" : "Itu kode 6 digit di Pengaturan Yogurt, di bagian Izin dan koneksi › iPhone."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "È il codice di 6 cifre nelle Impostazioni di Yogurt, sotto Telefono."
+            "value" : "È il codice di 6 cifre nelle Impostazioni di Yogurt, sotto Permessi e connessioni › iPhone."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yogurtの「設定」の「iPhone」にある6桁のコードです。"
+            "value" : "Yogurtの「設定」の「権限と接続」›「iPhone」にある6桁のコードです。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yogurt 설정의 휴대폰 항목에 있는 6자리 코드예요."
+            "value" : "Yogurt 설정의 권한 및 연결 › iPhone 항목에 있는 6자리 코드예요."
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ia kod 6 digit dalam Seting Yogurt, di bawah Telefon."
+            "value" : "Ia kod 6 digit dalam Tetapan Yogurt, di bawah Kebenaran & sambungan › iPhone."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det er den sekssifrede koden i Yogurts innstillinger, under Telefon."
+            "value" : "Det er den sekssifrede koden i Yogurts innstillinger, under Tillatelser og tilkoblinger › iPhone."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het is de 6-cijferige code in de Instellingen van Yogurt, onder Telefoon."
+            "value" : "Het is de 6-cijferige code in de Instellingen van Yogurt, onder Toegang en verbindingen › iPhone."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To 6-cyfrowy kod w Ustawieniach Yogurt, w sekcji Telefon."
+            "value" : "To 6-cyfrowy kod w Ustawieniach Yogurt, w sekcji Uprawnienia i połączenia › iPhone."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "É o código de 6 dígitos nos Ajustes do Yogurt, em Celular."
+            "value" : "É o código de 6 dígitos nos Ajustes do Yogurt, em Permissões e conexões › iPhone."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este codul de 6 cifre din Setările Yogurt, la Telefon."
+            "value" : "Este codul de 6 cifre din Setările Yogurt, la Permisiuni și conexiuni › iPhone."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Это 6-значный код в Настройках Yogurt, в разделе Телефон."
+            "value" : "Это 6-значный код в Настройках Yogurt, в разделе Доступ и подключения › iPhone."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det är den sexsiffriga koden i Yogurts inställningar, under Telefon."
+            "value" : "Det är den sexsiffriga koden i Yogurts inställningar, under Åtkomst & anslutningar › iPhone."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คือรหัส 6 หลักในการตั้งค่าของ Yogurt ใต้โทรศัพท์"
+            "value" : "คือรหัส 6 หลักในการตั้งค่าของ Yogurt ใต้สิทธิ์และการเชื่อมต่อ › iPhone"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yogurt Ayarları’nda, Telefon altındaki 6 haneli kod."
+            "value" : "Yogurt Ayarları’nda, İzinler ve bağlantılar › iPhone altındaki 6 haneli kod."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Це 6-значний код у Параметрах Yogurt, у розділі Телефон."
+            "value" : "Це 6-значний код у Параметрах Yogurt, у розділі Дозволи та підключення › iPhone."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đó là mã 6 chữ số trong Cài đặt của Yogurt, mục Điện thoại."
+            "value" : "Đó là mã 6 chữ số trong Cài đặt của Yogurt, mục Quyền và kết nối › iPhone."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "就是 Yogurt“设置”里“手机”下的 6 位数代码。"
+            "value" : "就是 Yogurt“设置”里“权限与连接”›“iPhone”下的 6 位数代码。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "就是 Yogurt「設定」裡「手機」下的 6 位數代碼。"
+            "value" : "就是 Yogurt「設定」裡「權限與連線」›「iPhone」下的 6 位數代碼。"
           }
         }
       }
