@@ -140,7 +140,8 @@ extension AppModel {
     /// long, until there are n folders in all, the ones already there counted.
     func seedPhoneFolders() {
         let d = UserDefaults.standard
-        guard FolderFeature.isOn, d.bool(forKey: "seedPhoneFolders") else { return }
+        // a number such as "6" reads as false through bool(forKey:), so take either form
+        guard FolderFeature.isOn, d.bool(forKey: "seedPhoneFolders") || d.integer(forKey: "seedPhoneFolders") > 0 else { return }
         let asked = d.integer(forKey: "seedPhoneFolders")
         let seeds: [(name: String, icon: FolderIcon, color: FolderColor)] = [
             ("Ideas", .lightbulb, .rose), ("Later", .clock, .teal), ("Customer interviews", .message, .blue),
