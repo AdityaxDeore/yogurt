@@ -124,6 +124,61 @@ struct RecordBarStyle: ButtonStyle {
     }
 }
 
+/// A label's words at the text size asked for, wrapping between words and never inside one. When its longest word is
+/// wider than the line (very large text, a long language) the label steps down to the largest text size at which
+/// every word stays whole, instead of being broken with a hyphen. It takes the whole width it is offered.
+struct WholeWords: View {
+    let text: String
+    var alignment: Alignment = .leading
+
+    var body: some View {
+        if WholeWords.breaksAnywhere(text) {
+            words
+        } else {
+            ViewThatFits(in: .horizontal) {
+                measured
+                measured.dynamicTypeSize(...DynamicTypeSize.accessibility4)
+                measured.dynamicTypeSize(...DynamicTypeSize.accessibility3)
+                measured.dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                measured.dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                measured.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                words.dynamicTypeSize(...DynamicTypeSize.xLarge)
+            }
+        }
+    }
+
+    private var words: some View {
+        Text(text)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: alignment)
+    }
+
+    /// The words, with each word alone laid out unseen above them: to the layout this is as wide as its longest word,
+    /// which is what decides whether a text size can be used. Drawn, it is the words across the whole line.
+    private var measured: some View {
+        let parts = text.split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init)
+        return VStack(spacing: 0) {
+            ForEach(parts.indices, id: \.self) { k in
+                Text(verbatim: parts[k])
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(height: 0)
+                    .hidden()
+            }
+            Text(text)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: alignment)
+        }
+    }
+
+    /// Thai, Chinese, Japanese and Korean wrap between characters and are never hyphenated: nothing to guard.
+    private static func breaksAnywhere(_ text: String) -> Bool {
+        text.unicodeScalars.contains { scalar in
+            (scalar.value >= 0x0E00 && scalar.value <= 0x0E7F) || scalar.value >= 0x2E80
+        }
+    }
+}
+
 /// One symbol on a round floating surface: the look of the search, settings and Ask buttons.
 struct RoundIcon: View {
     let symbol: String

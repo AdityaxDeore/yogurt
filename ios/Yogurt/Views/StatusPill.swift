@@ -280,12 +280,19 @@ struct SyncSheet: View {
                     .foregroundStyle(Theme.accent)
                     .accessibilityHidden(true)
             }
-            Text(title)
-                .font(.body)
-                .foregroundStyle(large ? Theme.accent : Theme.ink)
-                .multilineTextAlignment(.leading)
-                .lineLimit(large ? 3 : nil)
-                .minimumScaleFactor(large ? 0.8 : 1)
+            if large {
+                // the words have the whole row: they wrap between words and never inside one
+                WholeWords(text: title)
+                    .font(.body)
+                    .foregroundStyle(Theme.accent)
+                    .multilineTextAlignment(.leading)
+                    .layoutPriority(1)
+            } else {
+                Text(title)
+                    .font(.body)
+                    .foregroundStyle(Theme.ink)
+                    .multilineTextAlignment(.leading)
+            }
             Spacer(minLength: 8)
             if busy { ProgressView().controlSize(.small) }
         }

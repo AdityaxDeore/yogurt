@@ -150,7 +150,8 @@ struct SettingsView: View {
                 Button { connecting = true } label: {
                     rowFrame {
                         HStack(alignment: .center, spacing: 12) {
-                            rowLabel(S.connectComputer, symbol: "link", color: Theme.accent)
+                            // before the space beside them, so at very large text the words have the whole row
+                            rowLabel(S.connectComputer, symbol: "link", color: Theme.accent).layoutPriority(1)
                             Spacer(minLength: 8)
                             Image(systemName: "chevron.right")
                                 .font(.footnote.weight(.semibold))
@@ -169,7 +170,7 @@ struct SettingsView: View {
                 } label: {
                     rowFrame {
                         HStack(spacing: 12) {
-                            rowLabel(S.syncNow, symbol: "arrow.triangle.2.circlepath")
+                            rowLabel(S.syncNow, symbol: "arrow.triangle.2.circlepath").layoutPriority(1)
                             Spacer(minLength: 8)
                             if syncing { ProgressView().controlSize(.small) }
                         }
@@ -255,12 +256,20 @@ struct SettingsView: View {
     /// A row's words after its small symbol. At very large text the symbol steps aside and the words take the width.
     private func rowLabel(_ title: String, symbol: String, color: Color = Theme.ink) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            if !typeSize.isAccessibilitySize { IconTile(symbol: symbol) }
-            Text(title)
-                .font(.body)
-                .foregroundStyle(color)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
+            if typeSize.isAccessibilitySize {
+                // no tile, and the words have the row: they wrap between words and never inside one
+                WholeWords(text: title)
+                    .font(.body)
+                    .foregroundStyle(color)
+                    .multilineTextAlignment(.leading)
+            } else {
+                IconTile(symbol: symbol)
+                Text(title)
+                    .font(.body)
+                    .foregroundStyle(color)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -386,17 +395,31 @@ struct SettingsView: View {
     /// A small button in a row: plain words on a neutral pill with a thin edge. Not the accent: a row's own button is
     /// never the screen's main thing to do.
     private func pill(_ title: String) -> some View {
-        Text(title)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Theme.ink)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 6)
-            .frame(minHeight: 32)
-            .background(Theme.float, in: Capsule())
-            .overlay { Capsule().strokeBorder(Theme.line, lineWidth: 1) }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+        Group {
+            if typeSize.isAccessibilitySize {
+                // one line, never broken inside a word: the largest text size at which it fits the row
+                ViewThatFits(in: .horizontal) {
+                    Text(title).lineLimit(1).fixedSize()
+                    Text(title).lineLimit(1).fixedSize().dynamicTypeSize(...DynamicTypeSize.accessibility4)
+                    Text(title).lineLimit(1).fixedSize().dynamicTypeSize(...DynamicTypeSize.accessibility3)
+                    Text(title).lineLimit(1).fixedSize().dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                    Text(title).lineLimit(1).fixedSize().dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    Text(title).lineLimit(1).fixedSize().dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    Text(title).lineLimit(1).minimumScaleFactor(0.6).dynamicTypeSize(...DynamicTypeSize.xLarge)
+                }
+            } else {
+                Text(title).multilineTextAlignment(.center)
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(Theme.ink)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+        .frame(minHeight: 32)
+        .background(Theme.float, in: Capsule())
+        .overlay { Capsule().strokeBorder(Theme.line, lineWidth: 1) }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
 
     /// The foot of the page: the app's name as it is drawn everywhere, and which version this is.

@@ -290,12 +290,22 @@ struct HomeView: View {
     private var recordBar: some View {
         HStack(spacing: 10) {
             Button { showRecord = true } label: {
-                HStack(spacing: 9) {
+                // one line, never broken inside the word: when it does not fit beside the mark (very large text, a
+                // long language) it steps down to the largest text size that does, and the mark stands alone before
+                // the word would be cut
+                ViewThatFits(in: .horizontal) {
+                    recordWords
+                    recordWords.dynamicTypeSize(...DynamicTypeSize.accessibility4)
+                    recordWords.dynamicTypeSize(...DynamicTypeSize.accessibility3)
+                    recordWords.dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                    recordWords.dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    recordWords.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    recordWords.dynamicTypeSize(...DynamicTypeSize.large)
                     RecordingMark(size: 26, ink: Theme.onAccent).accessibilityHidden(true)
-                    Text(S.record)
                 }
             }
             .buttonStyle(RecordBarStyle())
+            .accessibilityLabel(S.record)
             .background {
                 RecordRevealAnchor(available: path.isEmpty && !showSettings && !showConnect && !showRecord) {
                     recordFocused = true
@@ -308,6 +318,15 @@ struct HomeView: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
+    }
+
+    /// The mark and "Record", on one line at whatever size they are given.
+    private var recordWords: some View {
+        HStack(spacing: 9) {
+            RecordingMark(size: 26, ink: Theme.onAccent).accessibilityHidden(true)
+            Text(S.record).lineLimit(1)
+        }
+        .fixedSize()
     }
 
     /// Ask from a note: about that meeting first.

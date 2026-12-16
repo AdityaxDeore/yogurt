@@ -284,7 +284,8 @@ struct OnboardingView: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 if busy { ProgressView().tint(Theme.accent).controlSize(.small) }
-                Text(title).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                // wraps between words and never inside one, however large the text or long the language
+                WholeWords(text: title, alignment: .center).multilineTextAlignment(.center)
             }
             .padding(.vertical, 14)
         }

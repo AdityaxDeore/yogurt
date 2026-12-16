@@ -83,8 +83,10 @@ struct ConnectSheet: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(S.localNetworkDenied).font(.subheadline).foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button(S.openSettings) { Permission.openSettings() }
-                        .buttonStyle(PrimaryButtonStyle())
+                    Button { Permission.openSettings() } label: {
+                        WholeWords(text: S.openSettings, alignment: .center).multilineTextAlignment(.center)
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
                         .accessibilityIdentifier("open-settings")
                 }
                 .padding(.top, 24)

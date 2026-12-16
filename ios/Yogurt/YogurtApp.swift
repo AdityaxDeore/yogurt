@@ -597,7 +597,7 @@ struct LockView: View {
 
     private var unlockButton: some View {
         Button(action: unlock) {
-            Text(S.unlock).padding(.vertical, 14)
+            WholeWords(text: S.unlock, alignment: .center).multilineTextAlignment(.center).padding(.vertical, 14)
         }
         .buttonStyle(PrimaryButtonStyle(
             background: .white,

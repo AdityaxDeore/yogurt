@@ -258,9 +258,15 @@ struct RecordView: View {
             case .failed(let message):
                 if message == S.micOff {
                     Button(S.close) { dismiss() }.frame(minHeight: 44)
-                    Button(S.openSettings) { Permission.openSettings() }.buttonStyle(PrimaryButtonStyle())
+                    Button { Permission.openSettings() } label: {
+                        WholeWords(text: S.openSettings, alignment: .center).multilineTextAlignment(.center)
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
                 } else {
-                    Button(S.close) { dismiss() }.buttonStyle(PrimaryButtonStyle())
+                    Button { dismiss() } label: {
+                        WholeWords(text: S.close, alignment: .center).multilineTextAlignment(.center)
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
                 }
             }
         }
