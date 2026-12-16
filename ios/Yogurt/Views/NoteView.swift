@@ -19,6 +19,9 @@ struct NoteView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var tab: Tab?
+    /// the line under the tab showing: it slides to the next one, and the words stay where they are
+    @Namespace private var tabLine
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var renaming = false
     @State private var confirmDeleteAudio = false
     /// folders on the phone: the folder picker, from the pills under the title or the menu
@@ -82,11 +85,13 @@ struct NoteView: View {
         let folders = loaded.folders
         let inFolders = folders.filter { loaded.inFolders.contains($0.id) }
         let shown = tab ?? defaultTab(notes)
-        return ScrollViewReader { proxy in ScrollView {
+        return GeometryReader { page in ScrollViewReader { proxy in ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header(meeting, folders: inFolders)
                 if meeting.trashedAt != nil { trashBanner }
                 tabs(shown)
+                // swapped in place, with no animation. Each pane is at least a screen tall, so going from a long one
+                // to a short one never pulls the page back down and the tab names stay where they are.
                 Group {
                     switch shown {
                     case .summary: SummaryPane(notes: notes)
@@ -96,10 +101,11 @@ struct NoteView: View {
                     }
                 }
                 .padding(.top, 18)
+                .frame(maxWidth: .infinity, minHeight: max(0, page.size.height), alignment: .topLeading)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 40)
-        } }
+        } } }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) { dock }
         .toolbar {
@@ -204,15 +210,23 @@ struct NoteView: View {
     private func tabs(_ shown: Tab) -> some View {
         HStack(spacing: 20) {
             ForEach([Tab.summary, Tab.transcript, Tab.mine], id: \.self) { t in
-                Button(label(t)) {
-                    withAnimation(.easeOut(duration: 0.18)) { tab = t }
-                }
+                // no animation around the change itself: what is under the tabs is swapped, not moved
+                Button(label(t)) { tab = t }
                 .buttonStyle(UnderlineTabStyle(selected: shown == t))
+                .overlay(alignment: .bottom) {
+                    if shown == t {
+                        Rectangle().fill(Theme.ink).frame(height: 2)
+                            .matchedGeometryEffect(id: "line", in: tabLine)
+                            .allowsHitTesting(false)
+                    }
+                }
                 .accessibilityAddTraits(shown == t ? .isSelected : [])
                 .accessibilityIdentifier("tab-\(t.rawValue)")
             }
             Spacer(minLength: 0)
         }
+        // only this row animates, and in it only the line and the ink: every name keeps its weight and its place
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: shown)
         .overlay(alignment: .bottom) {
             Rectangle().fill(Theme.line.opacity(0.7)).frame(height: 1)
         }

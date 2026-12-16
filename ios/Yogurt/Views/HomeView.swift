@@ -133,9 +133,8 @@ struct HomeView: View {
                             .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                     }
                 } else if !folders.isEmpty || hasTrash {
-                    FolderFilter(folders: folders, hasTrash: hasTrash, selected: shown) { picked in
-                        withAnimation(.easeOut(duration: 0.18)) { filter = picked }
-                    }
+                    // no animation: the list below is a different list, and animating the swap slid every title and day
+                    FolderFilter(folders: folders, hasTrash: hasTrash, selected: shown) { picked in filter = picked }
                     .padding(.top, 2)
                     .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                 }
@@ -202,17 +201,29 @@ struct HomeView: View {
                         .allowsHitTesting(false)
                 }
         }
+        // another folder is another list: it is swapped in place, with nothing sliding to its new spot
+        .animation(nil, value: shown)
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ViewThatFits(in: .horizontal) {
+            if folderTitle != nil {
+                // a folder's name is one line beside the buttons, however long: the header keeps the height it has
+                // for "Meetings", so picking a folder moves nothing under it
                 HStack {
-                    title.fixedSize()
+                    title
                     Spacer(minLength: 8)
                     tools.fixedSize()
                 }
-                VStack(alignment: .leading, spacing: 0) { title; tools }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        title.fixedSize()
+                        Spacer(minLength: 8)
+                        tools.fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: 0) { title; tools }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -226,7 +237,7 @@ struct HomeView: View {
         Text(folderTitle ?? S.meetings)
             .font(Theme.Typo.screenTitle)
             .foregroundStyle(Theme.heading)
-            .lineLimit(folderTitle == nil ? nil : 2)
+            .lineLimit(folderTitle == nil ? nil : 1)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -236,9 +247,9 @@ struct HomeView: View {
         return model.phoneFolders().first(where: { $0.id == id })?.name
     }
 
+    /// No animation: the list below is a different list, and animating the swap slid every title and day header.
     private func pickFilter(_ picked: MeetingFilter) {
-        if UIAccessibility.isReduceMotionEnabled { filter = picked; return }
-        withAnimation(.easeOut(duration: 0.18)) { filter = picked }
+        filter = picked
     }
 
     private var tools: some View {
