@@ -717,17 +717,35 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .meeting-folder-pill[data-opens=true] { transition:background-color var(--dur-micro) ease,color var(--dur-micro) ease,border-color var(--dur-micro) ease; }
 .meeting-folder-pill[data-opens=true]:hover, .folder-stack .meeting-folder-pill:hover { border-color:var(--control-border);background:var(--control);color:var(--ink); }
 .meeting-folder-dot { width:7px;height:7px;flex:none;border-radius:50%;background:var(--folder-ink); }
+/* Anchor the odd-sized dot by its centre so pixel snapping doesn't round it down. */
+:is(.meeting-folder-slot,.meeting-folder-proposal) .meeting-folder-dot { align-self:start;position:relative;top:50%;translate:0 -50%; }
 .meeting-folder-name { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 /* A name truncates at the same width suggested or filed, so accepting never changes the text, only drops the X and check */
-.meeting-folder-name,.meeting-folder-proposal .note-folder-name>.truncate { max-width:112px; }
+.meeting-folder-name,.note-folder-name .truncate { max-width:112px; }
+/* Centre the capitals and leave room for accents and descenders inside the ellipsis clip. */
+.meeting-folder-slot .meeting-folder-name,.note-folder-name .truncate { text-box:trim-both cap alphabetic;padding-block:.5em; }
 .meeting-folder-pill.meeting-folder-proposal { max-width:none; }
-.meeting-folder-proposal { padding-inline-end:3px;gap:3px;border-style:dashed; }
-.meeting-folder-proposal .note-folder-name { height:20px;padding:0;gap:5px;border-radius:9px;font:inherit; }
-.meeting-folder-proposal .note-folder-name:hover { background:transparent; }
-.meeting-folder-proposal .note-folder-actions { padding:0;border:0; }
-.meeting-folder-proposal .workspace-icon { width:24px;height:24px; }
-.meeting-folder-proposal button:focus-visible { outline:2px solid var(--accent);outline-offset:-2px; }
-.meeting-folder-proposal button:active { background:var(--control-pressed); }
+.meeting-folder-proposal { padding-inline-end:3px;gap:3px;border-style:dashed;transition:opacity var(--dur-base) var(--ease-out),padding var(--dur-base) var(--ease-out),gap var(--dur-base) var(--ease-out); }
+.note-folder-name { display:flex;align-items:center;min-width:0;height:100%;gap:5px;border-radius:9px;font:inherit; }
+.note-folder-name:hover,.note-folder-name[aria-expanded="true"] { color:var(--ink); }
+.note-folder-name[aria-expanded="true"]:not(:hover) { background:var(--control-hover); }
+.meeting-folder-proposal .note-folder-name:focus-visible { outline:2px solid var(--accent);outline-offset:-2px; }
+.meeting-folder-proposal .note-folder-name:active { background:var(--control-pressed); }
+.meeting-folder-proposal .note-folder-actions { width:48px;display:flex;align-items:center;flex:none;transition:width var(--dur-base) var(--ease-out),opacity var(--dur-base) var(--ease-out); }
+/* Keep the 24px targets. Paint inside the pill, concentric with its 11px end curve. */
+.meeting-folder-proposal .workspace-icon { width:24px;height:24px;position:relative;isolation:isolate;border:0; }
+.meeting-folder-proposal .workspace-icon:is(:hover,:active,:focus-visible,[data-focus-ring]) { background:none;outline:none; }
+.note-folder-actions .workspace-icon::before { content:"";position:absolute;z-index:-1;inset:4px 2px;border-radius:8px; }
+.note-folder-actions .workspace-icon:last-child::before { inset-inline:0 -1px; }
+.note-folder-actions .workspace-icon:hover:not(:disabled)::before { background:var(--control-hover); }
+.note-folder-actions .workspace-icon:active:not(:disabled)::before { background:var(--control-pressed); }
+.note-folder-actions .workspace-icon:is(:focus-visible:not([data-quiet-focus]),[data-focus-ring])::before { outline:2px solid var(--focus);outline-offset:-2px; }
+[data-phase=accepted] .note-folder-actions,[data-phase=settled] .note-folder-actions { width:0;opacity:0;overflow:hidden; }
+.meeting-folder-proposal:is([data-phase=accepted],[data-phase=settled]) { border-style:solid;padding-inline-end:7px;gap:0; }
+.meeting-folder-proposal[data-phase=dismissed] { opacity:0;pointer-events:none; }
+@media (prefers-reduced-motion:reduce) {
+  .meeting-folder-proposal,.meeting-folder-proposal .note-folder-actions { transition:opacity var(--dur-micro) var(--ease-out); }
+}
 /* Each count anchors its own panel above the clipped list or note. */
 .folder-stack { display:inline-flex;align-items:center;min-width:0;max-width:100%; }
 .folder-stack>button { display:flex;border-radius:11px; }
@@ -902,24 +920,6 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 @keyframes ask-fade { from { opacity:0; } to { opacity:1; } }
 @media (prefers-reduced-motion:reduce) { .ask-toolbar-button { transition:none; } }
 
-/* Keep the suggestion mounted while its actions collapse into the filed chip. */
-.note-folder-proposal { width:max-content;max-width:min(256px,100%); }
-.note-folder-proposal:hover { background:transparent;color:var(--muted); }
-.note-folder-name { display:flex;align-items:center;gap:6px;min-width:0;height:100%;padding:0 10px;border-radius:5px 0 0 5px; }
-[dir="rtl"] .note-folder-name { border-radius:0 5px 5px 0; }
-.note-folder-name:hover,.note-folder-name[aria-expanded="true"] { color:var(--ink);background:var(--control-hover); }
-.note-folder-name:focus-visible { outline:2px solid var(--accent);outline-offset:2px; }
-.note-folder-actions { display:flex;align-items:center;flex:none;padding:0 1px;border-inline-start:1px solid var(--line); }
-.note-folder-proposal,.meeting-folder-proposal { transition:opacity var(--dur-base) var(--ease-out),padding var(--dur-base) var(--ease-out),gap var(--dur-base) var(--ease-out); }
-.note-folder-actions { width:59px;overflow:hidden;transition:width var(--dur-base) var(--ease-out),opacity var(--dur-base) var(--ease-out),padding var(--dur-base) var(--ease-out),border-width var(--dur-base) var(--ease-out); }
-.meeting-folder-proposal .note-folder-actions { width:48px; }
-[data-phase=accepted] .note-folder-actions,[data-phase=settled] .note-folder-actions { width:0;opacity:0;padding:0;border-inline-start-width:0; }
-.meeting-folder-proposal:is([data-phase=accepted],[data-phase=settled]) { border-style:solid;padding-inline-end:7px;gap:0; }
-.note-folder-proposal[data-phase=dismissed],.meeting-folder-proposal[data-phase=dismissed] { opacity:0;pointer-events:none; }
-@media (prefers-reduced-motion:reduce) {
-  .note-folder-proposal,.meeting-folder-proposal,.note-folder-actions { transition:none; }
-}
-
 .native-library { scrollbar-gutter:stable both-edges; }
 .native-library:has(.library-empty) { display:flex;flex-direction:column; }
 .library-load,.library-load>.loading-result { display:flex;flex-direction:column;flex:1; }
@@ -996,7 +996,6 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .app-toast[data-kind=recording-deleted-toast] :is(.app-toast-title,.workspace-button) { white-space:nowrap; }
 @media (prefers-reduced-motion:reduce) {
   .app-toast { filter:none!important; }
-  .note-folder-proposal,.meeting-folder-proposal,.note-folder-actions { transition:opacity var(--dur-micro) var(--ease-out); }
 }
 
 .note-reading-frame[data-resetting=true] .note-reading-clip { visibility:hidden; }
