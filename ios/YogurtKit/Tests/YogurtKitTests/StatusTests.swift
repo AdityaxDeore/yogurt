@@ -128,6 +128,66 @@ import Testing
         #expect(AskChoice.current(picked: .folder("gone"), meetingId: "m1", folderIds: []) == .all)
     }
 
+    /// a settings store of its own, emptied before and after
+    private func scratchDefaults(_ body: (UserDefaults) -> Void) {
+        let name = "ask-place-tests-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        body(defaults)
+        defaults.removePersistentDomain(forName: name)
+    }
+
+    @Test func askStartsOnTheComputerUntilThePersonPicks() {
+        scratchDefaults { defaults in
+            #expect(AskPlace.saved(in: defaults) == .computer)
+        }
+    }
+
+    @Test func thePickedPlaceToAskIsRemembered() {
+        scratchDefaults { defaults in
+            AskPlace.phone.save(in: defaults)
+            #expect(AskPlace.saved(in: defaults) == .phone)
+            AskPlace.computer.save(in: defaults)
+            #expect(AskPlace.saved(in: defaults) == .computer)
+        }
+    }
+
+    @Test func aStoredPlaceThatIsNotOneReadsAsTheComputer() {
+        scratchDefaults { defaults in
+            defaults.set("tablet", forKey: AskPlace.defaultsKey)
+            #expect(AskPlace.saved(in: defaults) == .computer)
+        }
+    }
+
+    @Test func askUsesThePickWhenItCanAnswer() {
+        #expect(AskPlace.used(picked: .computer, computerConnected: true, phoneCanAnswer: true) == .computer)
+        #expect(AskPlace.used(picked: .phone, computerConnected: true, phoneCanAnswer: true) == .phone)
+        #expect(AskPlace.used(picked: .phone, computerConnected: false, phoneCanAnswer: true) == .phone)
+    }
+
+    @Test func askUsesTheOtherPlaceWhenThePickCannotAnswer() {
+        // the computer is not connected: this iPhone answers
+        #expect(AskPlace.used(picked: .computer, computerConnected: false, phoneCanAnswer: true) == .phone)
+        // this iPhone has no model: the computer answers while it is connected
+        #expect(AskPlace.used(picked: .phone, computerConnected: true, phoneCanAnswer: false) == .computer)
+        #expect(AskPlace.used(picked: .computer, computerConnected: true, phoneCanAnswer: false) == .computer)
+    }
+
+    @Test func askHasNowhereToGoWhenNeitherCanAnswer() {
+        #expect(AskPlace.used(picked: .computer, computerConnected: false, phoneCanAnswer: false) == nil)
+        #expect(AskPlace.used(picked: .phone, computerConnected: false, phoneCanAnswer: false) == nil)
+    }
+
+    @Test func anAnswerSaysWhenThisIPhoneSteppedInForTheComputer() {
+        #expect(AskPlace.phoneSteppedIn(computerFailed: true, answeredBy: .phone))
+        // the computer answered on a second try: nothing to say
+        #expect(!AskPlace.phoneSteppedIn(computerFailed: true, answeredBy: .computer))
+        // this iPhone was the one asked, or the question is from before this was kept
+        #expect(!AskPlace.phoneSteppedIn(computerFailed: false, answeredBy: .phone))
+        #expect(!AskPlace.phoneSteppedIn(computerFailed: nil, answeredBy: .phone))
+        #expect(!AskPlace.phoneSteppedIn(computerFailed: nil, answeredBy: .computer))
+    }
+
     @Test func remoteAnswerDecodesTheAskReply() throws {
         let json = #"{"answer":"Bananas.","sources":[{"meetingId":"m1","title":"Fruit","atMs":1200,"text":"we chose bananas"},{"meetingId":"m2","title":"Plan","text":"more"}]}"#
         let a = try JSONDecoder().decode(RemoteAnswer.self, from: Data(json.utf8))

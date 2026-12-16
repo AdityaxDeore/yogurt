@@ -60,6 +60,8 @@ final class PreviewSyncEngine: SyncEngineProtocol {
 
     func ask(_ question: String, scope: AskScope?) async throws -> RemoteAnswer {
         try await Task.sleep(for: .milliseconds(600))
+        // -previewAskFails YES: the pretend computer doesn't answer, to see this iPhone step in
+        if UserDefaults.standard.bool(forKey: "previewAskFails") { throw AskError.noAnswer }
         // the phone's own passage search, so the sample answer's sources really match the question
         let found = LocalAsk.passages(for: question, scope: scope, in: store).prefix(2)
         let sources = found.map { RemoteAnswer.Source(meetingId: $0.meetingId, title: $0.title, atMs: $0.atMs, text: $0.text) }

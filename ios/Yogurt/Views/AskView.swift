@@ -3,7 +3,8 @@ import YogurtKit
 
 /// Ask across meetings, like desktop's Ask, as a sheet over wherever you are: a question box with scope chips, and the
 /// answer as plain text with its sources folded into one quiet line. A source opens the meeting at the moment it comes
-/// from. The computer answers when it's on the same Wi-Fi, else Apple's model here.
+/// from. Where it is answered is picked at the top, like picking a model: the computer while it's on the same Wi-Fi, or
+/// Apple's model on this iPhone.
 struct AskView: View {
     /// opened from a note: asks about that meeting first
     let meetingId: String?
@@ -16,6 +17,8 @@ struct AskView: View {
     @State private var session = AskSession.shared
     @State private var text = ""
     @State private var scope: Choice?
+    /// where questions go: the computer or this iPhone; remembered from one time to the next
+    @State private var place = AskPlace.saved(in: .standard)
     @FocusState private var focused: Bool
 
     /// what Ask covers; the rule for where it starts is YogurtKit's AskChoice
@@ -27,6 +30,9 @@ struct AskView: View {
         let _ = model.revision
         let turns = session.turns(key)
         let answerer = AskSession.whereAnswered(model)
+        let connected = computerConnected
+        // what the next question will use: the pick when it can answer now, else the other one
+        let used = AskPlace.used(picked: place, computerConnected: connected, phoneCanAnswer: AskSession.onThisPhone)
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -35,7 +41,7 @@ struct AskView: View {
                     }
                     ForEach(turns) { turn in
                         TurnView(turn: turn, open: open, askAll: askAll(after: turn, last: turns.last)) {
-                            session.retry(turn.id, key: key, model: model)
+                            session.retry(turn.id, key: key, model: model, place: place)
                         }
                         .padding(.top, 24)
                         .id(turn.id)
@@ -50,7 +56,7 @@ struct AskView: View {
             }
         }
         .background(Theme.bg)
-        .safeAreaInset(edge: .top, spacing: 0) { header(hasTurns: !turns.isEmpty) }
+        .safeAreaInset(edge: .top, spacing: 0) { header(hasTurns: !turns.isEmpty, used: used, connected: connected) }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if answerer == .nowhere {
                 Button { open(.search) } label: { Label(S.searchMeetings, systemImage: "magnifyingglass") }
@@ -68,20 +74,39 @@ struct AskView: View {
 
     // MARK: - The sheet's top: Ask, New chat and Close
 
-    private func header(hasTurns: Bool) -> some View {
-        HStack(spacing: 4) {
+    private func header(hasTurns: Bool, used: AskPlace?, connected: Bool) -> some View {
+        // a phone on its own never mentions a computer here, and with nowhere to ask there is nothing to pick
+        let picker: AskPlace? = model.engine.status.isPaired ? used : nil
+        return HStack(alignment: .top, spacing: 4) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(S.ask)
-                    .font(.headline.weight(.bold))
-                    .foregroundStyle(Theme.heading)
-                    .accessibilityAddTraits(.isHeader)
+                // "Ask", with where it is answered beside it, the way a chat names its model; under it when it doesn't fit
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        heading
+                        if let picker { placeMenu(picker, connected: connected) }
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        heading
+                        if let picker { placeMenu(picker, connected: connected) }
+                    }
+                }
                 // what the next question covers, always in sight: the chips can scroll out of view
                 Text(S.askIn(chosenName))
                     .font(.caption)
                     .foregroundStyle(Theme.muted)
                     .lineLimit(1)
                     .accessibilityIdentifier("ask-scope")
+                // the computer is the pick and is not connected: said plainly, and this iPhone answers
+                if picker == .phone, place == .computer, !connected {
+                    Text(S.askComputerAway)
+                        .font(.caption)
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 2)
+                        .accessibilityIdentifier("ask-computer-away")
+                }
             }
+            .padding(.top, 3)
             Spacer(minLength: 8)
             if hasTurns {
                 RoundIconButton(symbol: "square.and.pencil", label: S.newChat) {
@@ -97,6 +122,70 @@ struct AskView: View {
         .padding(.top, 14)
         .padding(.bottom, 4)
         .background(Theme.bg)
+    }
+
+    private var heading: some View {
+        Text(S.ask)
+            .font(.headline.weight(.bold))
+            .foregroundStyle(Theme.heading)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var computerConnected: Bool {
+        if case .connected = model.engine.status { return true }
+        return false
+    }
+
+    /// Where questions are answered, as a small menu at the title: My computer (it has every meeting and transcript)
+    /// or This iPhone. The name showing is the one the next question will use; a place that can't answer now is greyed
+    /// and says why.
+    private func placeMenu(_ used: AskPlace, connected: Bool) -> some View {
+        let onPhone = AskSession.onThisPhone
+        return Menu {
+            Button { pick(.computer) } label: {
+                Label {
+                    Text(S.askMyComputer)
+                    Text(connected ? S.askComputerHasAll : S.askNotConnected)
+                } icon: {
+                    Image(systemName: used == .computer ? "checkmark" : "laptopcomputer")
+                }
+            }
+            .disabled(!connected)
+            .accessibilityIdentifier("ask-place-computer")
+            Button { pick(.phone) } label: {
+                Label {
+                    Text(S.askThisPhone)
+                    if !onPhone { Text(S.askNeedsModelAlone) }
+                } icon: {
+                    Image(systemName: used == .phone ? "checkmark" : "iphone")
+                }
+            }
+            .disabled(!onPhone)
+            .accessibilityIdentifier("ask-place-phone")
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: used == .computer ? "laptopcomputer" : "iphone")
+                    .font(.caption)
+                    .accessibilityHidden(true)
+                Text(used == .computer ? S.askMyComputer : S.askThisPhone)
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(Theme.muted)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        // a full-height place to tap, without pushing the lines around it apart
+        .padding(.vertical, -12)
+        .accessibilityIdentifier("ask-place")
+    }
+
+    private func pick(_ picked: AskPlace) {
+        place = picked
+        picked.save(in: .standard)
     }
 
     // MARK: - Before the first question
@@ -236,7 +325,7 @@ struct AskView: View {
     private func send(_ question: String) {
         let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !session.busy else { return }
-        session.ask(q, scope: chosen.scope, scopeName: chosenName, key: key, model: model)
+        session.ask(q, scope: chosen.scope, scopeName: chosenName, key: key, model: model, place: place)
         text = ""
         focused = false
     }
@@ -248,7 +337,7 @@ struct AskView: View {
         let question = turn.question
         return {
             guard !session.busy else { return }
-            session.ask(question, scope: nil, scopeName: S.allMeetings, key: key, model: model)
+            session.ask(question, scope: nil, scopeName: S.allMeetings, key: key, model: model, place: place)
         }
     }
 
@@ -297,6 +386,21 @@ private struct TurnView: View {
                     Button(S.tryAgain, action: retry).font(.subheadline.weight(.semibold))
                 }
             case .answered(let a):
+                // the computer was asked and did not answer: said before the answer, quietly, in a soft box
+                if AskPlace.phoneSteppedIn(computerFailed: turn.computerFailed, answeredBy: a.by) {
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                        Image(systemName: "iphone").font(.caption).accessibilityHidden(true)
+                        Text(S.askPhoneSteppedIn).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Theme.written)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("ask-stepped-in")
+                }
                 AnswerBody(text: a.text).textSelection(.enabled)
                 HStack(spacing: 6) {
                     Image(systemName: a.by == .computer ? "laptopcomputer" : "iphone").font(.caption)

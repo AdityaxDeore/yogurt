@@ -127,6 +127,44 @@ public enum AskChoice: Sendable, Hashable {
     }
 }
 
+/// Where a question in Ask is answered: the paired computer, which has every meeting and transcript, or this iPhone,
+/// from what it holds itself. The person picks; the pick is remembered.
+public enum AskPlace: String, Sendable, Hashable, Codable, CaseIterable {
+    case computer, phone
+
+    /// where the pick is kept
+    public static let defaultsKey = "askPlace"
+
+    /// The remembered pick: the computer until one is made, or when what is stored is not a place.
+    public static func saved(in defaults: UserDefaults) -> AskPlace {
+        guard let raw = defaults.string(forKey: defaultsKey), let place = AskPlace(rawValue: raw) else { return .computer }
+        return place
+    }
+
+    public func save(in defaults: UserDefaults) {
+        defaults.set(rawValue, forKey: AskPlace.defaultsKey)
+    }
+
+    /// What the next question will use. The pick, when it can answer right now; else the other one, when that can;
+    /// nil when neither can (no computer connected, and no model on this iPhone).
+    public static func used(picked: AskPlace, computerConnected: Bool, phoneCanAnswer: Bool) -> AskPlace? {
+        switch picked {
+        case .computer:
+            if computerConnected { return .computer }
+            return phoneCanAnswer ? .phone : nil
+        case .phone:
+            if phoneCanAnswer { return .phone }
+            return computerConnected ? .computer : nil
+        }
+    }
+
+    /// The computer was asked and did not answer, and this iPhone answered in its place: the answer has to say so.
+    /// Not when the computer answered after all (a second try), and not when this iPhone was the one asked.
+    public static func phoneSteppedIn(computerFailed: Bool?, answeredBy: AskAnswer.By) -> Bool {
+        computerFailed == true && answeredBy == .phone
+    }
+}
+
 /// The computer's answer to `ask`, with the passages it was drawn from.
 public struct RemoteAnswer: Sendable, Hashable, Codable {
     public struct Source: Sendable, Hashable, Codable {
