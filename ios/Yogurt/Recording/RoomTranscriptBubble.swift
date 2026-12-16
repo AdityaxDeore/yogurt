@@ -55,6 +55,39 @@ struct RoomTranscriptBubble: View {
     }
 }
 
+/// One line of the live transcript on the recording screen: the words themselves, with no bubble. The newest line is
+/// in full ink and older ones step back; words still being heard are lighter and fade in, as in a bubble.
+struct LiveTranscriptLine: View {
+    let bubble: RoomBubble
+    /// 0 for the newest line, 1 for the one before it, and so on
+    let age: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Group {
+            if bubble.liveText.isEmpty {
+                Text(verbatim: bubble.text)
+            } else {
+                LiveBubbleText(settled: bubble.text, partial: bubble.liveText)
+            }
+        }
+        .font(Theme.Typo.liveLine)
+        .foregroundStyle(Theme.ink)
+        .lineSpacing(3)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .opacity(Theme.liveLineOpacity(age: age))
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.5), value: age)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+    }
+
+    private var spoken: Text {
+        let words = [bubble.text, bubble.liveText].filter { !$0.isEmpty }.joined(separator: " ")
+        return Text(verbatim: words)
+    }
+}
+
 private struct LiveBubbleText: View {
     let settled: String
     let partial: String

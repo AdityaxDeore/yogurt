@@ -31,6 +31,14 @@ enum Theme {
         LinearGradient(colors: [accentHi, accent], startPoint: .top, endPoint: .bottom)
     }
 
+    /// How far a line of the live transcript steps back as newer ones arrive: the newest is 0.
+    static func liveLineOpacity(age: Int) -> Double {
+        if age <= 0 { return 1 }
+        if age == 1 { return 0.5 }
+        if age == 2 { return 0.28 }
+        return 0.14
+    }
+
     enum Radius {
         /// soft boxes, like a note's Next steps
         static let box: CGFloat = 20

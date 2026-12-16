@@ -1,8 +1,8 @@
 import SwiftUI
 import YogurtKit
 
-/// Recording a meeting in the room: a timer and a gentle level meter, the transcript fading in as people talk,
-/// My notes to type meanwhile, and Stop, which saves it as a meeting. Calm like desktop's recording note.
+/// Recording a meeting in the room: the words are the screen, arriving as people talk. Pause, Stop and My notes sit
+/// in one row at the thumb; Stop saves it as a meeting. Calm like desktop's recording note.
 struct RecordView: View {
     enum Tab: String, CaseIterable { case transcript, mine }
 
@@ -18,6 +18,7 @@ struct RecordView: View {
     @Environment(\.scenePhase) private var phase
     @FocusState private var typing: Bool
     @AccessibilityFocusState private var stopFocused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 0) {
@@ -25,7 +26,6 @@ struct RecordView: View {
             if case .failed(let message) = recording.state.phase {
                 failed(message)
             } else {
-                tabs
                 Group {
                     switch tab {
                     case .transcript: LiveTranscriptView(transcript: recording.transcript, live: recording.state.phase == .recording)
@@ -36,7 +36,7 @@ struct RecordView: View {
             }
         }
         .padding(.horizontal, 20)
-        .background(Theme.bg)
+        .background { backdrop }
         .safeAreaInset(edge: .bottom) { controls }
         .sheet(isPresented: $pickingLanguage) {
             SpokenLanguageList(selection: Binding(get: { recording.spokenSelection }, set: { recording.changeLanguage(to: $0) }),
@@ -89,33 +89,53 @@ struct RecordView: View {
         }
     }
 
-    // MARK: - Timer and level
+    // MARK: - Time, language and what is being recorded
+
+    /// The page, with a little of the accent rising from where Stop is.
+    private var backdrop: some View {
+        ZStack {
+            Theme.bg
+            RadialGradient(colors: [Theme.accent.opacity(0.12), Theme.accent.opacity(0)],
+                           center: .bottom, startRadius: 0, endRadius: 460)
+        }
+        .ignoresSafeArea()
+    }
 
     private var top: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             let languageName = SpokenLanguage.name(of: recording.language, in: .current)
-            HStack {
-                Button { pickingLanguage = true } label: {
-                    HStack(spacing: 5) {
-                        Circle().fill(dotColor).frame(width: 8, height: 8)
-                        Text(phaseLabel).fontWeight(.semibold).foregroundStyle(Theme.ink)
-                        Text("·").accessibilityHidden(true)
-                        Text(languageName)
-                        Image(systemName: "chevron.down").font(.caption2)
+            HStack(spacing: 8) {
+                HStack(spacing: 7) {
+                    Circle().fill(dotColor).frame(width: 7, height: 7)
+                        .accessibilityHidden(true)
+                    TimelineView(.periodic(from: .now, by: 0.25)) { context in
+                        Text(Format.offset(Int(recording.state.elapsed(at: context.date) * 1000)))
+                            .font(.footnote.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(Theme.ink)
+                            .contentTransition(.numericText())
+                            .accessibilityLabel(S.recordedTime)
+                            .accessibilityValue(Format.offset(Int(recording.state.elapsed(at: context.date) * 1000)))
                     }
-                    .font(.footnote)
-                    .foregroundStyle(Theme.muted)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(Theme.card, in: Capsule())
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                    Button { pickingLanguage = true } label: {
+                        HStack(spacing: 4) {
+                            Text(languageName)
+                            Image(systemName: "chevron.down").font(.caption2)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!recording.state.isLive)
+                    .accessibilityLabel(phaseLabel + ", " + S.spokenLanguage)
+                    .accessibilityValue(languageName)
+                    .accessibilityIdentifier("record-language")
                 }
-                .buttonStyle(.plain)
-                .disabled(!recording.state.isLive)
-                .accessibilityLabel(phaseLabel + ", " + S.spokenLanguage)
-                .accessibilityValue(languageName)
-                .accessibilityIdentifier("record-language")
+                .font(.footnote)
+                .foregroundStyle(Theme.written)
+                .padding(.horizontal, 13)
+                .background {
+                    Capsule().fill(Theme.float).softShadow().padding(.vertical, 6)
+                }
                 Spacer(minLength: 8)
                 if recording.state.isLive {
                     Menu {
@@ -123,31 +143,38 @@ struct RecordView: View {
                         .tint(Color(uiColor: .systemRed))
                         .accessibilityIdentifier("record-move-to-trash")
                     } label: {
-                        Image(systemName: "ellipsis")
-                            .foregroundStyle(Theme.ink)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
+                        RoundIcon(symbol: "ellipsis")
                     }
                     .accessibilityLabel(S.more)
                     .accessibilityIdentifier("record-more")
                 }
             }
-            RecordingMeter(elapsedAt: { recording.state.elapsed(at: $0) },
-                           level: { recording.level }, still: recording.state.phase != .recording)
+            Text(phaseLabel)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 18)
+            Text(recording.title)
+                .font(.title2.weight(.bold))
+                .foregroundStyle(Theme.heading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 2)
+                .accessibilityAddTraits(.isHeader)
             if let notice = recording.transcriptNotice {
                 Text(notice).font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.leading)
-                    .padding(.top, 4)
+                    .padding(.top, 8)
                     .transition(.opacity)
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.bottom, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 4)
+        .padding(.bottom, 12)
         .animation(.easeOut(duration: 0.2), value: recording.transcriptNotice)
     }
 
     private var dotColor: Color {
         switch recording.state.phase {
-        case .recording: Theme.danger
+        case .recording: Theme.accent
         case .paused: Theme.muted
         default: Theme.line
         }
@@ -164,23 +191,7 @@ struct RecordView: View {
         }
     }
 
-    // MARK: - Transcript and My notes
-
-    private var tabs: some View {
-        HStack(spacing: 2) {
-            ForEach(Tab.allCases, id: \.self) { t in
-                Button(t == .transcript ? S.liveTranscript : S.myNotes) {
-                    withAnimation(.easeOut(duration: 0.18)) { tab = t }
-                    typing = t == .mine
-                }
-                .buttonStyle(MeetingTabStyle(selected: tab == t))
-                .accessibilityAddTraits(tab == t ? .isSelected : [])
-                .accessibilityIdentifier("record-tab-\(t.rawValue)")
-            }
-        }
-        .padding(3)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
-    }
+    // MARK: - My notes
 
     private var notes: some View {
         @Bindable var recording = recording
@@ -212,43 +223,34 @@ struct RecordView: View {
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
-    // MARK: - Pause and Stop
+    // MARK: - Pause, Stop and My notes
+
+    /// smaller, without their names, while the keyboard is up or the text is very large
+    private var compact: Bool { typing || typeSize.isAccessibilitySize }
 
     private var controls: some View {
         buttons
             .padding(.horizontal, 20)
             .padding(.top, 10)
             .padding(.bottom, 8)
-            .background(Theme.bg)
             .animation(.easeOut(duration: 0.18), value: recording.state.phase)
     }
 
     private var buttons: some View {
-        HStack(spacing: 14) {
+        HStack(alignment: .bottom, spacing: 14) {
             switch recording.state.phase {
             case .recording, .paused:
-                Button {
+                sideControl(symbol: recording.state.isPaused ? "play.fill" : "pause.fill",
+                            title: recording.state.isPaused ? S.resume : S.pause, identifier: "record-pause") {
                     if recording.state.isPaused { recording.resume() } else { recording.pause() }
-                } label: {
-                    Label(recording.state.isPaused ? S.resume : S.pause, systemImage: recording.state.isPaused ? "play.fill" : "pause.fill")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Theme.ink)
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 52)
-                        .background(Theme.card, in: Capsule())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(recording.state.isPaused ? S.resume : S.pause)
-                .accessibilityIdentifier("record-pause")
-                Button { Task { await stop() } } label: {
-                    Label(S.stop, systemImage: "stop.fill").frame(maxWidth: .infinity)
+                stopControl
+                sideControl(symbol: tab == .mine ? "text.quote" : "pencil",
+                            title: tab == .mine ? S.liveTranscript : S.myNotes, identifier: "record-notes") {
+                    let next: Tab = tab == .mine ? .transcript : .mine
+                    withAnimation(.easeOut(duration: 0.18)) { tab = next }
+                    typing = next == .mine
                 }
-                .buttonStyle(PrimaryButtonStyle())
-                .background {
-                    RecordRevealAnchor(available: !pickingLanguage) { stopFocused = true }
-                }
-                .accessibilityFocused($stopFocused)
-                .accessibilityIdentifier("record-stop")
             case .stopping, .finished:
                 ProgressView().frame(height: 54).frame(maxWidth: .infinity)
             case .idle, .starting:
@@ -262,6 +264,60 @@ struct RecordView: View {
                 }
             }
         }
+    }
+
+    /// Pause and My notes: a round button with its name under it.
+    private func sideControl(symbol: String, title: String, identifier: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 7) {
+                RoundIcon(symbol: symbol, size: compact ? 44 : Theme.Size.largeRoundButton)
+                if !compact {
+                    Text(title)
+                        .font(Theme.Typo.buttonCaption)
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(identifier)
+    }
+
+    /// Stop, the main control: purple, with a soft glow that follows the voice.
+    private var stopControl: some View {
+        let size: CGFloat = compact ? 56 : Theme.Size.stop
+        return Button { Task { await stop() } } label: {
+            VStack(spacing: 7) {
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(Theme.onAccent)
+                    .frame(width: size * 0.29, height: size * 0.29)
+                    .frame(width: size, height: size)
+                    .background(Theme.accentFill, in: Circle())
+                    .background {
+                        RecordRevealAnchor(available: !pickingLanguage) { stopFocused = true }
+                    }
+                    .background {
+                        StopGlow(level: { recording.level }, still: recording.state.phase != .recording)
+                            .frame(width: size * 1.4, height: size * 1.4)
+                            .blur(radius: 5)
+                    }
+                if !compact {
+                    Text(S.stop)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.written)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(S.stop)
+        .accessibilityFocused($stopFocused)
+        .accessibilityIdentifier("record-stop")
     }
 
     private func stop(moveToTrash: Bool = false) async {
@@ -303,6 +359,8 @@ struct RecordingMeter: View {
     }
 }
 
+/// The live words as the screen: the newest line in full ink at the foot, older lines stepping back above it. Scrolled
+/// up to read back, every line is in full ink again.
 struct LiveTranscriptView: View {
     let transcript: LiveTranscript
     let live: Bool
@@ -311,21 +369,25 @@ struct LiveTranscriptView: View {
     @State private var atBottom = true
 
     var body: some View {
+        let bubbles = transcript.bubbles(live: live)
         ScrollView {
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 14) {
                 if transcript.lines.isEmpty && transcript.volatile.isEmpty {
                     Text(live ? S.listening : S.transcriptWaiting)
-                        .font(.subheadline).foregroundStyle(Theme.muted)
+                        .font(Theme.Typo.liveLine)
+                        .foregroundStyle(Theme.faint)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                ForEach(transcript.bubbles(live: live)) { bubble in
-                    RoomTranscriptBubble(bubble: bubble)
+                ForEach(bubbles) { bubble in
+                    LiveTranscriptLine(bubble: bubble, age: following ? bubbles.count - 1 - bubble.id : 0)
                         .accessibilityIdentifier("record-bubble-\(bubble.id)")
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 16).padding(.bottom, 24)
         }
         .scrollPosition($position)
-        .defaultScrollAnchor(.top, for: .alignment)
+        .defaultScrollAnchor(.bottom, for: .alignment)
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentSize.height - geometry.visibleRect.maxY <= 44
         } action: { _, bottom in
@@ -345,6 +407,12 @@ struct LiveTranscriptView: View {
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, _ in
             if following { position.scrollTo(edge: .bottom) }
         }
+        // while following, lines leave through a soft fade at the top
+        .mask {
+            LinearGradient(stops: [.init(color: Color.black.opacity(following ? 0 : 1), location: 0),
+                                   .init(color: Color.black, location: 0.28)],
+                           startPoint: .top, endPoint: .bottom)
+        }
         .overlay(alignment: .bottomTrailing) {
             if !following && !atBottom {
                 Button {
@@ -356,7 +424,8 @@ struct LiveTranscriptView: View {
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Theme.ink)
                         .frame(width: 44, height: 44)
-                        .background(Theme.card, in: Circle())
+                        .background(Theme.float, in: Circle())
+                        .softShadow()
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("record-jump-to-latest")
@@ -394,6 +463,34 @@ struct LevelMeter: View {
             }
         }
         .frame(width: 22.5)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A soft halo behind Stop that swells a little with the voice, read from the same level as the meter. Still while
+/// paused, away from the screen, or with Reduce Motion.
+struct StopGlow: View {
+    /// read each frame, so the level never goes through the view's state
+    let level: () -> SpeechWave.Sample
+    let still: Bool
+    @State private var wave = WaveBox()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        let resting = still || reduceMotion || phase != .active
+        TimelineView(.animation(paused: resting)) { context in
+            Canvas { ctx, size in
+                let state = wave.step(to: level(), at: context.date, still: resting)
+                let energy = reduceMotion ? 0.3 : state.energy
+                // the canvas is 1.4 times Stop, so the halo has room to grow
+                let base = min(size.width, size.height) / 1.4
+                let diameter = base * CGFloat(1.1 + 0.2 * energy)
+                let halo = CGRect(x: (size.width - diameter) / 2, y: (size.height - diameter) / 2, width: diameter, height: diameter)
+                ctx.fill(Path(ellipseIn: halo), with: .color(Theme.accent.opacity(0.14 + 0.16 * energy)))
+            }
+        }
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
