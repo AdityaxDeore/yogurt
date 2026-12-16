@@ -222,6 +222,8 @@ struct CodeEntry: View {
                 HStack(spacing: 8) { ForEach(0..<3, id: \.self) { box($0) } }
                 HStack(spacing: 8) { ForEach(3..<6, id: \.self) { box($0) } }
             }
+            // a code is read from left to right in every language, as the computer shows it
+            .environment(\.layoutDirection, .leftToRight)
             .allowsHitTesting(false)
         }
         .contentShape(Rectangle())

@@ -30,7 +30,7 @@ import Testing
     }
 
     /// what a row asks of a cut chip at the ordinary text size: its edge and dot, and about three letters
-    private let need = CardLayout.chipName + 24
+    private let need = CardLayout.chipName + CardLayout.chipLetters
     /// All meetings and five folders, as they measure at the ordinary text size
     private let six: [CGFloat] = [99, 56, 71, 67, 68, 80]
 
@@ -45,30 +45,29 @@ import Testing
     }
 
     @Test func chipsThatAllFitAreLeftAsTheyAre() {
-        #expect(CardLayout.chipRest(widths: [99, 56, 71], spacing: 2, row: 321, need: need) == ChipRest(spread: 0, fade: 0))
+        let asItIs = ChipRest(spread: 0, fade: 0, tail: 0)
+        #expect(CardLayout.chipRest(widths: [99, 56, 71], spacing: 2, row: 321, need: need) == asItIs)
         // to the point
-        #expect(CardLayout.chipRest(widths: [100, 100], spacing: 2, row: 202, need: need) == ChipRest(spread: 0, fade: 0))
-        #expect(CardLayout.chipRest(widths: [], spacing: 2, row: 321, need: need) == ChipRest(spread: 0, fade: 0))
+        #expect(CardLayout.chipRest(widths: [100, 100], spacing: 2, row: 202, need: need) == asItIs)
+        #expect(CardLayout.chipRest(widths: [], spacing: 2, row: 321, need: need) == asItIs)
     }
 
     @Test func aRowNotYetMeasuredChangesNothing() {
-        #expect(CardLayout.chipRest(widths: six, spacing: 2, row: .infinity, need: need) == ChipRest(spread: 0, fade: 0))
-        #expect(CardLayout.chipRest(widths: six, spacing: 2, row: 0, need: need) == ChipRest(spread: 0, fade: 0))
+        #expect(CardLayout.chipRest(widths: six, spacing: 2, row: .infinity, need: need) == ChipRest(spread: 0, fade: 0, tail: 0))
+        #expect(CardLayout.chipRest(widths: six, spacing: 2, row: 0, need: need) == ChipRest(spread: 0, fade: 0, tail: 0))
     }
 
     @Test func aCutChipWithTheStartOfItsNameInTheRowFadesOutThere() {
         // the fourth chip starts at 232, so 89 of it is in the row
         let rest = CardLayout.chipRest(widths: [99, 56, 71, 90], spacing: 2, row: 321, need: need)
-        #expect(rest == ChipRest(spread: 0, fade: CardLayout.chipFade))
-        // scrolled to its end, the last chip stands clear of that fade
-        #expect(rest.margin == CardLayout.chipFade)
+        #expect(rest.spread == 0)
+        #expect(rest.fade == CardLayout.chipFade)
     }
 
     @Test func aCutChipWithLessThanThatInTheRowIsNotShown() {
         // the fifth chip starts at 301, so 20 of it is in the row: its edge and its dot, and no letter
         let rest = CardLayout.chipRest(widths: six, spacing: 2, row: 321, need: need)
         #expect(rest.fade == CardLayout.chipEdge)
-        #expect(rest.margin == 0)
         let placed = spans(six, spacing: 2, rest: rest)
         // the four chips before it are spread to end the row, and it starts beyond the row
         #expect(abs(placed[3].end - 321) < 0.001)
@@ -87,12 +86,15 @@ import Testing
     @Test func afterOneWholeChipTheCutChipIsStillPutOutOfTheRow() {
         // the second chip would start at 152, with 28 in the row: the one whole chip stays at the row's start
         let rest = CardLayout.chipRest(widths: [150, 120], spacing: 2, row: 180, need: need)
-        #expect(rest == ChipRest(spread: 30, fade: CardLayout.chipEdge))
+        #expect(rest.spread == 30)
+        #expect(rest.fade == CardLayout.chipEdge)
         #expect(spans([150, 120], spacing: 2, rest: rest)[1].start > 180)
     }
 
     @Test func aRowTooNarrowForItsFirstChipMovesNothing() {
-        #expect(CardLayout.chipRest(widths: [60, 60], spacing: 2, row: 44, need: need) == ChipRest(spread: 0, fade: CardLayout.chipEdge))
+        let rest = CardLayout.chipRest(widths: [60, 60], spacing: 2, row: 44, need: need)
+        #expect(rest.spread == 0)
+        #expect(rest.fade == CardLayout.chipEdge)
     }
 
     @Test func aCutChipIsNeverShownByLessThanTheFadeCovers() {
@@ -128,7 +130,96 @@ import Testing
     @Test func theShortFadeStaysInsideAChipsOwnEdge() {
         // a chip's name starts 11 in from its edge
         #expect(CardLayout.chipEdge < 11)
-        #expect(ChipRest(spread: 0, fade: CardLayout.chipEdge).margin == 0)
+    }
+
+    /// All meetings and six folders, and with a seventh
+    private let seven: [CGFloat] = [99, 56, 71, 67, 68, 80, 74]
+    private let eight: [CGFloat] = [99, 56, 71, 67, 68, 80, 74, 62]
+
+    /// The places a row can come to rest: a chip at its leading edge, and no further than there is row to move.
+    private func stops(_ widths: [CGFloat], spacing: CGFloat, row: CGFloat, rest: ChipRest) -> [CGFloat] {
+        let placed = spans(widths, spacing: spacing, rest: rest)
+        guard let last = placed.last else { return [] }
+        // what moves in the row: the chips, then the usual space and the room kept after them
+        let furthest = last.end + spacing + rest.spread + rest.tail - row
+        return placed.map { $0.start }.filter { $0 <= furthest }
+    }
+
+    @Test func theRowCanRestAtItsEndWithItsLastChipWhole() {
+        for widths in [six, seven, eight] {
+            for row in stride(from: CGFloat(200), through: 430, by: 1) {
+                let rest = CardLayout.chipRest(widths: widths, spacing: 2, row: row, need: need)
+                // everything fits: the row does not move
+                guard rest.fade > 0 else { continue }
+                let placed = spans(widths, spacing: 2, rest: rest)
+                let places = stops(widths, spacing: 2, row: row, rest: rest)
+                guard let at = places.last, let last = placed.last else {
+                    Issue.record("a row \(row) wide has nowhere to rest")
+                    continue
+                }
+                // moved as far as it rests, the last chip is all in the row
+                #expect(last.start >= at, "row \(row)")
+                #expect(last.end - at <= row, "row \(row)")
+                // and clear of the fade, where the fade is long enough to reach a name
+                if rest.fade == CardLayout.chipFade { #expect(last.end - at <= row - CardLayout.chipFade, "row \(row)") }
+                // it has moved at least once to get there
+                #expect(rest.tail >= 0)
+                #expect(places.count >= 2, "row \(row)")
+            }
+        }
+    }
+
+    @Test func theRowAsCapturedRestsAtItsEnd() {
+        // All meetings and five folders in a row 321 wide: it rested one chip short, the last chip showing its dot
+        let rest = CardLayout.chipRest(widths: six, spacing: 2, row: 321, need: need)
+        let placed = spans(six, spacing: 2, rest: rest)
+        let places = stops(six, spacing: 2, row: 321, rest: rest)
+        // at the start, with the second chip leading, and with the third: there the last chip ends inside the row
+        #expect(places.count == 3)
+        #expect(placed[5].end - places[2] <= 321)
+        #expect(placed[5].end - places[1] > 321)
+    }
+
+    @Test func noRestingPlaceShowsAChipByLessThanTheRowNeeds() {
+        for widths in [six, seven, eight] {
+            for row in stride(from: CGFloat(200), through: 430, by: 1) {
+                let rest = CardLayout.chipRest(widths: widths, spacing: 2, row: row, need: need)
+                let placed = spans(widths, spacing: 2, rest: rest)
+                for at in stops(widths, spacing: 2, row: row, rest: rest) {
+                    for chip in placed {
+                        let width = chip.end - chip.start
+                        let inside = max(0, min(chip.end, at + row) - max(chip.start, at))
+                        // a chip is drawn while this much of it is in the row
+                        let drawn = inside > 0 && Double(inside / width) >= CardLayout.chipPart(width: width, need: need)
+                        // all of it, or its dot and the start of its name
+                        if drawn { #expect(inside >= width * 0.98 || inside >= need - 2, "row \(row), at \(at)") }
+                        if inside >= width { #expect(drawn, "row \(row), at \(at)") }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func theChipTheRowChoseToShowAtItsStartIsDrawn() {
+        for row in stride(from: CGFloat(200), through: 430, by: 1) {
+            let rest = CardLayout.chipRest(widths: eight, spacing: 2, row: row, need: need)
+            guard rest.fade == CardLayout.chipFade else { continue }
+            let placed = spans(eight, spacing: 2, rest: rest)
+            guard let cut = placed.first(where: { $0.end > row + 0.5 }) else { continue }
+            let width = cut.end - cut.start
+            #expect(Double((row - cut.start) / width) >= CardLayout.chipPart(width: width, need: need), "row \(row)")
+        }
+    }
+
+    @Test func aChipIsDrawnFromWhatTheRowNeedsOfIt() {
+        // 80 wide, and the row needs 47: a little under that is enough, 40 is not
+        let part = CardLayout.chipPart(width: 80, need: need)
+        #expect(46.0 / 80 >= part)
+        #expect(40.0 / 80 < part)
+        // a chip narrower than that is drawn when all of it is in the row
+        #expect(CardLayout.chipPart(width: 40, need: need) == 0.98)
+        // one not yet measured, from half
+        #expect(CardLayout.chipPart(width: 0, need: need) == 0.5)
     }
 
     @Test func aButtonIsDrawnNoTallerThanItsPlaceToTap() {

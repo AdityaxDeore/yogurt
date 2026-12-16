@@ -777,7 +777,7 @@ struct ModalCard<Content: View>: View {
 /// What a card is made of: glass in the card's shape where the system has it, tinted well toward the app's soft grey
 /// so its title and words read the same over any screen, and so its fields and lists, which are lighter, stand out on
 /// it; before that, the system's material under the same grey, with a thin edge and a soft shadow. At very large
-/// text the grey is stronger still: what is behind the card is larger too, and would show through behind the title.
+/// text the grey is whole: what is behind the card is larger too, and would show through behind the title.
 private struct CardSurface: ViewModifier {
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -787,14 +787,14 @@ private struct CardSurface: ViewModifier {
         let held = content.clipShape(shape)
         let large = typeSize.isAccessibilitySize
         if #available(iOS 26.0, *) {
-            held.glassEffect(.regular.tint(Theme.card.opacity(large ? 0.94 : 0.84)), in: shape)
+            held.glassEffect(.regular.tint(Theme.card.opacity(large ? 1 : 0.84)), in: shape)
         } else {
             held
                 .background {
                     ZStack {
                         shape.fill(.regularMaterial)
                             .shadow(color: Color.black.opacity(0.16), radius: 24, x: 0, y: 10)
-                        shape.fill(Theme.card.opacity(large ? 0.8 : 0.6))
+                        shape.fill(Theme.card.opacity(large ? 1 : 0.6))
                     }
                 }
                 .overlay {
@@ -960,9 +960,10 @@ private struct CardSeat: View {
 /// than it has room for, how it stands at rest at its start is `CardLayout.chipRest`: the chip cut by the row's end
 /// is drawn and fades out there when enough of it is in the row to read (its dot and the first letters of its name);
 /// when less is, none of it shows, and the chips before it are spread so the last of them ends the row. Either way
-/// the row never ends in a folder's dot with no name, nor in room that reads as a chip gone missing. Scrolled to its
-/// end, the last chip stands clear of the fade. `chips` is given the row's width, to hand to each chip's
-/// `wholeChip(in:)`.
+/// the row never ends in a folder's dot with no name, nor in room that reads as a chip gone missing. Room is kept
+/// after the last chip so that the row can rest at its end, with that chip whole and clear of the fade. Wherever the
+/// row has been moved to, a chip cut by either end is drawn only while that much of it is in the row (see
+/// `wholeChip(in:)`). `chips` is given the row's width, to hand to each chip's `wholeChip(in:)`.
 struct ChipRow<Chips: View>: View {
     var spacing: CGFloat = 2
     @ViewBuilder let chips: (CGFloat) -> Chips
@@ -970,7 +971,7 @@ struct ChipRow<Chips: View>: View {
     /// how wide each chip is, in the order they stand
     @State private var widths: [CGFloat] = []
     /// the least of a cut chip's name worth showing: about three letters, the last of them all but faded away
-    @ScaledMetric(relativeTo: .footnote) private var letters: CGFloat = 24
+    @ScaledMetric(relativeTo: .footnote) private var letters: CGFloat = CardLayout.chipLetters
     @Environment(\.layoutDirection) private var direction
 
     var body: some View {
@@ -978,13 +979,21 @@ struct ChipRow<Chips: View>: View {
         // held as a binding, so that what the chips report can be kept from wherever it is handed over
         let kept = $widths
         ScrollView(.horizontal) {
-            HStack(spacing: spacing + rest.spread) { chips(room) }
-                .scrollTargetLayout()
-                .onPreferenceChange(ChipWidths.self) { measured in
-                    kept.wrappedValue = measured
+            HStack(spacing: spacing + rest.spread) {
+                chips(room)
+                // the room after the last chip that lets the row rest at its end
+                if rest.fade > 0 {
+                    Color.clear
+                        .frame(width: rest.tail, height: 1)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
                 }
+            }
+            .scrollTargetLayout()
+            .onPreferenceChange(ChipWidths.self) { measured in
+                kept.wrappedValue = measured
+            }
         }
-        .contentMargins(.trailing, rest.margin, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
         .scrollIndicators(.hidden)
         .onGeometryChange(for: CGFloat.self) { proxy in
@@ -1026,13 +1035,34 @@ private struct ChipWidths: PreferenceKey {
 
 extension View {
     /// One chip in a `ChipRow`: never wider than the row less its fade (a name too long for it, at very large text,
-    /// ends in an ellipsis). It tells the row how wide it is, which is how the row knows where its chips end.
+    /// ends in an ellipsis). It tells the row how wide it is, which is how the row knows where its chips end. Cut
+    /// by either end of the row, it is drawn only while its dot and the start of its name are in the row, or all of
+    /// it when it is narrower than that; with less in the row it is not drawn at all.
     func wholeChip(in room: CGFloat) -> some View {
-        WidthCap(cap: CardLayout.chipCap(row: room)) { self }
+        modifier(WholeChip(room: room))
+    }
+}
+
+private struct WholeChip: ViewModifier {
+    let room: CGFloat
+    @State private var width: CGFloat = 0
+    @ScaledMetric(relativeTo: .footnote) private var letters: CGFloat = CardLayout.chipLetters
+
+    func body(content: Content) -> some View {
+        let part = CardLayout.chipPart(width: width, need: CardLayout.chipName + letters)
+        WidthCap(cap: CardLayout.chipCap(row: room)) { content }
             .background {
                 GeometryReader { proxy in
                     Color.clear.preference(key: ChipWidths.self, value: [proxy.size.width])
                 }
+            }
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.width
+            } action: { measured in
+                width = measured
+            }
+            .scrollTransition(.animated(.easeOut(duration: 0.12)).threshold(.visible(part)), axis: .horizontal) { chip, phase in
+                chip.opacity(phase.isIdentity ? 1 : 0)
             }
     }
 }

@@ -17,6 +17,8 @@ struct FoldersCard: View {
     @State private var launched = false
     /// the small tile a folder's icon stands on
     @ScaledMetric(relativeTo: .body) private var tile: CGFloat = 30
+    /// between a folder's count and its menu at very large text, where the menu's dots fill their place to tap
+    @ScaledMetric(relativeTo: .subheadline) private var menuGap: CGFloat = 6
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -119,7 +121,7 @@ struct FoldersCard: View {
                     .accessibilityLabel(folder.name)
                     .accessibilityValue(spoken)
                     .accessibilityIdentifier("folder-row-\(folder.id)")
-                    if canEdit { menuButton(folder).layoutPriority(1) }
+                    if canEdit { menuButton(folder).padding(.leading, menuGap).layoutPriority(1) }
                 }
                 .padding(.leading, 14)
                 .padding(.trailing, canEdit ? 2 : 14)

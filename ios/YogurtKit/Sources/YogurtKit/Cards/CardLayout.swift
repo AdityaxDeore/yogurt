@@ -35,6 +35,8 @@ public enum CardLayout {
     public static let chipEdge: CGFloat = 10
     /// from a chip's leading edge to the first letter of its name, past its dot
     public static let chipName: CGFloat = 23
+    /// the least of a cut chip's name worth showing, at the ordinary text size: about three letters
+    public static let chipLetters: CGFloat = 24
     /// between two things in the card
     public static let gap: CGFloat = 14
     /// between the two buttons at the foot, and between two rows to choose from
@@ -66,10 +68,11 @@ public enum CardLayout {
         max(control, row - chipFade)
     }
 
-    /// How a row of chips stands while it rests at its start, given each chip's width in order, the space between
-    /// two chips, the row's width and `need`: how much of a chip has to be inside the row for it to be worth showing
-    /// (its edge, its dot and the first letters of its name; never less than the fade).
+    /// How a row of chips stands, given each chip's width in order, the space between two chips, the row's width
+    /// and `need`: how much of a chip has to be inside the row for it to be worth showing (its edge, its dot and the
+    /// first letters of its name; never less than the fade).
     ///
+    /// At rest at its start:
     /// - Every chip fits: nothing is added and nothing fades.
     /// - The first chip that does not fit has at least `need` inside the row: it is drawn, cut by the row's end and
     ///   fading out under the full fade, so the row reads as going on.
@@ -78,25 +81,60 @@ public enum CardLayout {
     ///   very edge fades. Nothing is left that reads as a chip gone missing, or as a dot with no name. (With one
     ///   chip before it there is nothing to share the room between: that chip stays where it is, and the cut chip
     ///   is still put beyond the row's end.)
+    ///
+    /// At rest at its end: the row only ever rests with a chip at its leading edge, so room is kept after the last
+    /// chip (`tail`) to make the row's end such a place: the first one where the last chip is whole and clear of
+    /// the fade. Without it the row would stop one chip short, with the last chip cut and out of reach.
     public static func chipRest(widths: [CGFloat], spacing: CGFloat, row: CGFloat, need: CGFloat) -> ChipRest {
-        guard row.isFinite, row > 0 else { return ChipRest(spread: 0, fade: 0) }
+        let start = chipStart(widths: widths, spacing: spacing, row: row, need: need)
+        guard start.fade > 0 else { return ChipRest(spread: 0, fade: 0, tail: 0) }
+        let gap = spacing + start.spread
+        // what the fade covers of the row's end, where a chip's name could be: the short fade never reaches one
+        let covered = start.fade > chipEdge ? start.fade : 0
+        var starts: [CGFloat] = []
+        var next: CGFloat = 0
+        for width in widths {
+            starts.append(next)
+            next += width + gap
+        }
+        // where the last chip ends
+        let end = next - gap
+        // the least the row has to move for the last chip to be whole and clear of the fade
+        let reach = end + covered - row
+        // the first place it can rest from there on; a point to spare, so that place is inside what can be reached
+        let stop = starts.first(where: { $0 >= reach }) ?? starts.last ?? 0
+        let room = max(covered, stop + 1 - (end - row))
+        return ChipRest(spread: start.spread, fade: start.fade, tail: max(0, room - gap))
+    }
+
+    /// The part of `chipRest` that is about the row's start: what is added between chips, and how far the end fades.
+    private static func chipStart(widths: [CGFloat], spacing: CGFloat, row: CGFloat, need: CGFloat) -> (spread: CGFloat, fade: CGFloat) {
+        guard row.isFinite, row > 0 else { return (0, 0) }
         let need = max(need, chipFade)
         // where the chip in hand starts
         var start: CGFloat = 0
         for (index, width) in widths.enumerated() {
             let end = start + width
             if end > row + 0.5 {
-                if row - start >= need { return ChipRest(spread: 0, fade: chipFade) }
+                if row - start >= need { return (0, chipFade) }
                 // not even the first chip fits: there is nothing to move
-                guard index > 0 else { return ChipRest(spread: 0, fade: chipEdge) }
+                guard index > 0 else { return (0, chipEdge) }
                 // the room after the last whole chip, shared between the gaps before it; added to every gap, it
                 // puts this chip beyond the row's end
                 let left = max(0, row - (start - spacing))
-                return ChipRest(spread: left / CGFloat(max(1, index - 1)), fade: chipEdge)
+                return (left / CGFloat(max(1, index - 1)), chipEdge)
             }
             start = end + spacing
         }
-        return ChipRest(spread: 0, fade: 0)
+        return (0, 0)
+    }
+
+    /// How much of a chip this wide has to be inside the row for it to be drawn, as a part of its width, wherever
+    /// the row has been moved to: what the row needs of a cut chip (a little under, so a chip showing exactly that
+    /// is drawn), or all of a chip narrower than that. A chip not yet measured is drawn from half of it.
+    public static func chipPart(width: CGFloat, need: CGFloat) -> Double {
+        guard width > 0, width.isFinite else { return 0.5 }
+        return min(0.98, max(0.05, Double((max(need, chipFade) - 2) / width)))
     }
 
     /// A pull down on the card lets go: it closes when it was pulled far enough, or was flicked so that it would
@@ -112,21 +150,20 @@ public enum CardLayout {
     public static func swatchColumns(largeText: Bool) -> Int { largeText ? 4 : 8 }
 }
 
-/// How a row of chips stands while it rests at its start: see `CardLayout.chipRest`.
+/// How a row of chips stands at rest: see `CardLayout.chipRest`.
 public struct ChipRest: Equatable, Sendable {
     /// added to the space between every two chips
     public let spread: CGFloat
     /// how far the row's end fades out
     public let fade: CGFloat
+    /// room kept after the last chip and the usual space, so the row can rest at its end with that chip whole
+    public let tail: CGFloat
 
-    public init(spread: CGFloat, fade: CGFloat) {
+    public init(spread: CGFloat, fade: CGFloat, tail: CGFloat) {
         self.spread = spread
         self.fade = fade
+        self.tail = tail
     }
-
-    /// Kept clear after the last chip, so that it stands out of the fade when the row is scrolled to its end. The
-    /// short fade at the row's edge stays inside a chip's own edge and needs none.
-    public var margin: CGFloat { fade > CardLayout.chipEdge ? fade : 0 }
 }
 
 /// The pages under Settings that a row with a chevron opens.
