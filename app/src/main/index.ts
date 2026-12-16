@@ -102,6 +102,7 @@ import { createNotesModel } from './notes/model'
 import { FakeEngine } from './notes/fake'
 import { hookNotes } from './notes'
 import { hookVoices } from './voices'
+import { touchedMeetings } from './voices/touched'
 import { voiceModel } from './voices/model'
 import { hookPrecompute } from './voices/precompute'
 import { passedMeetings } from './voices/passed'
@@ -1121,7 +1122,7 @@ app.whenReady().then(() => {
     store, queue, on: speakersApart, model: voicesModel.path, myNames: () => [me(), macName()], off: isFake() && process.env.YOGURT_FAKE_VOICES !== '1', fake: isFake(),
     trackFile: (id, track) => trackFile(meetingDir(id), track, audioKinds),
     passed: passedMeetings(join(userDataDir(), 'voices-passed.json')),
-    meetings: () => store.meetings({ limit: 1000 }).filter(m => m.state === 'stopped' || m.state === 'done').map(m => m.id),
+    meetings: () => store.finishedIds(1000), touched: touchedMeetings(store.db),
     helper: audioHelperPath, tellApart: voicesProcess(join(__dirname, 'voices.js')),
     changed: (id) => { win?.webContents.send('transcript:speakers', id); sendWidgetTranscript('transcript:speakers', id); win?.webContents.send('meetings:changed'); notes.applyPeople(id) },
     after: (id) => callNames.fill(id),

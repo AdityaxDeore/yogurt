@@ -612,6 +612,11 @@ export class Store {
     const r = this.db.prepare('SELECT * FROM meetings WHERE event_id = ? AND trashed_at IS NULL ORDER BY started_at DESC, rowid DESC LIMIT 1').get(eventId) as Row | undefined
     return r ? this.readMeeting(r) : undefined
   }
+  /** the finished ones among the newest meetings not in the Trash, newest first: their ids, and nothing else is read of them */
+  finishedIds(limit: number): string[] {
+    return (this.db.prepare(`SELECT id FROM (SELECT id, state, started_at, rowid AS n FROM meetings WHERE trashed_at IS NULL ORDER BY started_at DESC, rowid DESC LIMIT ?)
+      WHERE state IN ('stopped', 'done') ORDER BY started_at DESC, n DESC`).all(limit) as Row[]).map(r => String(r.id))
+  }
   meetings({ before, limit }: { before?: number; limit: number }): Meeting[] {
     const rows = before == null
       ? this.db.prepare('SELECT * FROM meetings WHERE trashed_at IS NULL ORDER BY started_at DESC, rowid DESC LIMIT ?').all(limit)
