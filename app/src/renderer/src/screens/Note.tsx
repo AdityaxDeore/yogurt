@@ -2,7 +2,7 @@ import { ActionTooltip } from '../components/ActionTooltip'
 import { PreparedRecording, usePreCall } from '../components/PreparedRecording'
 import { InlineError, ReadError } from '../components/InlineError'
 import { noteTranscriptNotice, TranscriptionControl } from '../components/Transcription'
-import { transcriptionBusy, type TranscriptionState } from '../../../shared/transcription'
+import { stoppedAfterRecording, transcriptionBusy, type TranscriptionState } from '../../../shared/transcription'
 import { citationTargetIndex } from '../../../shared/citations'
 import { hasText, mdToDoc } from '../../../shared/markdown'
 import { NoteReadingPane } from '../components/NoteReadingPane'
@@ -139,7 +139,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   // Live Stop queues a waiting note while speakers finish. Deferred transcripts arrive separately.
   const finishingTranscript = (notes?.status === 'waiting' && notes.step === 'transcribing') || (waitingForTranscript && summaryPending)
   const summaryState = useSummaryPresentation(notes, reducedMotion, waitingForTranscript || transcribing || finishingTranscript || !!m?.stopSavePending)
-  const manualSummary = !!m?.summaryManual && !m.transcriptionPending && (hasTranscript || !!notes?.mine.trim())
+  // a meeting stopped while it was finished off has its summary by hand too, the rest of its transcript first (after a relaunch as well)
+  const manualSummary = !!m?.summaryManual && (!m.transcriptionPending || stoppedAfterRecording(m)) && (hasTranscript || !!notes?.mine.trim())
   const hasEnhanced = m?.id === id && m.state !== 'prepared' && m.state !== 'recording' && !!notes
     && summaryState !== 'hidden' && (notes.status !== 'idle' || manualSummary)
   const finishing = stopRequested && !hasEnhanced

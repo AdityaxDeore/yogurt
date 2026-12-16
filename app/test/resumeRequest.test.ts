@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Ask } from '../src/renderer/src/components/Chat'
 import { NoteMenu } from '../src/renderer/src/components/NoteMenu'
 import { Note, ManualSummary } from '../src/renderer/src/screens/Note'
-import { TranscriptionControl } from '../src/renderer/src/components/Transcription'
+import { TranscriptionControl, TranscriptionNotice, type TranscriptNotice } from '../src/renderer/src/components/Transcription'
 import { SpokenMenu } from '../src/renderer/src/components/SpokenMenu'
 import { motion } from '../src/renderer/src/motion'
 import { toasts } from '../src/renderer/src/components/TrashToast'
@@ -791,6 +791,59 @@ it.each([false, true])('the note overflow offers recording controls only without
   expect(find(tree, 'note-resume')).toBeDefined()
   expect(find(tree, NoteMenu)!.props.recordingActions).toBeUndefined()
 })
+it('a meeting stopped while it was finished off shows no status, Continue transcription on its transcript and Generate summary on its summary', async () => {
+  // as the main process leaves it: the transcription stopped as a stopped saved recording is, the summary stopped
+  meeting = { ...meeting, state: 'done', transcriptionPending: true, transcriptionState: 'stopped', summaryManual: true }
+  notes = { ...notes, status: 'stopped', enhanced: null }; requested = undefined
+  transcriptGet.mockResolvedValue([{ id: 1, meetingId: meeting.id, track: 'them', startMs: 0, endMs: 900, text: 'We ship Tuesday.', speaker: null }])
+  window.yogurt.audio.tracks = async () => ['me', 'them']
+  const run = vi.fn(async () => true), writeAgain = vi.fn()
+  Object.assign(window.yogurt.transcript, { run }); window.yogurt.notes.writeAgain = writeAgain
+  await render(); await render()
+  expect(find(tree, TranscriptionControl)).toBeUndefined()
+  ;(find(tree, 'note-transcript-toggle')!.props.onClick as (event: { detail: number }) => void)({ detail: 0 })
+  await render()
+  const transcript = find(tree, 'Transcript')!.props as { notice: TranscriptNotice; processing: boolean }
+  expect(transcript.processing).toBe(false)
+  expect(transcript.notice).toMatchObject({ kind: 'transcribe', state: 'stopped', disabled: false })
+  const notice = renderToStaticMarkup(TranscriptionNotice({ notice: transcript.notice, centered: false, hasLines: true }))
+  expect(notice).toContain('Transcription stopped.')
+  expect(notice).toContain('Continue transcription')
+  ;(transcript.notice as Extract<TranscriptNotice, { kind: 'transcribe' }>).run()
+  await render()
+  expect(run).toHaveBeenCalledExactlyOnceWith(meeting.id, false, undefined)
+  // the summary side, and the menu: Generate summary, not held back by the stopped transcript
+  ;(find(tree, 'note-summary-tab')!.props.onClick as (event: { detail: number }) => void)({ detail: 0 })
+  await render()
+  expect(find(tree, 'Enhanced')!.props).toMatchObject({ presentation: 'stopped' })
+  expect(find(tree, NoteMenu)!.props.generation).toMatchObject({ reason: undefined })
+  ;(find(tree, 'Enhanced')!.props.onRetry as () => void)()
+  await render()
+  expect(writeAgain).toHaveBeenCalledExactlyOnceWith(meeting.id, undefined)
+})
+
+it('after a relaunch a meeting stopped while it was finished off still has its Summary tab, with Generate summary; a stopped saved recording has none, as before', async () => {
+  // the summary's own "stopped" is not kept across launches; the meeting's state is
+  meeting = { ...meeting, state: 'done', transcriptionPending: true, transcriptionState: 'stopped', summaryManual: true }
+  notes = { ...notes, status: 'idle', enhanced: null, mine: 'Keep this decision.' }; requested = undefined
+  const writeAgain = vi.fn()
+  window.yogurt.notes.writeAgain = writeAgain
+  await render(); await render()
+  expect(find(tree, TranscriptionControl)).toBeUndefined()
+  ;(find(tree, 'note-summary-tab')!.props.onClick as (e: { detail: number }) => void)({ detail: 0 })
+  await render()
+  const empty = find(tree, ManualSummary)!
+  expect(empty.props.disabled).toBe(false)
+  ;(empty.props as Parameters<typeof ManualSummary>[0]).onGenerate()
+  await render()
+  expect(writeAgain).toHaveBeenCalledExactlyOnceWith(meeting.id, undefined)
+  // a call transcribed afterwards, stopped, with summaries by hand: no Summary tab until its transcript is whole
+  unmount()
+  meeting = { ...meeting, transcriptionDeferred: true }
+  await render(); await render()
+  expect(find(tree, 'note-summary-tab')).toBeUndefined()
+})
+
 it('a stopped note keeps active-session controls out of its overflow', async () => {
   requested = undefined; notes.status = 'done'
   await render(); await render()

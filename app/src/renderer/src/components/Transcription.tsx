@@ -7,7 +7,8 @@ import { SwapText } from './Swap'
 import { useSwapGuard } from '../useSwapGuard'
 
 /**
- * Without onStop it only says so: the transcript being finished after Stop has nothing to stop (notes step 'transcribing').
+ * Stop stops what the label says is going on: a saved recording being transcribed, a meeting being finished off after
+ * its recording (its last words, the names, the voices: all of it), or the summary. Without onStop it only says so.
  * waiting: the work is held for now, and why. It says Waiting, still, with the reason on hover; Stop stays what it was.
  */
 export function TranscriptionControl({state,onStop,summarizing=false,waiting,arriving=false,leaving=false}:{state?:TranscriptionState;onStop?:()=>void;summarizing?:boolean;waiting?:string;arriving?:boolean;leaving?:boolean}) {

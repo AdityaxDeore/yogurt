@@ -35,6 +35,12 @@ export function hookNotes(p: {
    * resolves by itself when that takes too long (voices.forSummary); failing, the notes are written all the same
    */
   voiced?: (id: string) => Promise<void>
+  /**
+   * Stop, pressed while the meeting is still finished off after its recording (its last words, the names, the voices:
+   * the note says Transcribing): stops all of that and leaves the meeting's transcription stopped, for the person to
+   * continue (finishingPass.ts). Resolves when nothing of it runs any more
+   */
+  stopFinishing?: (id: string) => Promise<void>
   /** the language most of the meeting was in, when the transcription knows it */
   language: (id: string) => string | null
   /** read when writing, so regenerations use the current default */
@@ -306,19 +312,51 @@ export function hookNotes(p: {
       if (changedMembership(id) === membership) p.store.setDismissedAttendees(id, membership)
       p.send(view(id))
     },
-    /** A user stop is final; queue preemption for a recording still resumes later. */
+    /**
+     * A user stop is final; queue preemption for a recording still resumes later. While the summary is written it
+     * stops the summary. Before that, while the meeting is still finished off after its recording, it stops all of
+     * that too (stopFinishing), and whatever the notes model was reading of the meeting.
+     */
     stop(id: string): Promise<void> {
       const pending = stopping.get(id)
       if (pending) return pending
-      if (!['waiting', 'writing'].includes(live.get(id)?.status ?? '')) return Promise.resolve()
+      const now = live.get(id)
+      if (!['waiting', 'writing'].includes(now?.status ?? '')) return Promise.resolve()
+      const finishing = now?.status === 'waiting' && now.step === 'transcribing'
       stopped.add(id)
       afterStop.delete(id)
       const m = p.store.meeting(id)
       if (m?.state === 'stopped') { p.store.updateMeeting(id, { state: 'done' }); p.changed(id) }
       set(id, 'stopped')
-      const settled = p.queue.cancelAnalysis(id, 'enhance').finally(() => { stopping.delete(id) })
+      // asked at once, not a tick later: what would start by itself must find the meeting stopped
+      let rest: Promise<void> = Promise.resolve()
+      if (finishing && p.stopFinishing) { try { rest = p.stopFinishing(id) } catch (e) { rest = Promise.reject(e) } }
+      // the summary goes, and with it the notes model's last read of the meeting's transcript (waiting, or under way):
+      // stopped, nothing of the meeting keeps the model busy
+      const model = finishing ? [p.queue.cancelAnalysis(id)] : [p.queue.cancelAnalysis(id, 'enhance'), p.queue.cancelAnalysis(id, 'readahead')]
+      const settled = Promise.all([...model, rest.catch((e) => console.error('stopping what follows the recording failed', id, e))]).then(() => {}).finally(() => { stopping.delete(id) })
       stopping.set(id, settled)
       return settled
+    },
+    /**
+     * A meeting the person stopped while it was finished off, with the rest of its transcript now read from the
+     * recording because they asked: its voices are told apart as after Stop (the note says Transcribing, and Stop
+     * stops it again), then the summary is written if that is what they asked for.
+     */
+    finishOff(id: string, voices: Promise<void>, summary?: { note?: string }): Promise<void> {
+      if (resuming.has(id) || afterStop.has(id) || writes.has(id) || p.store.meeting(id)?.state === 'recording') return Promise.resolve()
+      stopped.delete(id)
+      set(id, 'waiting', '', undefined, 'transcribing')
+      const done = voices.catch((e) => console.error('telling the voices apart failed', e)).then(async () => {
+        // stopped or recorded again meanwhile
+        if (resuming.has(id) || afterStop.get(id) !== done) return
+        if (summary) { await queueWrite(id, summary.note, true); return }
+        // only the transcript was asked for: the summary stays theirs to ask for
+        if (currentNotes(id).enhanced == null) { stopped.add(id); set(id, 'stopped') }
+        else { live.delete(id); p.send(view(id)); p.changed(id) }
+      }).catch((e) => console.error('finishing a continued meeting failed', e)).finally(() => { if (afterStop.get(id) === done) afterStop.delete(id) })
+      afterStop.set(id, done)
+      return done
     },
     /** Hold obsolete analysis while a finished note is prepared for another recording session. */
     suspendForResume(id: string) {
