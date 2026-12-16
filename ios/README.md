@@ -82,8 +82,11 @@ xcrun simctl delete $UDID                    # when done (shut it down first)
 Useful launch arguments (DEBUG builds only):
 
 - `-onboarded YES|NO`, `-onboardingStep welcome|microphone|speech|computer|ready`
-- `-sample YES`: sample meetings, acting as if connected to a computer
-- `-previewStatus offline|syncing|searching|error`, `-previewComputer YES`
+- `-sample YES`: sample meetings, acting as if connected to a computer. They stay on that install from one launch to
+  the next; `-sample NO` puts them away again, for the screens before a computer is connected
+- `-previewStatus offline|syncing|searching|error`
+- `-previewComputer YES` (a computer showing a code and one that isn't: with `-openConnect YES` this goes straight to
+  typing the code), `-previewComputers 2` (two showing a code: the list to pick from)
 - `-openMeeting <id>` (with `-openAtMs <ms>`: the transcript at that moment), `-openTab summary|mine|transcript`
 - `-openSearch <words>`, `-openAsk <question>` (empty: just the Ask screen), `-previewNoAppleIntelligence YES` (or `-previewAppleIntelligence YES`:
   Ask's screen as if this iPhone can answer, for captures on a simulator without the model)

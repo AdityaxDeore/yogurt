@@ -190,6 +190,9 @@ final class AppModel {
     private func applyLaunchArguments() {
         let d = UserDefaults.standard
         if d.bool(forKey: "sample"), !preview.showingSamples { preview.loadSamples() }
+        // -sample NO: put the samples away again. They stay from one launch to the next, so without this a launch
+        // meant to show the screens before a computer is connected would still show one connected.
+        if d.object(forKey: "sample") != nil, !d.bool(forKey: "sample"), preview.showingSamples { preview.unpair() }
         if d.bool(forKey: "sample"), d.string(forKey: "openMeeting") == "sample-room" {
             var transcript = LiveTranscript.roomPreview
             transcript.update("Leo said he can review it on Friday.", startMs: 56_000, endMs: 59_000, isFinal: true)
@@ -200,6 +203,11 @@ final class AppModel {
         }
         if d.bool(forKey: "previewComputer") {
             preview.showDiscovered([PreviewSyncEngine.demoComputer, DiscoveredDesktop(id: "imac", name: "Studio iMac", pairing: false)])
+        }
+        // -previewComputers 2: two computers showing a code, so the list to pick from stays up (with one, the
+        // connecting screen goes straight to typing its code)
+        if d.integer(forKey: "previewComputers") >= 2 {
+            preview.showDiscovered([PreviewSyncEngine.demoComputer, DiscoveredDesktop(id: "imac", name: "Studio iMac", pairing: true)])
         }
         switch d.string(forKey: "previewStatus") {
         case "offline": preview.show(.offline(PreviewSyncEngine.computerName, lastSync: Date().addingTimeInterval(-7200)), hold: true)
