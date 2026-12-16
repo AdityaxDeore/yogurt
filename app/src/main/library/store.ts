@@ -1,5 +1,5 @@
 import { attachContext, chipScope, contextKey, type ContextChip, type ContextTarget } from '../../shared/askContext'
-import { resolvePeople } from '../people'
+import { peopleDirectory, resolvePeople } from '../people'
 import type { DatabaseSync, StatementSync } from 'node:sqlite'
 import { createHash, randomUUID } from 'node:crypto'
 import type { Chunk } from './chunks'
@@ -224,24 +224,26 @@ export class Library {
     if (!words.length || meetingIds?.length === 0) return []
     const match = words.map((w) => `"${w.replace(/"/g, '')}"`).join(' OR ')
     const within = meetingIds ? ` AND s.meeting_id IN (${meetingIds.map(() => '?').join(', ')})` : ''
-    const segs = this.db.prepare(`SELECT s.meeting_id AS meeting_id, s.start_ms AS start_ms FROM segments_fts JOIN segments s ON s.id = segments_fts.rowid
+    // Limit ranked lines before dropping unindexed lines or repeated chunks.
+    const segs = this.db.prepare(`SELECT s.start_ms, (SELECT id FROM library_chunks
+      WHERE meeting_id = s.meeting_id AND start_ms <= s.start_ms ORDER BY start_ms DESC LIMIT 1) AS chunk
+      FROM segments_fts JOIN segments s ON s.id = segments_fts.rowid
       WHERE segments_fts MATCH ? AND s.hidden = 0${within} ORDER BY segments_fts.rank LIMIT ?`).all(match, ...(meetingIds ?? []), limit) as Row[]
-    const of = this.db.prepare('SELECT id FROM library_chunks WHERE meeting_id = ? AND start_ms <= ? ORDER BY start_ms DESC LIMIT 1')
     const out = new Set<number>()
     for (const s of segs) {
-      const r = of.get(String(s.meeting_id), Number(s.start_ms)) as Row | undefined
-      if (!r || out.has(Number(r.id))) continue
-      out.add(Number(r.id))
-      at?.set(Number(r.id), Number(s.start_ms))
+      if (s.chunk == null || out.has(Number(s.chunk))) continue
+      out.add(Number(s.chunk))
+      at?.set(Number(s.chunk), Number(s.start_ms))
     }
     return [...out]
   }
 
   /** every finished meeting not in the Trash, newest first: what chat across meetings can search */
-  finished(includeUnfinished = false): Array<{ id: string; title: string; startedAt: number; attendees: string[] }> {
-    return (this.db.prepare(`SELECT id, title, started_at, attendees FROM meetings WHERE ${includeUnfinished ? '1' : "state IN ('done', 'stopped')"} AND trashed_at IS NULL ORDER BY started_at DESC, rowid DESC`).all() as Row[])
-      .map((r) => ({ id: String(r.id), title: String(r.title), startedAt: Number(r.started_at), attendees: resolvePeople(this.db, JSON.parse(String(r.attendees))).map((a) => a.name).filter(Boolean) }))
-
+  finished(includeUnfinished = false, excludeDeferred = false): Array<{ id: string; title: string; startedAt: number; attendees: string[] }> {
+    const resolve = peopleDirectory(this.db)
+    return (this.db.prepare(`SELECT id, title, started_at, attendees FROM meetings WHERE ${includeUnfinished ? '1' : "state IN ('done', 'stopped')"}
+      AND trashed_at IS NULL${excludeDeferred ? ' AND transcription_deferred = 0' : ''} ORDER BY started_at DESC, rowid DESC`).all() as Row[])
+      .map((r) => ({ id: String(r.id), title: String(r.title), startedAt: Number(r.started_at), attendees: resolve(JSON.parse(String(r.attendees))).map((a) => a.name).filter(Boolean) }))
   }
 
   /** who was in each indexed meeting: the invited and everyone who spoke */

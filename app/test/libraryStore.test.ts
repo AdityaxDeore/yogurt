@@ -83,6 +83,19 @@ describe('the library index', () => {
     expect([...at.values()]).toEqual([6000])
   })
 
+  it('counts unindexed and repeated lines toward the limit and cites the best line of each chunk', () => {
+    const { s, lib } = fresh()
+    const a = meeting(s, 'Review'), b = meeting(s, 'Planning')
+    s.addSegments(['budget', 'budget approved', 'budget approved yesterday', 'budget approved earlier this week'].map((text, i) =>
+      ({ meetingId: i ? a.id : b.id, track: 'me', startMs: i * 1000, endMs: i * 1000 + 900, text, speaker: null })))
+    lib.setChunks(a.id, 'x', [], [chunk(0, 'first'), chunk(3000, 'second')])
+    expect(lib.wordHits(['budget'], undefined, 1)).toEqual([])
+    expect(lib.chunks(lib.wordHits(['budget'], undefined, 3)).map(c => c.text)).toEqual(['first'])
+    const at = new Map<number, number>()
+    const hits = lib.wordHits(['budget'], [a.id], 3, at)
+    expect(lib.chunks(hits).map(c => [c.text, at.get(c.id)])).toEqual([['first', 1000], ['second', 3000]])
+  })
+
   it('a deleted meeting takes its chunks with it', () => {
     const { s, lib } = fresh()
     const a = meeting(s, 'Pricing')

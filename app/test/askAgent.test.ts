@@ -369,3 +369,42 @@ it('answers the fixture Sunday date with zero meetings without asking a model to
   expect(got.rounds).toBe(0); expect(got.sources).toEqual([])
   expect(got.answer).toMatch(/There were no meetings/); expect(turn).not.toHaveBeenCalled()
 })
+
+it('keeps the ranked meetings and their exact excerpts after narrowing a broad transcript search', async () => {
+  const store = openStore(':memory:'); stores.push(store)
+  const library = new Library(store.db)
+  const meetings = Array.from({ length: 300 }, (_, i) => {
+    const m = store.createMeeting({ title: i === 1 ? 'Budget review' : 'Review', startedAt: i, endedAt: i + 1, state: 'done',
+      eventId: null, app: null, attendees: [], transcriptionDeferred: i === 24 })
+    if (i === 23) store.setNotes(m.id, { enhanced: 'The **budget** was approved.' })
+    else if (i === 22) store.addSegments([{ meetingId: m.id, track: 'me', startMs: 0, endMs: 100, speaker: null, text: 'Budgeting for next year.' }])
+    else if (i !== 1) store.addSegments([
+      { meetingId: m.id, track: 'them', startMs: 500, endMs: 600, speaker: null, text: 'The budget needs further discussion before we finish.' },
+      { meetingId: m.id, track: 'me', startMs: 1000, endMs: 1100, speaker: null, text: 'Budget ' + i },
+      { meetingId: m.id, track: 'me', startMs: 2000, endMs: 2100, speaker: null, text: 'Budget', hidden: true },
+    ])
+    return m
+  })
+  const selected = meetings.slice(0, 25)
+  const tools = createAskTools({ store, library, indexer: { ensure: async () => {}, vectors: vi.fn() }, embedder: { ready: () => false, query: vi.fn() } },
+    { now, scope: selected.map(m => m.id) })
+  const result = await tools.call('search_words', { words: 'budget' })
+  expect(result.items.map(i => [i.meetingId, i.atMs, i.text])).toEqual([
+    [meetings[1].id, null, 'Budget review'],
+    [meetings[23].id, null, 'The budget was approved.'],
+    [meetings[22].id, null, 'Budgeting for next year.'],
+    ...selected.slice(13, 22).reverse().map(m => [m.id, 1000, 'You: Budget ' + m.startedAt]),
+  ])
+  expect(store.searchPage('budget', 2, undefined, { offset: 1 }).hits.map(h => [h.meetingId, h.parts])).toEqual(
+    [299, 298].map(i => [meetings[i].id, [{ hit: true, text: 'Budget' }, { hit: false, text: ' ' + i }]]))
+  // The selected speaker only appears past the first page of matching meetings.
+  store.addSegments([
+    { meetingId: meetings[2].id, track: 'them', startMs: 400, endMs: 450, speaker: 'Presenter', text: 'Budget' },
+    { meetingId: meetings[2].id, track: 'them', startMs: 200, endMs: 250, speaker: 'Presenter', text: 'The budget is ready.' },
+  ])
+  const spoken = await tools.call('search_words', { words: 'budget' }, { people: ['Presenter'] })
+  expect(spoken.items.map(i => [i.meetingId, i.atMs, i.text])).toEqual([
+    [meetings[2].id, 200, 'Presenter: The budget is ready.'],
+    [meetings[2].id, 400, 'Presenter: Budget'],
+  ])
+})

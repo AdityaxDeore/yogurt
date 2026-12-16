@@ -185,6 +185,8 @@ function partsOf(snippet: string): SnippetPart[] {
 }
 const hitOf = (meetingId: string, parts: SnippetPart[]): SearchHit => ({ meetingId, parts, snippet: parts.map((p) => p.text).join('') })
 
+const segmentWords = (question: string) => [...new Set(question.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1 || CJK.test(w)))]
+
 /** pairs of characters in each run (one character alone when that is all there is) */
 const pairsOf = (runs: string[]) => [...new Set(runs.flatMap((r) => (r.length < 2 ? [r] : Array.from({ length: r.length - 1 }, (_, i) => r.slice(i, i + 2)))))]
 
@@ -924,6 +926,14 @@ export class Store {
         .all(...args, limit, options.offset ?? 0)
       return { hits: rows.map(r => hitOf(String(r.id), [])), total }
     }
+    const matches = this.searchMatches(q, options, folder)
+    const start = options.offset ?? 0
+    return { hits: matches.slice(start, start + limit).map(m => m.read()), total: matches.length }
+  }
+
+  /** Ranked meetings. Only read a snippet if the caller actually needs to show it. */
+  searchMatches(q: string, options: SearchOptions & Omit<MeetingSearch, 'text'>, folder?: string) {
+    const folders = options.folders?.length ? options.folders : folder ? [folder] : []
     const { meetingCounts, resolve } = searchPeopleIndex(this.db)
     const parsedPeople = options.field ? { text: q, matches: [] } : matchSearchPeople(q, [...meetingCounts.keys()], options.people, options)
     const people = [...(options.people ?? []), ...parsedPeople.matches.map(m => m.person)].map(resolve)
@@ -934,7 +944,7 @@ export class Store {
     const date = options.date && parsed.date
       ? { start: Math.max(options.date.start, parsed.date.start), end: Math.min(options.date.end, parsed.date.end) }
       : options.date ?? parsed.date
-    if (!words.length && !date && !people.length && !options.companies?.length) return { hits: [], total: 0 }
+    if (!words.length && !date && !people.length && !options.companies?.length) return []
     const inScope = (col: string) => notTrashed(col)
       + (!folders.length ? '' : ` AND ${col} IN (SELECT meeting_id FROM folder_meetings WHERE folder_id IN (SELECT value FROM json_each(?)))`)
       + (date ? ` AND ${col} IN (SELECT id FROM meetings WHERE ${LIST_TIME} >= ? AND ${LIST_TIME} < ?)` : '')
@@ -1001,8 +1011,7 @@ export class Store {
     const matches = [...found].filter(([, hit]) => hit.scores.every(s => s > 0))
     // The metadata scan supplies newest first (then ID) within each stable tier.
     if (!options.newest) matches.sort((a, b) => a[1].tier - b[1].tier)
-    const start = options.offset ?? 0
-    const hits = matches.slice(start, start + limit).map(([id, { scores, passage }]) => {
+    const read = ([id, { scores, passage }]: typeof matches[number]): SearchHit => {
       let parts: SnippetPart[] = []
       if (passage) {
         const { source, term, pairs } = passage
@@ -1013,8 +1022,8 @@ export class Store {
         if (row) parts = pairs ? around(String(row.snippet), pairs) : partsOf(String(row.snippet))
       }
       return { ...hitOf(id, parts), confident: scores.every(s => s >= 29), snippetField: passage?.source.field }
-    })
-    return { hits, total: matches.length }
+    }
+    return matches.map(m => ({ meetingId: m[0], read: () => read(m) }))
   }
 
   /**
@@ -1024,7 +1033,7 @@ export class Store {
    * characters come after, most pairs first.
    */
   segmentHits(meetingId: string, question: string, limit = 200, speakers: string[] = []): number[] {
-    const words = [...new Set(question.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1 || CJK.test(w)))]
+    const words = segmentWords(question)
     const bySpeaker = speakers.length ? ` AND s.speaker IN (${speakers.map(() => '?').join(',')})` : ''
     if (!words.length) return speakers.length ? (this.db.prepare(`SELECT s.id FROM segments s WHERE s.meeting_id = ? AND s.hidden = 0${bySpeaker} ORDER BY s.start_ms, s.id LIMIT ?`).all(meetingId, ...speakers, limit) as Row[]).map(r => Number(r.id)) : []
     const found = (this.db.prepare(`SELECT s.id AS id FROM segments_fts JOIN segments s ON s.id = segments_fts.rowid
@@ -1038,6 +1047,40 @@ export class Store {
       .map((r) => ({ id: Number(r.id), n: pairs.filter((p) => String(r.text).includes(p)).length }))
       .filter((x) => x.n && !seen.has(x.id)).sort((a, b) => b.n - a.n)
     return [...found, ...scored.map((x) => x.id)].slice(0, limit)
+  }
+
+  /** Rank the question once across the candidate meetings. Keep the best lines of each in transcript order. */
+  searchLines(ids: string[], question: string, speakers: string[], limit: number) {
+    const lines = new Map<string, Segment[]>()
+    const words = segmentWords(question)
+    if (!ids.length || !words.length && !speakers.length) return lines
+    // Speaker-only reads and character pairs have their own ordering in segmentHits.
+    if (!words.length || CJK.test(question)) {
+      let count = 0
+      for (const id of ids) {
+        const hits = new Set(this.segmentHits(id, question, limit, speakers))
+        if (hits.size) lines.set(id, this.segments(id).filter(s => hits.has(s.id)))
+        count += hits.size
+        if (speakers.length && count >= limit) break
+      }
+      return lines
+    }
+    const bySpeaker = speakers.length ? ' AND s.speaker IN (SELECT value FROM json_each(?))' : ''
+    const ranked = this.db.prepare(`SELECT s.* FROM segments_fts JOIN segments s ON s.id = segments_fts.rowid
+      WHERE segments_fts MATCH ? AND s.hidden = 0 AND s.meeting_id IN (SELECT value FROM json_each(?))${bySpeaker}
+      ORDER BY segments_fts.rank`)
+    const match = words.map(w => `"${w}"`).join(' OR ')
+    let full = 0
+    for (const r of ranked.iterate(match, JSON.stringify(ids), ...(speakers.length ? [JSON.stringify(speakers)] : []))) {
+      const id = String(r.meeting_id), kept = lines.get(id) ?? []
+      if (kept.length === limit) continue
+      kept.push(toSegment(r))
+      lines.set(id, kept)
+      if (kept.length === limit) full++
+      if (full === ids.length) break
+    }
+    for (const kept of lines.values()) kept.sort((a, b) => a.startMs - b.startMs || a.id - b.id)
+    return lines
   }
 
   /** A meeting's chat: each question and its answer, oldest first; stopped: the person stopped it partway */
