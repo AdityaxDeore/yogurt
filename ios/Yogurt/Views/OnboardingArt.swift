@@ -1,8 +1,9 @@
 import SwiftUI
 import YogurtKit
 
-// Every step after the first has a picture made of the app's own parts: the lit shape (microphone), a small recording
-// screen (speech), this iPhone and the computer (computer) and a small Home (ready). The copy explains them to
+// Every step after the first has a picture made of the app's own parts: the lit shape (microphone), words being
+// written as they are heard (speech), this iPhone and the computer (computer) and meetings arriving (ready). They are
+// pictures: nothing in them is shaped like a button, so each step has one thing to press. The copy explains them to
 // VoiceOver.
 enum OnboardingArtKind: Equatable {
     case microphone, speech
@@ -27,28 +28,6 @@ struct OnboardingArt: View {
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-}
-
-/// A small picture of one of the app's screens: a floating sheet with the screen's own parts in it.
-private struct MiniScreen<Content: View>: View {
-    private let height: CGFloat
-    private let content: Content
-
-    init(height: CGFloat = 300, @ViewBuilder content: () -> Content) {
-        self.height = height
-        self.content = content()
-    }
-
-    var body: some View {
-        let outline = RoundedRectangle(cornerRadius: 32, style: .continuous)
-        content
-            .frame(maxWidth: 300)
-            .frame(height: height)
-            .background(Theme.float, in: outline)
-            .clipShape(outline)
-            .overlay { outline.stroke(Theme.line, lineWidth: 1) }
-            .softShadow()
     }
 }
 
@@ -109,41 +88,40 @@ private struct MicArt: View {
     }
 }
 
-/// The speech step: a small recording screen. Two lines arrive word by word, set as the live words are there (the
-/// newest in full ink, the one before it stepped back), over the wash and above the lit shape with its halo, which
-/// move as if someone were speaking. With Reduce Motion both lines are simply there and nothing moves.
+/// The speech step: a voice becoming words, on the page itself. A quiet trace of the sound moves along, and under it
+/// two lines arrive word by word, set as the live words are on the recording screen (the newest in full ink, the one
+/// before it stepped back). Nothing here is a control. With Reduce Motion the trace is still and both lines are there.
 private struct SpeechArt: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var text = ["", ""]
-    @State private var level = SpeechWave.Sample()
-    private let stop: CGFloat = 60
+    /// the last moments of sound, oldest first, each from 0 to 1
+    @State private var trace: [Double] = SpeechArt.resting
+
+    /// a phrase just said, for when nothing moves
+    private static let resting: [Double] = (0..<44).map { (k: Int) -> Double in
+        if k % 6 == 5 { return 0.05 }
+        return 0.2 + 0.7 * abs(sin(Double(k) * 1.3))
+    }
 
     var body: some View {
-        MiniScreen {
-            VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 12) {
-                    line(example: S.artLine1, text: text[0], newest: !still && text[1].isEmpty)
-                    line(example: S.artLine2, text: text[1], newest: true)
+        VStack(alignment: .leading, spacing: 24) {
+            HStack(alignment: .center, spacing: 3) {
+                ForEach(0..<trace.count, id: \.self) { k in
+                    Capsule()
+                        .fill(Theme.faint)
+                        .frame(width: 3, height: 4 + 26 * trace[k])
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .animation(still ? nil : .easeOut(duration: 0.5), value: text[1].isEmpty)
-                Spacer(minLength: 12)
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(Theme.onAccent)
-                    .frame(width: stop * 0.29, height: stop * 0.29)
-                    .frame(width: stop, height: stop)
-                    .background { StopFace(size: stop) }
-                    .background {
-                        StopGlow(level: { level }, still: false)
-                            .frame(width: stop * 1.4, height: stop * 1.4)
-                    }
-                    .frame(width: stop * 1.4, height: stop * 1.4)
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 24)
-            .padding(.bottom, 14)
-            .background { RecordingWash(level: { level }, still: false) }
+            .frame(height: 30, alignment: .center)
+            .animation(still ? nil : .easeOut(duration: 0.12), value: trace)
+            VStack(alignment: .leading, spacing: 14) {
+                line(example: S.artLine1, text: text[0], newest: !still && text[1].isEmpty)
+                line(example: S.artLine2, text: text[1], newest: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(still ? nil : .easeOut(duration: 0.5), value: text[1].isEmpty)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .task(id: still) {
             text = ["", ""]
             guard !still else { return }
@@ -160,22 +138,25 @@ private struct SpeechArt: View {
             } catch is CancellationError { return }
             catch { text = [S.artLine1, S.artLine2] }
         }
-        .task {
+        .task(id: still) {
+            trace = SpeechArt.resting
+            guard !still else { return }
             do {
                 while !Task.isCancelled {
                     for sample in OnboardingSpeechLevels.phrase() {
                         try Task.checkCancellation()
-                        level = .init(db: sample.level * 60 - 60, at: Date().timeIntervalSinceReferenceDate)
-                        try await Task.sleep(for: .milliseconds(sample.milliseconds))
+                        // the trace moves along by one: the oldest moment leaves, the newest arrives
+                        trace.removeFirst()
+                        trace.append(sample.level)
+                        try await Task.sleep(for: .milliseconds(max(sample.milliseconds, 60)))
                     }
                 }
-            } catch is CancellationError { return }
-            catch { level = .init() }
+            } catch { return }
         }
     }
 
     private func line(example: String, text: String, newest: Bool) -> some View {
-        // Reserve each finished line so wrapping words cannot move the other line or the shape under them.
+        // Reserve each finished line so wrapping words cannot move the other line.
         words(example)
             .hidden()
             .overlay(alignment: .topLeading) {
@@ -284,8 +265,9 @@ private struct LinkArt: View {
     }
 }
 
-/// The last step: a small Home. Today's meetings arrive one after another, set as Home sets them, over the Record bar
-/// at the foot. With Reduce Motion they are simply there.
+/// The last step: what Home will hold. Today's meetings arrive one after another on the page itself, set as Home sets
+/// them, and fade away downwards as a list that goes on. It is a picture of a list: no button, no screen inside the
+/// screen. With Reduce Motion the rows are simply there.
 private struct ReadyArt: View {
     private struct Row: Sendable {
         let title: String
@@ -303,49 +285,42 @@ private struct ReadyArt: View {
         }
         return [Row(title: S.meeting, meta: meta(9.5, 45)),
                 Row(title: S.voiceNote, meta: meta(11.25, 3)),
-                Row(title: S.personalNotes, meta: meta(14, 20))]
+                Row(title: S.personalNotes, meta: meta(14, 20)),
+                Row(title: S.meeting, meta: meta(16.5, 30))]
     }
 
     var body: some View {
         let list = rows
         let count = list.count
-        MiniScreen(height: 310) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(S.today)
-                    .font(Theme.Typo.dayHeader)
-                    .foregroundStyle(Theme.muted)
-                    .padding(.bottom, 4)
-                ForEach(0..<list.count, id: \.self) { k in
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(list[k].title)
-                            .font(Theme.Typo.rowTitle)
-                            .foregroundStyle(Theme.rowInk)
-                            .lineLimit(1)
-                        Text(list[k].meta)
-                            .font(Theme.Typo.meta)
-                            .foregroundStyle(Theme.muted)
-                            .lineLimit(1)
-                    }
-                    .padding(.vertical, 9)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .opacity(k < shown ? 1 : 0)
-                    .offset(y: k < shown ? 0 : 10)
-                }
-                Spacer(minLength: 10)
-                HStack(spacing: 8) {
-                    RecordingMark(size: 20, ink: Theme.onAccent)
-                    Text(S.record)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.onAccent)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(S.today)
+                .font(Theme.Typo.dayHeader)
+                .foregroundStyle(Theme.muted)
+                .padding(.bottom, 6)
+            ForEach(0..<count, id: \.self) { k in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(list[k].title)
+                        .font(Theme.Typo.rowTitle)
+                        .foregroundStyle(Theme.rowInk)
+                        .lineLimit(1)
+                    Text(list[k].meta)
+                        .font(Theme.Typo.meta)
+                        .foregroundStyle(Theme.muted)
                         .lineLimit(1)
                 }
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Theme.accentFill, in: Capsule())
-                .shadow(color: Theme.accent.opacity(0.3), radius: 8, x: 0, y: 6)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .opacity(k < shown ? 1 : 0)
+                .offset(y: k < shown ? 0 : 10)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 22)
-            .padding(.bottom, 18)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // the list goes on: its last rows fade into the page
+        .mask {
+            LinearGradient(stops: [.init(color: Color.black, location: 0),
+                                   .init(color: Color.black, location: 0.4),
+                                   .init(color: Color.black.opacity(0), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
         }
         .animation(still ? nil : .easeOut(duration: 0.4), value: shown)
         .task(id: still) {
