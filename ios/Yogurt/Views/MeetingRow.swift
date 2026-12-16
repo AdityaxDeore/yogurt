@@ -68,19 +68,36 @@ struct MeetingRow: View {
 
 /// A day's name over its meetings, with the date beside it when the name alone doesn't say it. Quiet, with more air
 /// above it than there is between two meetings, so a day reads as one group without a rule.
+///
+/// The two are never squeezed into one line: when they do not fit side by side (very large text, a long language) the
+/// date drops to its own line under the name, so no word is broken with a hyphen.
 struct DayHeader: View {
     let label: String
     var detail: String? = nil
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 7) {
-            Text(label)
-                .font(Theme.Typo.dayHeader)
-                .foregroundStyle(Theme.muted)
+        Group {
             if let detail {
-                Text(detail)
-                    .font(Theme.Typo.dayDetail)
-                    .foregroundStyle(Theme.faint)
+                ViewThatFits(in: .horizontal) {
+                    // side by side, each on one line
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                        name.fixedSize()
+                        date(detail).fixedSize()
+                    }
+                    // the date under the name, each on one line
+                    VStack(alignment: .leading, spacing: 2) {
+                        name.fixedSize()
+                        date(detail).fixedSize()
+                    }
+                    // wider than the screen even alone: the name a little smaller before it would break
+                    VStack(alignment: .leading, spacing: 2) {
+                        name.lineLimit(2).minimumScaleFactor(0.7)
+                        date(detail)
+                    }
+                }
+            } else {
+                // a name alone has the whole line: it wraps between its words, and shrinks a little before a word breaks
+                name.lineLimit(2).minimumScaleFactor(0.7)
             }
         }
         .padding(.top, 26)
@@ -88,6 +105,18 @@ struct DayHeader: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+
+    private var name: some View {
+        Text(label)
+            .font(Theme.Typo.dayHeader)
+            .foregroundStyle(Theme.muted)
+    }
+
+    private func date(_ detail: String) -> some View {
+        Text(detail)
+            .font(Theme.Typo.dayDetail)
+            .foregroundStyle(Theme.faint)
     }
 }
 
