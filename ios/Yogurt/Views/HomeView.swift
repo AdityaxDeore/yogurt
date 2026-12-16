@@ -36,6 +36,7 @@ struct HomeView: View {
     @AccessibilityFocusState private var recordFocused: Bool
     @State private var showRecord = false
     @Environment(\.scenePhase) private var phase
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -64,8 +65,9 @@ struct HomeView: View {
         .sheet(isPresented: $showSettings) { SettingsView() }
         .sheet(isPresented: $showConnect) { ConnectSheet() }
         .sheet(item: $asking) { request in
+            // at very large text half a screen can't hold the top, the questions and the question box: full height
             AskView(meetingId: request.meetingId, searchQuestion: request.question, open: openFromAsk)
-                .presentationDetents([.medium, .large])
+                .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
                 .presentationDragIndicator(.visible)
         }
         // folders on the phone: their two sheets; a folder tapped in the list shows its meetings here
@@ -253,7 +255,18 @@ struct HomeView: View {
     }
 
     private var tools: some View {
-        HStack(spacing: 4) {
+        // meetings arriving in batches, or recordings going over: a small spinner beside the buttons, only for as long
+        // as that lasts, so a long list shows it without scrolling to the sync line at its foot. It takes no height.
+        let busy = model.engine.status.meetingsStillComing(holdsMeetings: true)
+        return HStack(spacing: 4) {
+            if busy {
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(Theme.accent)
+                    .frame(width: 28, height: 44)
+                    .accessibilityLabel(model.engine.status.label)
+                    .accessibilityIdentifier("home-syncing")
+            }
             RoundIconButton(symbol: "magnifyingglass", label: S.search) { path.append(.search) }
             RoundIconButton(symbol: "gearshape", label: S.settings) { showSettings = true }
         }

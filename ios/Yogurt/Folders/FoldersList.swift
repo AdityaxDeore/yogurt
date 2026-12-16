@@ -10,6 +10,7 @@ struct FoldersList: View {
     @State private var editing: FolderDraft?
     @State private var launched = false
     @ScaledMetric(relativeTo: .body) private var glyphWidth: CGFloat = 28
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let _ = model.revision
@@ -55,50 +56,94 @@ struct FoldersList: View {
         let unknown = count == 0 && stillComing
         let counted = unknown ? "" : S.meetingCount(count)
         let spoken = folder.madeHere ? (unknown ? S.onPhoneOnly : counted + ", " + S.onPhoneOnly) : counted
-        return HStack(spacing: 4) {
-            Button {
-                if let open { open(folder.id) } else { editing = FolderDraft(folder: folder) }
-            } label: {
-                HStack(spacing: 12) {
-                    FolderGlyph(appearance: folder.appearance)
-                        .frame(width: glyphWidth)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(folder.name)
-                            .foregroundStyle(Theme.ink)
-                        if folder.madeHere {
-                            Text(S.onPhoneOnly)
-                                .font(.footnote)
+        let large = typeSize.isAccessibilitySize
+        let tap: () -> Void = { if let open { open(folder.id) } else { editing = FolderDraft(folder: folder) } }
+        return Group {
+            if large {
+                // very large text: the name has a line of its own across the whole row, so it breaks between words and
+                // not inside one; the icon, the count and the menu sit on a second line under it
+                VStack(alignment: .leading, spacing: 4) {
+                    Button(action: tap) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(folder.name)
+                                .foregroundStyle(Theme.ink)
+                                .lineLimit(3)
+                                .minimumScaleFactor(0.8)
+                            if folder.madeHere {
+                                Text(S.onPhoneOnly)
+                                    .font(.footnote)
+                                    .foregroundStyle(Theme.muted)
+                            }
+                        }
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(folder.name)
+                    .accessibilityValue(spoken)
+                    .accessibilityIdentifier("folder-row-\(folder.id)")
+                    HStack(spacing: 12) {
+                        FolderGlyph(appearance: folder.appearance)
+                        Text(verbatim: unknown ? "" : "\(count)")
+                            .font(.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.muted)
+                            .accessibilityHidden(true)
+                        Spacer(minLength: 8)
+                        if open != nil { editButton(folder) }
+                    }
+                }
+                .padding(.vertical, 4)
+            } else {
+                HStack(spacing: 4) {
+                    Button(action: tap) {
+                        HStack(spacing: 12) {
+                            FolderGlyph(appearance: folder.appearance)
+                                .frame(width: glyphWidth)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(folder.name)
+                                    .foregroundStyle(Theme.ink)
+                                if folder.madeHere {
+                                    Text(S.onPhoneOnly)
+                                        .font(.footnote)
+                                        .foregroundStyle(Theme.muted)
+                                }
+                            }
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 8)
+                            Text(verbatim: unknown ? "" : "\(count)")
+                                .font(.subheadline)
+                                .monospacedDigit()
                                 .foregroundStyle(Theme.muted)
                         }
-                    }
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 8)
-                    Text(verbatim: unknown ? "" : "\(count)")
-                        .font(.subheadline)
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.muted)
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(folder.name)
-            .accessibilityValue(spoken)
-            .accessibilityIdentifier("folder-row-\(folder.id)")
-            if open != nil {
-                Button { editing = FolderDraft(folder: folder) } label: {
-                    Image(systemName: "ellipsis")
-                        .foregroundStyle(Theme.muted)
-                        .frame(minWidth: 44, minHeight: 44)
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(folder.name)
+                    .accessibilityValue(spoken)
+                    .accessibilityIdentifier("folder-row-\(folder.id)")
+                    if open != nil { editButton(folder) }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(S.more)
-                .accessibilityValue(folder.name)
-                .accessibilityIdentifier("folder-edit-\(folder.id)")
             }
         }
+    }
+
+    /// "…" beside a folder that a tap opens: the way to its name, icon and colour.
+    private func editButton(_ folder: PhoneFolder) -> some View {
+        Button { editing = FolderDraft(folder: folder) } label: {
+            Image(systemName: "ellipsis")
+                .foregroundStyle(Theme.muted)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(S.more)
+        .accessibilityValue(folder.name)
+        .accessibilityIdentifier("folder-edit-\(folder.id)")
     }
 
     /// DEBUG launch arguments for captures: `-newFolder YES` opens the editor empty, `-editFolder <id>` on that folder.

@@ -20,6 +20,7 @@ struct AskView: View {
     /// where questions go: the computer or this iPhone; remembered from one time to the next
     @State private var place = AskPlace.saved(in: .standard)
     @FocusState private var focused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// what Ask covers; the rule for where it starts is YogurtKit's AskChoice
     typealias Choice = AskChoice
@@ -77,51 +78,80 @@ struct AskView: View {
     private func header(hasTurns: Bool, used: AskPlace?, connected: Bool) -> some View {
         // a phone on its own never mentions a computer here, and with nowhere to ask there is nothing to pick
         let picker: AskPlace? = model.engine.status.isPaired ? used : nil
-        return HStack(alignment: .top, spacing: 4) {
-            VStack(alignment: .leading, spacing: 1) {
-                // "Ask", with where it is answered beside it, the way a chat names its model; under it when it doesn't fit
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+        // the computer is the pick and is not connected: said plainly, and this iPhone answers
+        let away = picker == .phone && place == .computer && !connected
+        return Group {
+            if typeSize.isAccessibilitySize {
+                // very large text: "Ask" and the round buttons share the first line, and everything else has the
+                // sheet's whole width under it, so nothing is cut short
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .center, spacing: 4) {
                         heading
-                        if let picker { placeMenu(picker, connected: connected) }
+                        Spacer(minLength: 8)
+                        headerButtons(hasTurns: hasTurns)
                     }
-                    VStack(alignment: .leading, spacing: 0) {
-                        heading
-                        if let picker { placeMenu(picker, connected: connected) }
-                    }
+                    if let picker { placeMenu(picker, connected: connected) }
+                    scopeLine
+                    if away { awayLine }
                 }
-                // what the next question covers, always in sight: the chips can scroll out of view
-                Text(S.askIn(chosenName))
-                    .font(.caption)
-                    .foregroundStyle(Theme.muted)
-                    .lineLimit(1)
-                    .accessibilityIdentifier("ask-scope")
-                // the computer is the pick and is not connected: said plainly, and this iPhone answers
-                if picker == .phone, place == .computer, !connected {
-                    Text(S.askComputerAway)
-                        .font(.caption)
-                        .foregroundStyle(Theme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 2)
-                        .accessibilityIdentifier("ask-computer-away")
+            } else {
+                HStack(alignment: .top, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        // "Ask", with where it is answered beside it, the way a chat names its model; under it when
+                        // it doesn't fit
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                heading
+                                if let picker { placeMenu(picker, connected: connected) }
+                            }
+                            VStack(alignment: .leading, spacing: 0) {
+                                heading
+                                if let picker { placeMenu(picker, connected: connected) }
+                            }
+                        }
+                        scopeLine
+                        if away { awayLine }
+                    }
+                    .padding(.top, 3)
+                    Spacer(minLength: 8)
+                    headerButtons(hasTurns: hasTurns)
                 }
             }
-            .padding(.top, 3)
-            Spacer(minLength: 8)
-            if hasTurns {
-                RoundIconButton(symbol: "square.and.pencil", label: S.newChat) {
-                    withAnimation(.easeOut(duration: 0.2)) { session.newChat(key) }
-                    text = ""
-                }
-                .accessibilityIdentifier("ask-new-chat")
-            }
-            RoundIconButton(symbol: "xmark", label: S.close) { dismiss() }
-                .accessibilityIdentifier("ask-close")
         }
         .padding(.horizontal, 20)
         .padding(.top, 14)
         .padding(.bottom, 4)
         .background(Theme.bg)
+    }
+
+    /// what the next question covers, always in sight: the chips can scroll out of view
+    private var scopeLine: some View {
+        Text(S.askIn(chosenName))
+            .font(.caption)
+            .foregroundStyle(Theme.muted)
+            .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+            .accessibilityIdentifier("ask-scope")
+    }
+
+    private var awayLine: some View {
+        Text(S.askComputerAway)
+            .font(.caption)
+            .foregroundStyle(Theme.muted)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 2)
+            .accessibilityIdentifier("ask-computer-away")
+    }
+
+    @ViewBuilder private func headerButtons(hasTurns: Bool) -> some View {
+        if hasTurns {
+            RoundIconButton(symbol: "square.and.pencil", label: S.newChat) {
+                withAnimation(.easeOut(duration: 0.2)) { session.newChat(key) }
+                text = ""
+            }
+            .accessibilityIdentifier("ask-new-chat")
+        }
+        RoundIconButton(symbol: "xmark", label: S.close) { dismiss() }
+            .accessibilityIdentifier("ask-close")
     }
 
     private var heading: some View {
@@ -168,7 +198,8 @@ struct AskView: View {
                     .font(.caption)
                     .accessibilityHidden(true)
                 Text(used == .computer ? S.askMyComputer : S.askThisPhone)
-                    .lineLimit(1)
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    .multilineTextAlignment(.leading)
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.semibold))
                     .accessibilityHidden(true)
@@ -178,8 +209,8 @@ struct AskView: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        // a full-height place to tap, without pushing the lines around it apart
-        .padding(.vertical, -12)
+        // a full-height place to tap, without pushing the lines around it apart (very large text is tall enough itself)
+        .padding(.vertical, typeSize.isAccessibilitySize ? 0 : -12)
         .accessibilityIdentifier("ask-place")
     }
 
@@ -191,11 +222,15 @@ struct AskView: View {
     // MARK: - Before the first question
 
     @ViewBuilder private func intro(_ answerer: AskSession.Where) -> some View {
-        Text(S.askTitle)
-            .font(.title2.weight(.bold))
-            .accessibilityAddTraits(.isHeader)
-            .foregroundStyle(Theme.heading)
-            .padding(.top, 12)
+        // at very large text the sheet's own "Ask" is the title: the room goes to the questions to start from
+        if !typeSize.isAccessibilitySize {
+            Text(S.askTitle)
+                .font(.title2.weight(.bold))
+                .accessibilityAddTraits(.isHeader)
+                .foregroundStyle(Theme.heading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 12)
+        }
         if answerer == .nowhere {
             unavailable.padding(.top, 20)
         } else {
@@ -264,7 +299,9 @@ struct AskView: View {
         return VStack(spacing: 2) {
             chips
             HStack(alignment: .bottom, spacing: 8) {
-                TextField(chosen == .meeting(meetingId ?? "") ? S.askAnything : S.askPrompt, text: $text, axis: .vertical)
+                // a placeholder is one line and is cut when it doesn't fit: at very large text it is the one word
+                TextField(typeSize.isAccessibilitySize ? S.ask : (chosen == .meeting(meetingId ?? "") ? S.askAnything : S.askPrompt),
+                          text: $text, axis: .vertical)
                     .lineLimit(1...5)
                     .focused($focused)
                     .submitLabel(.send)

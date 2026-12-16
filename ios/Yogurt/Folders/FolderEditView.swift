@@ -14,6 +14,7 @@ struct FolderEditView: View {
     @State private var confirmDelete = false
     @State private var problem: String?
     @FocusState private var nameFocused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(draft: FolderDraft, made: @escaping (PhoneFolder) -> Void = { _ in }) {
         self.draft = draft
@@ -60,12 +61,6 @@ struct FolderEditView: View {
                         .accessibilityIdentifier("folder-save")
                 }
             }
-            .confirmationDialog(S.deleteFolderTitle(draft.folder?.name ?? ""), isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button(S.deleteFolder, role: .destructive) { delete() }
-                Button(S.cancel, role: .cancel) {}
-            } message: {
-                Text(S.deleteFolderBody)
-            }
         }
         .tint(Theme.accent)
         .onAppear(perform: appeared)
@@ -98,8 +93,14 @@ struct FolderEditView: View {
             .accessibilityAddTraits(.isHeader)
     }
 
+    /// A fixed number across, so every row is full: the 24 icons are four rows of six (eight of three at very large
+    /// text, where six would not have room), and the eight colours one row (two of four at very large text).
+    private func columns(_ count: Int, spacing: CGFloat) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: spacing), count: count)
+    }
+
     private var iconGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 48), spacing: 8)], spacing: 8) {
+        LazyVGrid(columns: columns(typeSize.isAccessibilitySize ? 3 : 6, spacing: 8), spacing: 8) {
             ForEach(FolderIcon.allCases, id: \.self) { icon in
                 let on = appearance.icon == icon
                 Button { appearance.icon = icon } label: {
@@ -126,7 +127,7 @@ struct FolderEditView: View {
     }
 
     private var colorGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 8)], spacing: 8) {
+        LazyVGrid(columns: columns(typeSize.isAccessibilitySize ? 4 : 8, spacing: 0), spacing: 8) {
             ForEach(FolderColor.allCases, id: \.self) { color in
                 let on = appearance.color == color
                 Button { appearance.color = color } label: {
@@ -163,6 +164,13 @@ struct FolderEditView: View {
         .buttonStyle(.plain)
         .padding(.top, 28)
         .accessibilityIdentifier("folder-delete")
+        // asked from the button itself, so the question comes up where the button is, at the foot
+        .confirmationDialog(S.deleteFolderTitle(draft.folder?.name ?? ""), isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button(S.deleteFolder, role: .destructive) { delete() }
+            Button(S.cancel, role: .cancel) {}
+        } message: {
+            Text(S.deleteFolderBody)
+        }
     }
 
     private func appeared() {
