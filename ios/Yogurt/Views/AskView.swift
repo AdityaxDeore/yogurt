@@ -34,42 +34,53 @@ struct AskView: View {
         let connected = computerConnected
         // what the next question will use: the pick when it can answer now, else the other one
         let used = AskPlace.used(picked: place, computerConnected: connected, phoneCanAnswer: AskSession.onThisPhone)
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if turns.isEmpty {
-                        intro(answerer)
-                    }
-                    ForEach(turns) { turn in
-                        TurnView(turn: turn, open: open, askAll: askAll(after: turn, last: turns.last)) {
-                            session.retry(turn.id, key: key, model: model, place: place)
+        let large = typeSize.isAccessibilitySize
+        // Two parts, one above the other: everything that scrolls, and under it the question box, which is the last
+        // thing in the sheet and sits on its foot (on the keyboard when that is up). Nothing scrolls under or past the
+        // box: the scrolling part ends where the box begins.
+        VStack(spacing: 0) {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // at very large text the top is tall, so it scrolls with the rest and leaves the room to read
+                        if large { header(hasTurns: !turns.isEmpty, used: used, connected: connected) }
+                        VStack(alignment: .leading, spacing: 0) {
+                            if turns.isEmpty {
+                                intro(answerer)
+                            }
+                            ForEach(turns) { turn in
+                                TurnView(turn: turn, open: open, askAll: askAll(after: turn, last: turns.last)) {
+                                    session.retry(turn.id, key: key, model: model, place: place)
+                                }
+                                .padding(.top, 24)
+                                .id(turn.id)
+                            }
                         }
-                        .padding(.top, 24)
-                        .id(turn.id)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 24)
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: turns.count) { _, _ in
+                    if let last = turns.last { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(last.id, anchor: .top) } }
+                }
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if !large { header(hasTurns: !turns.isEmpty, used: used, connected: connected) }
+                }
             }
-            .scrollDismissesKeyboard(.interactively)
-            .onChange(of: turns.count) { _, _ in
-                if let last = turns.last { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(last.id, anchor: .top) } }
-            }
-        }
-        .background(Theme.bg)
-        .safeAreaInset(edge: .top, spacing: 0) { header(hasTurns: !turns.isEmpty, used: used, connected: connected) }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
             if answerer == .nowhere {
                 Button { open(.search) } label: { Label(S.searchMeetings, systemImage: "magnifyingglass") }
                     .buttonStyle(PrimaryButtonStyle())
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
-                    .background(Theme.bg)
                     .accessibilityIdentifier("ask-search")
             } else {
                 askBar
             }
         }
+        .background(Theme.bg)
         .onAppear(perform: launch)
     }
 

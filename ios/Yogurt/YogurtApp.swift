@@ -202,7 +202,7 @@ final class AppModel {
             preview.showDiscovered([PreviewSyncEngine.demoComputer, DiscoveredDesktop(id: "imac", name: "Studio iMac", pairing: false)])
         }
         switch d.string(forKey: "previewStatus") {
-        case "offline": preview.show(.offline(PreviewSyncEngine.computerName, lastSync: Date().addingTimeInterval(-7200)))
+        case "offline": preview.show(.offline(PreviewSyncEngine.computerName, lastSync: Date().addingTimeInterval(-7200)), hold: true)
         case "syncing": preview.show(.connected(PreviewSyncEngine.computerName, syncing: 12))
         case "searching": preview.show(.searching)
         case "error": preview.show(.error(SyncEngine.unrecognised))

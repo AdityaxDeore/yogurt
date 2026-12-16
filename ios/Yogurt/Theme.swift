@@ -36,12 +36,15 @@ enum Theme {
 
     /// How far a line of the live transcript steps back as newer ones arrive: the newest is 0. After three steps a
     /// line is gone, so the newest words stand in clear space (scrolling up shows every line in full ink again).
-    static func liveLineOpacity(age: Int) -> Double {
+    /// A line is one line as drawn on the screen, however the words were delivered. Between two whole steps (while a
+    /// step is animating) the value is between theirs.
+    static func liveLineOpacity(age: Double) -> Double {
+        let steps: [Double] = [1, 0.5, 0.28, 0.14, 0]
         if age <= 0 { return 1 }
-        if age == 1 { return 0.5 }
-        if age == 2 { return 0.28 }
-        if age == 3 { return 0.14 }
-        return 0
+        if age >= Double(steps.count - 1) { return 0 }
+        let below = Int(age)
+        let part = age - Double(below)
+        return steps[below] + (steps[below + 1] - steps[below]) * part
     }
 
     enum Radius {

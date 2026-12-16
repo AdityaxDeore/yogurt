@@ -367,9 +367,24 @@ struct LiveTranscriptView: View {
     @State private var position = ScrollPosition(edge: .bottom)
     @State private var following = true
     @State private var atBottom = true
+    /// how tall each stretch is drawn, by its id, and how tall one line is: together, how many lines each one holds
+    @State private var heights: [Int: CGFloat] = [:]
+    @State private var oneLine: CGFloat = 0
+
+    /// For each stretch, how many drawn lines of newer words sit under it.
+    private func linesBelow(_ bubbles: [RoomBubble]) -> [Int: Int] {
+        var result: [Int: Int] = [:]
+        var total = 0
+        for bubble in bubbles.reversed() {
+            result[bubble.id] = total
+            total += LiveTranscriptLine.lines(height: heights[bubble.id] ?? 0, oneLine: oneLine)
+        }
+        return result
+    }
 
     var body: some View {
         let bubbles = transcript.bubbles(live: live)
+        let below = linesBelow(bubbles)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if transcript.lines.isEmpty && transcript.volatile.isEmpty {
@@ -379,11 +394,22 @@ struct LiveTranscriptView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(bubbles) { bubble in
-                    LiveTranscriptLine(bubble: bubble, age: following ? bubbles.count - 1 - bubble.id : 0)
+                    LiveTranscriptLine(bubble: bubble, linesBelow: following ? (below[bubble.id] ?? 0) : nil)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                            heights[bubble.id] = height
+                        }
                         .accessibilityIdentifier("record-bubble-\(bubble.id)")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .background(alignment: .topLeading) {
+                LiveTranscriptLine.measure
+                    .hidden()
+                    .accessibilityHidden(true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        oneLine = height
+                    }
+            }
             .padding(.top, 16).padding(.bottom, 20)
         }
         .scrollPosition($position)

@@ -608,6 +608,14 @@ struct MyNotesPane: View {
             }
         }
         .onChange(of: text) { _, new in if new != base { schedule() } }
+        .onAppear {
+            #if DEBUG
+            // for captures: `-typeMyNotes <words>` adds the words as if typed, so what shows after typing can be seen
+            if let words = UserDefaults.standard.string(forKey: "typeMyNotes"), !words.isEmpty, !text.hasSuffix(words) {
+                text = text.isEmpty ? words : text + "\n" + words
+            }
+            #endif
+        }
         .onDisappear { if state == .saving { save() } }
         // leaving Yogurt (home swipe, a call, the lock) saves what's typed now, not a second later
         .onChange(of: phase) { _, now in if now != .active, state == .saving { save() } }

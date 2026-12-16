@@ -32,7 +32,12 @@ final class PreviewSyncEngine: SyncEngineProtocol {
     }
 
     /// For screenshots of the pill (DEBUG launch argument -previewStatus).
-    func show(_ status: ConnectionStatus) { self.status = status }
+    /// With `hold`, the status stays: the pretend computer doesn't come back into reach when an edit asks to sync.
+    func show(_ status: ConnectionStatus, hold: Bool = false) {
+        self.status = status
+        held = hold
+    }
+    @ObservationIgnored private var held = false
     func showDiscovered(_ desktops: [DiscoveredDesktop]) { discovered = desktops }
 
     func pair(with desktop: DiscoveredDesktop, code: String) async throws {
@@ -42,7 +47,7 @@ final class PreviewSyncEngine: SyncEngineProtocol {
     }
 
     func syncNow() async {
-        guard showingSamples else { return }
+        guard showingSamples, !held else { return }
         let ops = store.pendingOps()
         status = .connected(Self.computerName, syncing: max(ops.count, 1))
         try? await Task.sleep(for: .milliseconds(ops.isEmpty ? 900 : 250))

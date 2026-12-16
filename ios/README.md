@@ -86,6 +86,8 @@ Useful launch arguments (DEBUG builds only):
 - `-previewStatus offline|syncing|searching|error`, `-previewComputer YES`
 - `-openMeeting <id>` (with `-openAtMs <ms>`: the transcript at that moment), `-openTab summary|mine|transcript`
 - `-openSearch <words>`, `-openAsk <question>` (empty: just the Ask screen), `-previewNoAppleIntelligence YES`
+- `-typeMyNotes <words>` with `-openTab mine`: adds the words to My notes as if typed (with `-previewStatus offline`,
+  the line about changes waiting for the computer shows a second later)
 - `-askPlace computer|phone` (where Ask sends questions), `-previewAskFails YES` (the sample computer doesn't answer)
 - `-openSettings YES`, `-openConnect YES`, `-openRecord YES -previewRecording YES`
 - `-phoneFolders YES|NO`: folders made and edited on the phone (on in DEBUG builds; never in a release build)
