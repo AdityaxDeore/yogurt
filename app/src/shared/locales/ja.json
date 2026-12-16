@@ -643,7 +643,6 @@
   "Add a note, like shorter or in Spanish": "短めに、スペイン語で、などの指示を追加",
   "Waiting for Yogurt AI to download": "Yogurt AIのダウンロードを待機中",
   "Stop summarizing": "要約の作成を停止",
-  "No summary yet.": "まだ要約はありません。",
   "This window couldn't be displayed.": "このウィンドウを表示できませんでした。",
   "{current} of {count}": {
     "one": "{count} 件中 {current} 件目",
