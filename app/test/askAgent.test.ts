@@ -16,7 +16,7 @@ async function rig() {
   const ids = seed(store), library = new Library(store.db)
   const embedder = createEmbedder({ engine: new FakeEngine(), modelPath: () => undefined, id: 'fake', dims: 768 })
   const indexer = createIndexer({ store, library, embedder, queue: createQueue({ recording: () => false, smallMac: false }) })
-  indexer.ensure(library.finished().map(m => m.id))
+  await indexer.ensure(library.finished().map(m => m.id))
   const d = { store, library, embedder, indexer }
   return { ...d, ids, tools: (scope?: string[]) => createAskTools(d, { now, scope }) }
 }
@@ -126,7 +126,7 @@ it('a title match only narrows the head start when those meetings hold the rest 
   t.store.addSegments([{ meetingId: plain.id, track: 'them', speaker: null, text: 'Let us look at the roadmap.', startMs: 0, endMs: 1000 }])
   const planning = t.store.createMeeting({ title: 'Planning', startedAt: now2 - 86_400_000, endedAt: now2 - 86_340_000, eventId: null, app: null, attendees: [], state: 'done' })
   t.store.addSegments([{ meetingId: planning.id, track: 'them', speaker: null, text: 'The Lisbon offsite moves to May.', startMs: 0, endMs: 1000 }])
-  t.indexer.ensure([plain.id, planning.id])
+  await t.indexer.ensure([plain.id, planning.id])
   // "in some meeting" is not the meeting titled "Meeting" when that one never mentions Lisbon
   expect(t.tools().headStart('what was the thing about lisbon we talked about in some meeting').searchIds ?? []).not.toEqual([plain.id])
   // a title still narrows when its meeting holds the rest
@@ -136,7 +136,7 @@ it('search by meaning also counts the exact words, so a name like "lisbon" is fo
   const t = await rig(), at = now - 3_600_000
   const m = t.store.createMeeting({ title: 'Planning', startedAt: at, endedAt: at + 60_000, eventId: null, app: null, attendees: [], state: 'done' })
   t.store.addSegments([{ meetingId: m.id, track: 'them', speaker: null, text: 'The Lisbon offsite moves to May.', startMs: 0, endMs: 1000 }])
-  t.indexer.ensure([m.id])
+  await t.indexer.ensure([m.id])
   // a meaning model that finds nothing close
   const tools = createAskTools({ ...t, embedder: { ready: () => true, query: async () => undefined } }, { now })
   const got = await tools.call('search_meaning', { question: 'what was the thing about lisbon we talked about in some meeting', meeting_ids: null })

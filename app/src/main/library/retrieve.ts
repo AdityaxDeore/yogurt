@@ -77,7 +77,7 @@ export async function retrieve(d: Deps, question: string, o: { now: number; scop
   // how "it" went needs to know which meeting: with nothing narrowing them, search like any question
   if (kind === 'overview' && !narrowed) kind = 'find'
   if (!meetings.length) return { kind, filters, items: [] }
-  d.indexer.ensure(ids)
+  await d.indexer.ensure(ids)
 
   const lineAt = new Map<number, number>()
   const words = d.library.wordHits(wordsOf(filters.rest), narrowed ? ids : undefined, 300, lineAt).slice(0, EACH)

@@ -1009,7 +1009,7 @@ app.whenReady().then(() => {
   ipcMain.handle('transcript:restore', (_e, id: unknown, ids: unknown) => {
     if (!isId(id)) return
     store.showSegments(id, Array.isArray(ids) ? ids.filter((x): x is number => Number.isInteger(x)) : undefined)
-    void indexer.schedule()
+    void indexer.changed(id)
     win?.webContents.send('transcript:speakers', id)
     sendWidgetTranscript('transcript:speakers', id)
     notes.refresh(id)
@@ -1070,7 +1070,7 @@ app.whenReady().then(() => {
   const library = new Library(store.db)
   const indexer = createIndexer({ store, library, embedder, queue })
   indexerRef = indexer
-  // found on disk at every launch: the catch-up's pass covers that (one pass, not two: each reads every transcript line)
+  // found on disk at every launch: the catch-up's pass covers that (one pass over the library, not two)
   let launchIndexed = false
   setup.onEmbedModel(() => { if (launchIndexed) void indexer.schedule() })
   onMeetingStop(() => queue.recordingChanged())
@@ -1141,8 +1141,8 @@ app.whenReady().then(() => {
     store, queue, model, language: meetingLanguage, onStop: onMeetingStopSaved, named: (id) => callNames.finished(id), earlier: (id) => readAhead.parts(id), me,
     transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id) },
     send: (v) => win?.webContents.send('notes:changed', v),
-    // the notes are written: the meeting goes into the library for chat across meetings
-    changed: () => { win?.webContents.send('meetings:changed'); void indexer.schedule() },
+    // the notes are written: the meeting goes into the library for chat across meetings (it alone is looked at, never the library)
+    changed: (id) => { win?.webContents.send('meetings:changed'); void indexer.changed(id) },
   })
   if (!isFake() && process.env.NODE_ENV !== 'test') {
     const stalls = watchMainThread(() => `recording=${!!activeMeeting()} writing=${notes.writing()} dictating=${dictating}`)
@@ -1175,7 +1175,7 @@ app.whenReady().then(() => {
     },
     draft:id=>win?.webContents.send('transcript:draft',id),
     changed: (id,replaced) => {
-      win?.webContents.send('meetings:changed');if(replaced){win?.webContents.send('transcript:replaced',id);void indexer.schedule()}
+      win?.webContents.send('meetings:changed');if(replaced){win?.webContents.send('transcript:replaced',id);void indexer.changed(id)}
       // read again with the bigger whisper: notes nobody edited were written from the small one's transcript, so they are written again
       if(replaced&&!store.meeting(id)?.summaryManual&&rereads?.reread(id)&&store.notes(id).enhanced?.trim()&&!store.notes(id).edited)void notes.writeAgain(id)
     },
@@ -1376,7 +1376,7 @@ app.whenReady().then(() => {
     settings: () => preferences.read(),
     changed: (what) => { if (what === 'folders') foldersChanged(); else win?.webContents.send('meetings:changed') },
     // a meeting from another notes app: on home, in the library for Ask, and offered a folder like any other
-    imported: (id) => { win?.webContents.send('meetings:changed'); void indexer.schedule(); folderSuggestions.schedule(id) },
+    imported: (id) => { win?.webContents.send('meetings:changed'); void indexer.changed(id); folderSuggestions.schedule(id) },
     rename: (id, title) => !!renameMeeting(id, title),
     setAttendees: (id, people) => setPeople(id, people),
     linkEvent: (id, eventId, day) => linkMeetingEvent(id, eventId, day).catch(() => false),
@@ -1557,7 +1557,8 @@ app.whenReady().then(() => {
   onMeetingStart(reminder.started)
   onMeetingStop(reminder.stopped)
   ipcMain.handle('meetings:take-recording-reminder', () => reminder.take())
-  onMeetingChange(() => win?.webContents.send('meetings:changed'))
+  // a new title or other people change what the library holds of the meeting: it alone is looked at
+  onMeetingChange((m) => { win?.webContents.send('meetings:changed'); void indexer.changed(m.id) })
   ipcMain.handle('meetings:get', (_e, id: unknown) => {
     const m = isId(id) ? getMeeting(id) : undefined
     if (m) store.noteOpened(m.id)

@@ -175,7 +175,7 @@ export function createAskTools(d: Deps, o: { now: number; scope?: string[]; loca
       }
       if (!d.embedder.ready()) return { unavailable: true, items: [], step: { kind: 'meaning', query, count: 0 }, note: 'Meaning search is unavailable. Use search_words.' }
       const meetingIds = meetings.map(m => m.id)
-      d.indexer.ensure(meetingIds)
+      await d.indexer.ensure(meetingIds)
       const vector = await d.embedder.query(context?.previousQuestion ? `${context.previousQuestion}\n${query}` : query)
       // meaning alone misses exact names ("android" in a long question): words count too, fused as in one-shot Ask
       const words = d.library.wordHits(wordsOf(topic), meetingIds).slice(0, 50)

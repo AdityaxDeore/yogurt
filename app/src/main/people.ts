@@ -15,10 +15,11 @@ export function rememberPeople(db: DatabaseSync, people: Person[], at = Date.now
   }
 }
 export function resolvePeople(db: DatabaseSync, people: Person[]): Person[] {
-  const get = db.prepare('SELECT * FROM people WHERE email = ?')
+  // prepared at the first address: most calls are one of many (a meeting each) and many meetings have none
+  let get: ReturnType<DatabaseSync['prepare']> | undefined
   return people.map(p => {
     if (!p.email?.trim()) return p
-    const email = personEmail(p.email), row = get.get(email) as PersonRow | undefined
+    const email = personEmail(p.email), row = (get ??= db.prepare('SELECT * FROM people WHERE email = ?')).get(email) as PersonRow | undefined
     return { email, name: resolvedPersonName(email, row?.display_name ?? null, row ? [...JSON.parse(row.seen_names), p.name] : [p.name]) }
   })
 }
