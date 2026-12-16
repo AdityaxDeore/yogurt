@@ -2,6 +2,31 @@ import { dayLabel, daysAgo, timeOf } from '../../shared/dates'
 import { language, t } from '../../shared/i18n'
 import { weekStartsOn, type MeetingRail, type RailBucket, type RailUnit } from '../../shared/meetingRail'
 
+/** Date rail fade and idle times in milliseconds. */
+export const RAIL_TIMING = { fadeIn: 140, hold: 1500, fadeOut: 350 } as const
+
+/** Start the idle delay after the last scroll or when the last interaction ends. */
+export function railActivity(show: (visible: boolean) => void) {
+  type Reason = 'pointer' | 'focus' | 'drag' | 'preview'
+  const active = new Set<Reason>()
+  let idle: ReturnType<typeof setTimeout> | undefined
+  const reveal = () => {
+    clearTimeout(idle)
+    show(true)
+    if (!active.size) idle = setTimeout(() => show(false), RAIL_TIMING.hold)
+  }
+  return {
+    scroll: reveal,
+    hold(reason: Reason, on: boolean) {
+      if (active.has(reason) === on) return
+      if (on) active.add(reason)
+      else active.delete(reason)
+      reveal()
+    },
+    dispose() { clearTimeout(idle); active.clear(); show(false) },
+  }
+}
+
 /** Like search, follow the device's regional week even if the person chose a different language for the app. */
 export function railWeekStart(lang: string, locale = globalThis.navigator?.language): number {
   return weekStartsOn(locale || lang)

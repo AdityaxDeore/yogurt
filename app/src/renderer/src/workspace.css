@@ -1096,6 +1096,9 @@ pre.answer-word { display:block; }
   position:sticky;top:calc(-1 * var(--top-gap));z-index:4;
   display:flex;block-size:0;margin-block:calc(-1 * var(--top-gap)) var(--top-gap);pointer-events:none;
 }
+/* Keep the nav and its one tab stop available while the whole overlay is transparent. */
+.meeting-dates[data-visible=false] { opacity:0; }
+.meeting-dates[data-visible=false] .meeting-rail-ticks { pointer-events:none; }
 .meeting-month { position:relative;inline-size:min(100%,var(--library-width));margin-inline:auto; }
 /* Cover the rows before revealing the month, even on the first frame of a fast scroll. */
 .meeting-month[data-shown=true]::before {
@@ -1155,10 +1158,12 @@ pre.answer-word { display:block; }
 .meeting-rail-card p>span { flex:none;color:var(--muted);font-variant-numeric:tabular-nums; }
 .meeting-rail-card>div>div { color:var(--muted); }
 @media (prefers-reduced-motion:no-preference) {
+  .meeting-dates[data-visible] { transition:opacity var(--rail-fade) ease-in-out; }
+  .meeting-dates[data-visible=true] { transition-timing-function:ease-out; }
   .meeting-rail-tick>i { transition:transform var(--dur-micro) var(--ease-out),opacity var(--dur-micro) var(--ease-out); }
   .meeting-rail-ticks[data-scrubbing=true] i,.meeting-rail-tick[data-pressed=true]>i { transition:none; }
   .meeting-rail-card>div { transition:opacity var(--dur-micro) var(--ease-out); }
-  .meeting-rail-card>div[data-open=true],.meeting-month[data-shown=true]>span { transition:opacity var(--dur-base) var(--ease-out); }
+  .meeting-rail-card>div[data-open=true],.meeting-dates:not([data-visible]) .meeting-month[data-shown=true]>span { transition:opacity var(--dur-base) var(--ease-out); }
   .native-library[data-scrolling] .meeting-rail-card>div[data-open=false] { transition:none; }
   .native-meeting-day>h2[tabindex]:not([data-landed])::before { transition:opacity var(--dur-surface) var(--ease-out); }
   .native-library[data-landing] :is(.meeting-month>span,.meeting-rail-tick>i,.meeting-rail-card>div) { transition:none; }

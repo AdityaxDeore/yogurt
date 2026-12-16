@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import { meetingAt, type MeetingLayout } from '../meetingLayout'
 import { t } from '../../../shared/i18n'
@@ -6,7 +6,7 @@ import { railBuckets, railStart, type MeetingRail as Rail } from '../../../share
 import { visibleFocus } from '../focusNavigation'
 import { useLanguage } from '../i18n'
 import { useReducedMotion } from '../motion'
-import { fullTicks, monthLabel, railCard, railKey, railVisible, railWindow, TICK_PITCH, tickName, ticksOnScreen, tickStep, railWeekStart } from '../meetingRail'
+import { fullTicks, monthLabel, RAIL_TIMING, railActivity, railCard, railKey, railVisible, railWindow, TICK_PITCH, tickName, ticksOnScreen, tickStep, railWeekStart } from '../meetingRail'
 
 type ListDays = { month: number; labelled: boolean; first: number; last: number; top: number; bottom: number; listHeight: number; screen: number; outset: number }
 type RailProps = {
@@ -74,21 +74,27 @@ export function MeetingDates({ root, layout, day, failed, onJump }: RailProps & 
   const rail = useMemo(() => railBuckets(layout.slots, weekStart, previous.current), [layout, weekStart])
   useLayoutEffect(() => { previous.current = rail.unit }, [rail])
   const days = useListDays(root, layout)
+  const [visible, setVisible] = useState(false)
+  const [activity] = useState(() => railActivity(setVisible))
   if (!days) return null
-  return <div className="meeting-dates" style={{ '--pane-height': `${days.screen}px`, '--rail-outset': `${days.outset}px` } as CSSProperties}>
+  const eligible = days.outset > 0 && railVisible({ rail, ...days })
+  return <div className="meeting-dates" data-visible={eligible ? visible : undefined} style={{
+    '--pane-height': `${days.screen}px`, '--rail-outset': `${days.outset}px`,
+    '--rail-fade': `${visible ? RAIL_TIMING.fadeIn : RAIL_TIMING.fadeOut}ms`,
+  } as CSSProperties}>
     <div className="meeting-month" aria-hidden="true" data-shown={days.labelled}>
       <span>{monthLabel(days.month)}</span>
     </div>
-    {days.outset > 0 && railVisible({ rail, ...days }) &&
-      <MeetingRail rail={rail} weekStart={weekStart} days={days} root={root} day={day} failed={failed} onJump={onJump} />}
+    {eligible && <MeetingRail rail={rail} weekStart={weekStart} days={days} root={root} day={day}
+      failed={failed} onJump={onJump} activity={activity} />}
   </div>
 }
 
 const INTENT = 100, AFTER_SCROLL = 200, AFTER_DRAG = 500
 
 /** One scrub surface, one keyboard tab stop. Only activation moves the list. */
-function MeetingRail({ rail, weekStart, days, root, day, failed, onJump }: RailProps & {
-  rail: Rail; weekStart: number; days: ListDays
+function MeetingRail({ rail, weekStart, days, root, day, failed, onJump, activity }: RailProps & {
+  rail: Rail; weekStart: number; days: ListDays; activity: ReturnType<typeof railActivity>
 }) {
   const { buckets, unit } = rail
   const lang = useLanguage()
@@ -157,52 +163,70 @@ function MeetingRail({ rail, weekStart, days, root, day, failed, onJump }: RailP
   }, [focus, focused, stop])
   useLayoutEffect(() => { if (failed && pressed != null) close() }, [failed, pressed])
 
+  useLayoutEffect(() => { activity.hold('preview', expanded) }, [activity, expanded])
+
+  // The first move can land directly on a hidden tick. Read it on the list so the
+  // preview works without another move or a transparent surface intercepting clicks.
+  const trackPointer = useEffectEvent((e: PointerEvent) => {
+    if (e.pointerType === 'touch' || !list.current) return
+    const box = list.current.getBoundingClientRect()
+    const near = box.width > 0 && e.type !== 'pointerleave' &&
+      (document.documentElement.dir === 'rtl' ? e.clientX <= box.right + 8 : e.clientX >= box.left - 8)
+    activity.hold('pointer', near)
+    if (near && e.clientX >= box.left && e.clientX < box.right && e.clientY >= box.top && e.clientY < box.bottom) {
+      if (!e.buttons) preview((e.clientY - box.top) / TICK_PITCH)
+      return
+    }
+    if (held >= 0 && !e.buttons) return
+    if (held < 0 && pointer == null && !intent.current) return
+    if (focused >= 0 && document.activeElement?.matches(visibleFocus)) keyboard(focused)
+    else close()
+  })
+
   useEffect(() => {
+    const column = list.current!
     const scrolled = () => { quietUntil.current = Math.max(quietUntil.current, performance.now() + AFTER_SCROLL); close() }
     const dragged = () => { quietUntil.current = performance.now() + AFTER_DRAG; close() }
     const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
-    const column = list.current!
-    root.addEventListener('meetingjump', scrolled)
-    root.addEventListener('scroll', scrolled, { passive: true })
-    column.addEventListener('wheel', scrolled, { passive: true })
-    window.addEventListener('dragend', dragged)
-    window.addEventListener('keydown', escape)
-    window.addEventListener('blur', close)
-    return () => {
-      root.removeEventListener('meetingjump', scrolled)
-      root.removeEventListener('scroll', scrolled)
-      column.removeEventListener('wheel', scrolled)
-      window.removeEventListener('dragend', dragged)
-      window.removeEventListener('keydown', escape)
-      window.removeEventListener('blur', close)
-      cancel()
-    }
-  }, [root])
+    const release = () => activity.hold('drag', false)
+    const reset = () => { activity.hold('pointer', false); release(); close() }
+    const listeners = new AbortController()
+    const options = { passive: true, signal: listeners.signal }
+    root.addEventListener('scroll', () => { activity.scroll(); scrolled() }, options)
+    root.addEventListener('meetingjump', scrolled, options)
+    column.addEventListener('wheel', scrolled, options)
+    root.addEventListener('pointerenter', trackPointer, options)
+    root.addEventListener('pointermove', trackPointer, options)
+    root.addEventListener('pointerleave', trackPointer, options)
+    // A press can end outside both the ticks and the list.
+    window.addEventListener('pointerup', release, { ...options, capture: true })
+    window.addEventListener('pointercancel', reset, { ...options, capture: true })
+    window.addEventListener('dragend', dragged, options)
+    window.addEventListener('keydown', escape, options)
+    window.addEventListener('blur', reset, options)
+    return () => { listeners.abort(); cancel(); activity.dispose() }
+  }, [root, activity])
 
   return <nav className="meeting-rail" aria-label={t('Meeting dates')}
+    onFocus={() => activity.hold('focus', true)}
+    onBlur={e => {
+      if (e.currentTarget.contains(e.relatedTarget)) return
+      activity.hold('focus', false)
+      setFocus(undefined)
+      close()
+    }}
     style={{ '--rail-height': `${size * TICK_PITCH}px`, '--rail-pitch': `${TICK_PITCH}px` } as CSSProperties}>
     <div ref={list} className="meeting-rail-ticks" data-scrubbing={pointer != null}
-      onPointerMove={e => {
-        if (!e.buttons && e.pointerType !== 'touch') preview((e.clientY - e.currentTarget.getBoundingClientRect().top) / TICK_PITCH)
-      }}
       onPointerDown={e => {
         if (e.button !== 0) return
+        activity.hold('drag', true)
         e.preventDefault()
         cancel()
         const y = (e.clientY - e.currentTarget.getBoundingClientRect().top) / TICK_PITCH
         setPressed(buckets[Math.round(atPointer(y))].id)
       }}
-      onPointerCancel={close}
       onClick={e => {
         if (e.detail) jump(held >= 0 ? held : Math.round(atPointer((e.clientY - e.currentTarget.getBoundingClientRect().top) / TICK_PITCH)))
-      }}
-      onPointerLeave={e => {
-        if (held >= 0 && !e.buttons) return
-        if (focused >= 0 && document.activeElement?.matches(visibleFocus)) keyboard(focused)
-        else close()
-      }}
-      onBlur={e => {
-        if (!e.currentTarget.contains(e.relatedTarget)) { setFocus(undefined); close() }
       }}
       onKeyDown={e => {
         if (e.altKey || e.metaKey || e.ctrlKey) return
