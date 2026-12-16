@@ -68,7 +68,9 @@ enum FolderStyle {
         return UIImage(systemName: name) == nil ? "folder" : name
     }
 
-    private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
+    // nonisolated: SwiftUI resolves dynamic colours on its async render thread during animations; a provider
+    // closure inheriting the enum's main-actor isolation traps there (crash on picking an icon in the folder card)
+    nonisolated private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
     }
 }
