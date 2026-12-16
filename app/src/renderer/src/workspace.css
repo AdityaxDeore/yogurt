@@ -538,25 +538,29 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 }
 .chat-panel:not([aria-modal=true]) .app-toast-viewport { z-index:0; }
 [data-beside-ask] .app-toast-viewport { inset-inline-end:calc(anchor(--docked-ask start) + 12px);bottom:anchor(--docked-ask bottom); }
-.app-toast { position:absolute;inset-block-end:0;inset-inline-end:0;width:364px;max-width:100%;height:var(--toast-frontmost-height,var(--toast-height));border:1px solid var(--line);border-radius:12px;background:var(--float);color:var(--ink);box-shadow:var(--shadow);pointer-events:auto;outline:none;--gap:12px;z-index:calc(100 - var(--toast-index,0)); }
+/* A toast is one row, as wide as what it says and no wider than the stack: status, text, the action, close. */
+.app-toast { position:absolute;inset-block-end:0;inset-inline-end:0;width:max-content;max-width:100%;height:var(--toast-frontmost-height,var(--toast-height));border:1px solid var(--line);border-radius:12px;background:var(--float);color:var(--ink);box-shadow:var(--shadow);pointer-events:auto;outline:none;--gap:12px;z-index:calc(100 - var(--toast-index,0)); }
 .app-toast[data-expanded] { height:var(--toast-height); }
 /* The space under an open toast belongs to it, down to the toast below: the pointer never leaves the stack on its way
    across, so the stack stays open. The front toast has none, and nothing covers the controls under the stack. */
 .app-toast::after { content:"";position:absolute;inset-inline:-1px;top:100%;height:calc(min(var(--toast-index,0),1) * (.75rem + 2px)); }
 .app-toast[data-limited] { opacity:0; }
-/* The icon adds 24px to the short card; descriptions get enough width for long locale titles. */
-.app-toast:has(.app-toast-description) { width:420px; }
-.app-toast-content { display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;row-gap:8px;min-height:54px;padding-block:12px;padding-inline:40px 50px;overflow:hidden; }
+/* Behind the front toast the others take its width, so a closed stack is one neat deck whatever each one says. They
+   wait until their own text has faded, so it is never seen wrapping to the new width. */
+.app-toast:not(:has(>[data-behind])) { anchor-name:--toast-front; }
+.app-toast:has(>[data-behind]):not([data-expanded]) { animation:toast-deck 0s var(--dur-micro) forwards; }
+@keyframes toast-deck { to { width:anchor-size(--toast-front width); } }
+/* Every part is centred on the first line of text, which is as tall as the controls. Long text wraps under itself and
+   the controls keep that line. Text ends up 12px from the edges above and below it, the controls 8px. */
+.app-toast-content { --toast-line:28px;display:flex;align-items:flex-start;padding:8px;padding-inline-start:14px;overflow:hidden; }
 .app-toast-content[data-behind]:not([data-expanded]) { opacity:0; }
-/* Intrinsic text width moves the action below a wrapped message without measuring the card. */
-.app-toast-message { min-width:0;flex:1 1 auto;width:max-content;max-width:100%; }
-.app-toast-message:has(.app-toast-description) { flex-basis:100%; }
-.app-toast-title { min-width:0;font-size:13px;line-height:19px;font-weight:500;overflow-wrap:anywhere; }
-.app-toast-description { margin-block-start:4px;font-size:13px;line-height:19px;font-weight:400;color:var(--muted);overflow-wrap:anywhere; }
-.app-toast-status { position:absolute;inset-inline-start:16px;inset-block-start:19px;color:var(--ink); }
-.app-toast-content:has(.app-toast-description)>.app-toast-status { inset-block-start:14px; }
-.app-toast-content>.workspace-button { flex:none;margin-inline-start:auto; }
-.app-toast-content>.workspace-icon { position:absolute;inset-block-start:12px;inset-inline-end:10px; }
+.app-toast-status { flex:none;margin-block:calc((var(--toast-line) - 16px) / 2);margin-inline-end:8px;color:var(--ink); }
+.app-toast-message { flex:1 1 auto;min-width:0;padding-block:calc((var(--toast-line) - 20px) / 2); }
+.app-toast-title { font-size:13px;line-height:20px;font-weight:500;overflow-wrap:anywhere;text-wrap:pretty; }
+.app-toast-description { font-size:13px;line-height:20px;font-weight:400;color:var(--muted);overflow-wrap:anywhere;text-wrap:pretty; }
+.app-toast-content>.workspace-button { height:var(--toast-line);margin-inline-start:12px;padding-inline:10px; }
+.app-toast-content>.workspace-icon { width:var(--toast-line);height:var(--toast-line);margin-inline-start:4px; }
+.app-toast-message+.workspace-icon { margin-inline-start:8px; }
 .app-toast button:focus-visible { outline:2px solid var(--focus);outline-offset:2px; }
 
 /* The cited passage remains selectable text and keeps the same line boxes in every state. */
@@ -1001,7 +1005,7 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .meeting-drag-count { border-radius:5px;padding:2px 6px;background:var(--primary);color:var(--primary-ink);font-size:11px; }
 
 /* This confirmation and its Settings shortcut stay on one line. */
-.app-toast[data-kind=recording-deleted-toast] { inset-inline-start:auto;width:max-content;max-width:calc(100vw - 40px); }
+.app-toast[data-kind=recording-deleted-toast] { max-width:calc(100vw - 40px); }
 .app-toast[data-kind=recording-deleted-toast] :is(.app-toast-title,.workspace-button) { white-space:nowrap; }
 @media (prefers-reduced-motion:reduce) {
   .app-toast { filter:none!important; }

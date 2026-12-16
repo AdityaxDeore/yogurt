@@ -29,3 +29,17 @@ it('floats the attendee notice on the Ask row, so the footer reserves nothing fo
 it('keeps the pointer inside an open stack on its way from one toast to the next', () => {
   expect(css).toMatch(/^\.app-toast::after \{[^}]*top:100%;height:calc\(min\(var\(--toast-index,0\),1\) \* /m)
 })
+
+it('makes a toast as wide as what it says, on one row whose controls keep the first line when the text wraps', () => {
+  expect(css.match(/^\.app-toast \{([^}]+)\}/m)![1]).toContain('width:max-content;max-width:100%;')
+  const row = css.match(/^\.app-toast-content \{([^}]+)\}/m)![1]
+  expect(row).toContain('display:flex;align-items:flex-start;')
+  expect(row).not.toContain('flex-wrap')
+  expect(css).toMatch(/^\.app-toast-message \{[^}]*flex:1 1 auto;min-width:0;/m)
+})
+
+it('gives the toasts behind the front one its width once their text has faded, so a closed stack is one deck', () => {
+  expect(css).toContain('.app-toast:not(:has(>[data-behind])) { anchor-name:--toast-front; }')
+  expect(css).toContain('.app-toast:has(>[data-behind]):not([data-expanded]) { animation:toast-deck 0s var(--dur-micro) forwards; }')
+  expect(css).toContain('@keyframes toast-deck { to { width:anchor-size(--toast-front width); } }')
+})
