@@ -21,6 +21,7 @@ enum S {
     static let computerTitle = String(localized: "Already use Yogurt on your computer?")
     static let computerText = String(localized: "Connect them to see your computer's meetings here, and send what you record on your iPhone back.")
     static let connect = String(localized: "Connect")
+    static let connected = String(localized: "Connected")
     static let allSet = String(localized: "All set")
     static func connectedTo(_ name: String) -> String { String(localized: "Connected to \(name). You can change this any time in Settings.") }
     static let readyTitle = String(localized: "You're ready")

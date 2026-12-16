@@ -90,7 +90,8 @@ Useful launch arguments (DEBUG builds only):
 - `-typeMyNotes <words>` with `-openTab mine`: adds the words to My notes as if typed (with `-previewStatus offline`,
   the line about changes waiting for the computer shows a second later)
 - `-askPlace computer|phone` (where Ask sends questions), `-previewAskFails YES` (the sample computer doesn't answer)
-- `-openSync YES` (the sheet the sync glyph on Home opens)
+- `-openSync YES` (the sheet Home's computer button opens), `-syncPlacePreview B` (that button as a line under the
+  title, to compare with the capsule beside search and settings)
 - `-openSettings YES`, `-openConnect YES`, `-openRecord YES -previewRecording YES`
 - `-phoneFolders YES|NO`: folders made and edited on the phone (on in DEBUG builds; never in a release build)
 - `-openFolder <id>` or `-openFolderNamed <name>` (a folder's meetings), `-openFolders YES` (the folders list; with it
