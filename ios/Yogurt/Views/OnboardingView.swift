@@ -5,7 +5,8 @@ import YogurtKit
 /// speech recognition, the computer), then Ready. Every step can be put off with
 /// "Not now"; Settings has them all again. Permissions already on and a computer already paired are skipped.
 /// It is set like a note: one bold title, a line or two of plain words under it, small print in grey, and one wide
-/// button. The first screen has the recording screen's wash rising behind its button.
+/// button. The first screen has the recording screen's wash rising behind its button; each later one has a picture
+/// made of the app's own parts in the middle (hidden at very large text, where the words fill the screen).
 struct OnboardingView: View {
     enum Step: String, CaseIterable { case welcome, microphone, speech, computer, ready }
 
@@ -135,11 +136,14 @@ struct OnboardingView: View {
 
     // MARK: - Parts
 
+    /// Every step after the first has a picture: none of them leaves the middle of the screen empty.
     private func art(_ s: Step) -> OnboardingArtKind? {
         switch s {
+        case .welcome: nil
         case .microphone: .microphone
         case .speech: .speech
-        default: nil
+        case .computer: .computer(pairedName)
+        case .ready: .ready
         }
     }
 
