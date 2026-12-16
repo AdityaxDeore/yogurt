@@ -5,8 +5,7 @@ import YogurtKit
 /// name, how many meetings it holds, and "…" for its menu), and New folder as the last row. A tap on a folder closes
 /// the card and shows that folder's meetings. "…", or a press and hold, is Change icon, Rename and Delete; the first
 /// two open the folder's card and Delete asks first, each in this card's place. With many folders the list scrolls
-/// under the card's title. With an older Yogurt on the computer none of that is offered, and one quiet line under the
-/// list says the computer needs updating. The same place says when a change made here is waiting for the computer.
+/// under the card's title.
 struct FoldersCard: View {
     /// a folder was tapped: show its meetings
     let open: (String) -> Void
@@ -27,41 +26,31 @@ struct FoldersCard: View {
         let counts = model.folderCounts()
         // meetings still coming from the computer: a folder with none yet shows no count, not "0"
         let stillComing = model.engine.status.meetingsStillComing(holdsMeetings: true)
-        // an older Yogurt on the computer can't take folders made or changed here: they are only listed
-        let canEdit = model.canEditFolders
-        let waiting = canEdit && model.folderChangesWait
         // one card at a time on the screen: this one steps back while a folder's card or the question is up
         let alone = editing == nil && deleting == nil
         ModalCard(title: S.folders, close: close) {
             VStack(alignment: .leading, spacing: CardLayout.buttonGap) {
-                if canEdit || !folders.isEmpty {
-                    CardGroup {
-                        ForEach(Array(folders.enumerated()), id: \.element.id) { index, folder in
-                            row(folder, count: counts[folder.id] ?? 0, stillComing: stillComing, canEdit: canEdit)
-                                .cardRow(first: index == 0)
-                                .modifier(FolderEditMenu(on: canEdit,
-                                                         edit: { rename in editing = FolderDraft(folder: folder, rename: rename) },
-                                                         delete: { deleting = folder }))
-                        }
-                        if canEdit {
-                            CardOption(title: S.newFolder, accent: true, first: folders.isEmpty,
-                                       action: { editing = FolderDraft() }) {
-                                if !typeSize.isAccessibilitySize {
-                                    Image(systemName: "plus")
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(Theme.accent)
-                                        .frame(width: tile, height: tile)
-                                        .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: tile * 0.3, style: .continuous))
-                                        .accessibilityHidden(true)
-                                }
-                            }
-                            .accessibilityIdentifier("folders-new")
+                CardGroup {
+                    ForEach(Array(folders.enumerated()), id: \.element.id) { index, folder in
+                        row(folder, count: counts[folder.id] ?? 0, stillComing: stillComing)
+                            .cardRow(first: index == 0)
+                            .modifier(FolderEditMenu(edit: { rename in editing = FolderDraft(folder: folder, rename: rename) },
+                                                     delete: { deleting = folder }))
+                    }
+                    CardOption(title: S.newFolder, accent: true, first: folders.isEmpty,
+                               action: { editing = FolderDraft() }) {
+                        if !typeSize.isAccessibilitySize {
+                            Image(systemName: "plus")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                                .frame(width: tile, height: tile)
+                                .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: tile * 0.3, style: .continuous))
+                                .accessibilityHidden(true)
                         }
                     }
+                    .accessibilityIdentifier("folders-new")
                 }
-                if model.engine.takesFolderEdits == false {
-                    note(S.foldersNeedUpdate).accessibilityIdentifier("folders-need-update")
-                } else if waiting {
+                if model.folderChangesWait {
                     // as under a meeting's notes: the change is kept here and goes when the two next connect
                     note(S.changeQueued).accessibilityIdentifier("folders-waiting")
                 }
@@ -85,7 +74,7 @@ struct FoldersCard: View {
             .padding(.top, 2)
     }
 
-    private func row(_ folder: Folder, count: Int, stillComing: Bool, canEdit: Bool) -> some View {
+    private func row(_ folder: Folder, count: Int, stillComing: Bool) -> some View {
         let unknown = count == 0 && stillComing
         let spoken = unknown ? "" : S.meetingCount(count)
         let large = typeSize.isAccessibilitySize
@@ -122,10 +111,10 @@ struct FoldersCard: View {
                     .accessibilityLabel(folder.name)
                     .accessibilityValue(spoken)
                     .accessibilityIdentifier("folder-row-\(folder.id)")
-                    if canEdit { menuButton(folder).padding(.leading, menuGap).layoutPriority(1) }
+                    menuButton(folder).padding(.leading, menuGap).layoutPriority(1)
                 }
                 .padding(.leading, 14)
-                .padding(.trailing, canEdit ? 2 : 14)
+                .padding(.trailing, 2)
             } else {
                 HStack(spacing: 0) {
                     Button(action: tap) {
@@ -150,10 +139,10 @@ struct FoldersCard: View {
                     .accessibilityLabel(folder.name)
                     .accessibilityValue(spoken)
                     .accessibilityIdentifier("folder-row-\(folder.id)")
-                    if canEdit { menuButton(folder) }
+                    menuButton(folder)
                 }
                 .padding(.leading, 14)
-                .padding(.trailing, canEdit ? 2 : 14)
+                .padding(.trailing, 2)
             }
         }
     }
@@ -197,7 +186,6 @@ struct FoldersCard: View {
         guard !launched else { return }
         launched = true
         let d = UserDefaults.standard
-        guard model.canEditFolders else { return }
         var draft: FolderDraft?
         var doomed: Folder?
         if d.bool(forKey: "newFolder") { draft = FolderDraft() }

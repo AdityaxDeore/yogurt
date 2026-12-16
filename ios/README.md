@@ -107,7 +107,7 @@ Useful launch arguments (DEBUG builds only):
   card), `-searchState sheet-with|sheet-company|sheet-folder` (those lists, as sheets)
 - `-phoneFolders NO`: the app without folders made and edited on the phone (they are on in every build; only a
   DEBUG build can turn them off), `-previewOldComputer YES` (with `-sample YES`: the sample computer runs a Yogurt
-  that can't take folders made or changed on the phone, so that isn't offered)
+  that can't take folder edits, so changes stay on the phone until the sample computer is upgraded)
 - `-rowFolders none|dot|inline`: what a meeting's row on Home says about its folders. `none` (every build, and what a
   DEBUG build does without the argument): nothing, the filters above the list are where folders are. `dot`: a quiet
   dot per folder (two at most, no names) in one column at the row's trailing edge; not at the accessibility text

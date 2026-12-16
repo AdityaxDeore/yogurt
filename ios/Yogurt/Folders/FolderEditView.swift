@@ -41,7 +41,6 @@ struct FolderEditView: View {
             }
         }
         .onAppear(perform: appeared)
-        .onChange(of: model.canEditFolders, initial: true) { _, allowed in if !allowed { close() } }
     }
 
     private var editor: some View {
@@ -213,7 +212,6 @@ struct FolderEditView: View {
     }
 
     private func save() {
-        guard model.canEditFolders else { return }
         do {
             if let folder = draft.folder {
                 try model.saveFolder(folder, name: name, appearance: appearance)
@@ -256,11 +254,9 @@ struct FolderDeleteCard: View {
                 }
             }
         }
-        .onChange(of: model.canEditFolders, initial: true) { _, allowed in if !allowed { close() } }
     }
 
     private func delete() {
-        guard model.canEditFolders else { return }
         do {
             try model.deleteFolder(folder)
             close()

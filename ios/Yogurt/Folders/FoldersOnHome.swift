@@ -8,11 +8,9 @@ import YogurtKit
 /// always in reach and never scrolled away, one small button opens the list of folders, where each can be changed and
 /// a new one made. Pressing and holding a folder is the shortcut: Change icon, Rename and Delete, as its menu on the
 /// computer. Before the first folder exists the row is only "New folder" (with the Trash and All meetings when there
-/// is a Trash). With an older Yogurt on the computer, folders can't be made or changed from here, so neither is offered.
+/// is a Trash).
 struct HomeFolderRow: View {
     let folders: [Folder]
-    /// folders can be made, changed and deleted from here
-    let canEdit: Bool
     let hasTrash: Bool
     /// the folder whose meetings are showing, if one is
     let selected: String?
@@ -45,7 +43,7 @@ struct HomeFolderRow: View {
             }
             ForEach(folders) { folder in
                 chip(folder.name, dot: folder.appearance.color, on: selected == folder.id) { pickFolder(folder.id) }
-                    .modifier(FolderEditMenu(on: canEdit, edit: { rename in edit(folder, rename) }, delete: { delete(folder) }))
+                    .modifier(FolderEditMenu(edit: { rename in edit(folder, rename) }, delete: { delete(folder) }))
                     .accessibilityIdentifier("home-filter-\(folder.id)")
                     .wholeChip(in: room)
             }
@@ -55,7 +53,7 @@ struct HomeFolderRow: View {
                     .wholeChip(in: room)
             }
             // the way to the first folder; after that, folders are made in the list the end button opens
-            if folders.isEmpty && canEdit { newButton.wholeChip(in: room) }
+            if folders.isEmpty { newButton.wholeChip(in: room) }
         }
     }
 
@@ -115,23 +113,17 @@ struct HomeFolderRow: View {
     }
 }
 
-/// A folder's long press: Change icon, Rename and Delete, as its menu on the computer. No menu at all while folders
-/// can't be changed from here.
+/// A folder's long press: Change icon, Rename and Delete, as its menu on the computer.
 struct FolderEditMenu: ViewModifier {
-    let on: Bool
     /// true when the name is what is being changed
     let edit: (Bool) -> Void
     let delete: () -> Void
 
-    @ViewBuilder func body(content: Content) -> some View {
-        if on {
-            content.contextMenu {
-                Button { edit(false) } label: { Label(S.changeIcon, systemImage: "paintpalette") }
-                Button { edit(true) } label: { Label(S.rename, systemImage: "pencil") }
-                Button(role: .destructive) { delete() } label: { Label(S.deleteFolder, systemImage: "trash") }
-            }
-        } else {
-            content
+    func body(content: Content) -> some View {
+        content.contextMenu {
+            Button { edit(false) } label: { Label(S.changeIcon, systemImage: "paintpalette") }
+            Button { edit(true) } label: { Label(S.rename, systemImage: "pencil") }
+            Button(role: .destructive) { delete() } label: { Label(S.deleteFolder, systemImage: "trash") }
         }
     }
 }
@@ -173,9 +165,7 @@ struct NoteFolderPills: View {
     var body: some View {
         let _ = model.revision
         let folders = model.phoneFolders(of: meetingId)
-        if !model.canFileMeetings {
-            ForEach(folders) { folder in FolderPill(folder: folder) }
-        } else if folders.isEmpty {
+        if folders.isEmpty {
             Button(action: pick) {
                 HStack(spacing: 6) {
                     Image(systemName: "folder").font(.caption2).accessibilityHidden(true)

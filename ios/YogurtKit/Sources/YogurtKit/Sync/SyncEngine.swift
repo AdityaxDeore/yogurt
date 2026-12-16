@@ -116,9 +116,7 @@ public final class SyncEngine: SyncEngineProtocol {
     public private(set) var revision = 0
     /// iOS refuses the local network for Yogurt: nothing can be found until it's allowed in Settings
     public private(set) var localNetworkDenied = false
-    /// Whether the paired computer takes folders made, changed and deleted here, as its last hello said. Kept between
-    /// connections, so the screens offer the same while it is away. nil until it has said: no computer paired, or not
-    /// connected since pairing.
+    /// Whether the paired computer takes folder edits, as of its last hello. Nil until its first hello.
     public private(set) var takesFolderEdits: Bool?
 
     @ObservationIgnored private let store: Store
@@ -391,7 +389,6 @@ public final class SyncEngine: SyncEngineProtocol {
             try? vault.save(p)
             pairing = p
         }
-        // an older Yogurt on the computer leaves the word out (or sends no list): folders can't be changed from here
         rememberFolderEdits(s.hello.can.contains(Self.folderEdits))
         // this computer's database was replaced or started afresh: what is here came from another log
         if let epoch = s.hello.epoch, let mine = store.epoch, epoch != mine {

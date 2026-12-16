@@ -268,9 +268,7 @@ struct NoteView: View {
             Divider()
             Button { newTitle = m.title; renaming = true } label: { Label(S.rename, systemImage: "pencil") }
             if FolderFeature.isOn {
-                if model.canFileMeetings {
-                    Button { pickingFolder = true } label: { Label(S.addToFolder, systemImage: "folder") }
-                }
+                Button { pickingFolder = true } label: { Label(S.addToFolder, systemImage: "folder") }
             } else if model.engine.status.isPaired || !folders.isEmpty {
                 // folders are made on the computer: a phone on its own has none, so no menu that points there
                 Menu {

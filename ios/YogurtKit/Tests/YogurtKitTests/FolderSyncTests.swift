@@ -378,28 +378,41 @@ private func tempFoldersURL() -> URL {
 @MainActor @Suite struct FolderSyncEngineTests {
     /// Takes changes to folders as the computer does: a made folder joins its list, and every folder's record goes
     /// out again with its place in it.
-    private func takeFolderEdits(_ desk: FakeDesktop) {
-        var folders: [(id: String, name: String)] = [("f1", "Fruit")]
+    private func takeFolderEdits(_ rig: Rig, keeping kept: String? = nil) {
+        let desk = rig.desktop
+        var folders = rig.store.folders().map {
+            (id: $0.id, name: $0.name, icon: $0.appearance.icon.rawValue, color: $0.appearance.color.rawValue)
+        }
         desk.opReply = { body in
+            if let kept, body["kind"] as? String == kept { return .success(["applied": true, "kept": true]) }
             let id = body["folderId"] as? String ?? ""
             switch body["kind"] as? String {
             case "createFolder":
-                if !folders.contains(where: { $0.id == id }) { folders.append((id, body["name"] as? String ?? "")) }
+                if folders.contains(where: { $0.id == id }) { return .success(["applied": true]) }
+                folders.append((id, body["name"] as? String ?? "", body["icon"] as? String ?? "folder", body["color"] as? String ?? "default"))
             case "renameFolder":
                 guard let i = folders.firstIndex(where: { $0.id == id }) else { return .failure(.remote("gone")) }
                 folders[i].name = body["name"] as? String ?? ""
+            case "setFolderAppearance":
+                guard let i = folders.firstIndex(where: { $0.id == id }) else { return .failure(.remote("gone")) }
+                folders[i].icon = body["icon"] as? String ?? "folder"
+                folders[i].color = body["color"] as? String ?? "default"
             case "deleteFolder":
-                folders.removeAll { $0.id == id }
+                guard let i = folders.firstIndex(where: { $0.id == id }) else { return .success(["applied": true]) }
+                folders.remove(at: i)
                 desk.log.append(["entity": "folder", "id": id, "deleted": true])
-            case "addToFolder":
+            case "addToFolder", "removeFromFolder":
                 guard folders.contains(where: { $0.id == id }) else { return .failure(.remote("gone")) }
-                desk.log.append(["entity": "folderMembers", "id": id, "record": ["folderId": id, "meetingIds": [body["meetingId"] as? String ?? ""]]])
+                let ids = body["kind"] as? String == "addToFolder" ? [body["meetingId"] as? String ?? ""] : []
+                desk.log.append(["entity": "folderMembers", "id": id, "record": ["folderId": id, "meetingIds": ids]])
                 return .success(["applied": true])
             default:
                 return .success(["applied": true])
             }
             folders.sort { $0.name < $1.name }
-            for (position, folder) in folders.enumerated() { desk.addFolder(folder.id, name: folder.name, position: position) }
+            for (position, folder) in folders.enumerated() {
+                desk.addFolder(folder.id, name: folder.name, icon: folder.icon, color: folder.color, position: position)
+            }
             return .success(["applied": true])
         }
     }
@@ -417,7 +430,7 @@ private func tempFoldersURL() -> URL {
 
     @Test func aFolderMadeHereReachesTheComputerBeforeTheMeetingPutInIt() async throws {
         let rig = try await connectedRig()
-        takeFolderEdits(rig.desktop)
+        takeFolderEdits(rig)
         rig.engine.setForeground(false)
         let made = try rig.store.createFolder(name: "Apple ideas", appearance: FolderAppearance(icon: .rocket, color: .rose),
                                               at: Date(timeIntervalSince1970: 1_700_000_000))
@@ -444,7 +457,7 @@ private func tempFoldersURL() -> URL {
 
     @Test func theFolderNeverLeavesTheListWhileTheComputerAnswers() async throws {
         let rig = try await connectedRig()
-        takeFolderEdits(rig.desktop)
+        takeFolderEdits(rig)
         let made = try rig.store.createFolder(name: "Ideas")
         // looked at every time the computer is asked anything while the change goes: the folder is always there
         var missing = false
@@ -521,12 +534,8 @@ private func tempFoldersURL() -> URL {
         let rec = LocalRecording(id: "m1", title: "One", startedAt: start, endedAt: start.addingTimeInterval(1),
                                  attendees: [], audioURL: audio, myNotes: "", transcript: [], summary: nil)
         try rig.store.saveLocalRecording(rec)
-        #expect(rig.engine.canEditFolders)
         let made = try rig.store.createFolder(name: "Ideas")
-        try rig.store.changeFolder(made.id, name: "Plans", appearance: nil)
-        try rig.store.enqueue(PendingOp(Op(kind: .addToFolder, meetingId: rec.id, folderId: made.id)))
-        let waiting = rig.store.pendingOps().map(\.id)
-        #expect(rig.engine.foldersForFiling(in: rig.store).map(\.id) == [made.id])
+        #expect(rig.store.shownFolders() == [made])
 
         let hello = Gate()
         rig.network.holdOpen = { await hello.wait() }
@@ -535,17 +544,18 @@ private func tempFoldersURL() -> URL {
         #expect(await eventually { !rig.engine.discovered.isEmpty })
         try await rig.engine.pair(with: rig.engine.discovered[0], code: "123456")
         #expect(rig.engine.takesFolderEdits == nil)
-        #expect(!rig.engine.canEditFolders)
-        #expect(rig.engine.foldersForFiling(in: rig.store).isEmpty)
+        try rig.store.changeFolder(made.id, name: "Plans", appearance: nil)
+        try rig.store.enqueue(PendingOp(Op(kind: .addToFolder, meetingId: rec.id, folderId: made.id)))
+        let waiting = rig.store.pendingOps().map(\.id)
+        #expect(rig.store.shownFolders().map(\.name) == ["Plans"])
+        #expect(rig.store.shownMemberships()[rec.id] == [made.id])
+        #expect(rig.desktop.requests("op").isEmpty)
         hello.open()
 
         #expect(await eventually { rig.connected && rig.desktop.imported[rec.id] == 1 })
         #expect(rig.engine.takesFolderEdits == false)
-        #expect(!rig.engine.canEditFolders)
-        #expect(rig.engine.foldersForFiling(in: rig.store).isEmpty)
         rig.desktop.log.append(["entity": "folder", "id": "f1", "record": ["id": "f1", "name": "Fruit", "createdAt": 300]])
         await rig.engine.syncNow()
-        #expect(rig.engine.foldersForFiling(in: rig.store).map(\.id) == ["f1"])
         #expect(rig.store.shownFolders().map(\.name) == ["Fruit", "Plans"])
         #expect(rig.store.shownMemberships()[rec.id] == [made.id])
         #expect(rig.store.pendingOps().map(\.id) == waiting)
@@ -554,10 +564,9 @@ private func tempFoldersURL() -> URL {
         rig.engine.setForeground(false)
         rig.desktop.can = ["folderEdits"]
         rig.desktop.addFolder("f1", name: "Fruit", position: 0)
-        takeFolderEdits(rig.desktop)
+        takeFolderEdits(rig)
         rig.engine.setForeground(true)
         #expect(await eventually { rig.connected && rig.store.pendingOps().isEmpty })
-        #expect(rig.engine.canEditFolders)
         await rig.engine.syncNow()
         #expect(rig.desktop.requests("op").map { $0["kind"] as? String } == ["createFolder", "renameFolder", "addToFolder"])
         #expect(rig.store.folders().map(\.id) == ["f1", made.id])
@@ -566,28 +575,190 @@ private func tempFoldersURL() -> URL {
         #expect(rig.desktop.imported[rec.id] == 1)
     }
 
-    @Test func anOlderComputerIsNotSentFolderChangesButStillTakesMeetingsIntoItsFolders() async throws {
+    @Test func anOlderComputerStillTakesMeetingsIntoItsOwnFolders() async throws {
         let rig = try await connectedRig(can: [])
-        #expect(rig.engine.takesFolderEdits == false)
-        rig.desktop.addFolder("f2", name: "Later", position: 1)
-        await rig.engine.syncNow()
         let made = try rig.store.createFolder(name: "Ideas")
         try rig.store.enqueue(PendingOp(Op(kind: .addToFolder, meetingId: "m1", folderId: made.id)))
-        try rig.store.changeFolder("f1", name: "Renamed here", appearance: FolderAppearance(icon: .star, color: .rose))
-        try rig.store.deleteFolder("f2")
-        // into one of the computer's own folders: as it always worked, also with its rename waiting
+        try rig.store.changeFolder("f1", name: "Renamed here", appearance: nil)
+        takeFolderEdits(rig)
         try rig.store.enqueue(PendingOp(Op(kind: .addToFolder, meetingId: "m1", folderId: "f1")))
+        await rig.engine.syncNow()
+        #expect(rig.store.folderIds(of: "m1") == ["f1"])
+        #expect(rig.store.shownMemberships()["m1"] == ["f1", made.id])
         try rig.store.enqueue(PendingOp(Op(kind: .removeFromFolder, meetingId: "m1", folderId: "f1")))
         await rig.engine.syncNow()
 
         let sent = rig.desktop.requests("op")
         #expect(sent.map { $0["kind"] as? String } == ["addToFolder", "removeFromFolder"])
         #expect(sent.allSatisfy { $0["folderId"] as? String == "f1" })
-        // the rest waits for a computer that takes it, and keeps showing here
-        #expect(rig.store.pendingOps().map(\.op.kind) == [.createFolder, .addToFolder, .renameFolder, .setFolderAppearance, .deleteFolder])
-        #expect(rig.store.shownFolders().map(\.name) == ["Renamed here", "Ideas"])
-        #expect(rig.engine.foldersForFiling(in: rig.store).map(\.name) == ["Renamed here"])
+        #expect(rig.store.shownMemberships()["m1"] == [made.id])
+        #expect(rig.store.pendingOps().map(\.op.kind) == [.createFolder, .addToFolder, .renameFolder])
         #expect(rig.connected)
+    }
+
+    @Test func phoneChangesStayOverOlderRecordsAndArriveOnceInOrderAfterAnUpdate() async throws {
+        let rig = try await connectedRig(can: [])
+        rig.desktop.addFolder("f2", name: "Later", position: 1)
+        await rig.engine.syncNow()
+        let made = try rig.store.createFolder(name: "Weekend", appearance: FolderAppearance(icon: .plane, color: .blue))
+        let look = FolderAppearance(icon: .star, color: .rose)
+        try rig.store.enqueue(PendingOp(Op(kind: .addToFolder, meetingId: "m1", folderId: made.id)))
+        try rig.store.changeFolder("f1", name: "Plans", appearance: look)
+        try rig.store.deleteFolder("f2")
+        let waiting = rig.store.pendingOps().map(\.id)
+
+        // The older computer sends both folders again, without icons or colours, and a meeting in the deleted one.
+        for _ in 0..<2 {
+            for (id, name) in [("f1", "Fruit"), ("f2", "Later")] {
+                rig.desktop.log.append(["entity": "folder", "id": id, "record": ["id": id, "name": name, "createdAt": 300]])
+            }
+            rig.desktop.log.append(["entity": "folderMembers", "id": "f2", "record": ["folderId": "f2", "meetingIds": ["m1"]]])
+            await rig.engine.syncNow()
+            #expect(rig.connected)
+            #expect(rig.desktop.requests("op").isEmpty)
+            #expect(rig.store.pendingOps().map(\.id) == waiting)
+            #expect(rig.store.folders().map(\.name) == ["Fruit", "Later"])
+            #expect(rig.store.shownFolders().map(\.name) == ["Plans", "Weekend"])
+            #expect(rig.store.shownFolders().map(\.appearance) == [look, made.appearance])
+            #expect(rig.store.shownMemberships()["m1"] == [made.id])
+        }
+
+        let choices = try rig.store.searchCatalog().choices(.folder)
+        #expect(choices.map(\.name) == ["Weekend", "Plans"])
+        #expect(choices.map(\.count) == [1, 0])
+        var query = MeetingSearch()
+        query.toggle(try #require(choices.first))
+        #expect(try rig.store.searchResults(query, limit: 10).rows.map(\.id) == ["m1"])
+        query.text = "One"
+        #expect(try rig.store.searchTitles(query).map(\.id) == ["m1"])
+
+        try rig.store.enqueue(PendingOp(Op(kind: .removeFromFolder, meetingId: "m1", folderId: made.id)))
+        await rig.engine.syncNow()
+        #expect(rig.desktop.requests("op").isEmpty)
+        #expect(rig.store.shownMemberships()["m1"] == [])
+        #expect(try rig.store.searchResults(query, limit: 10).total == 0)
+
+        rig.engine.setForeground(false)
+        rig.desktop.can = ["folderEdits"]
+        rig.desktop.addFolder("f1", name: "Fruit", icon: "heart", color: "green", position: 0)
+        rig.desktop.addFolder("f2", name: "Changed on Mac", icon: "flag", color: "blue", position: 1)
+        takeFolderEdits(rig)
+        // Check between pull pages too, while the computer answers one change at a time.
+        rig.desktop.hold = { _, _ in
+            let shown = rig.store.shownFolders()
+            #expect(shown.map(\.name) == ["Plans", "Weekend"])
+            #expect(shown.map(\.appearance) == [look, made.appearance])
+            #expect((rig.store.shownMemberships()["m1"] ?? []).isEmpty)
+        }
+        rig.engine.setForeground(true)
+        #expect(await eventually { rig.connected && rig.store.pendingOps().isEmpty })
+        rig.desktop.hold = nil
+        rig.engine.setForeground(false)
+        rig.engine.setForeground(true)
+        #expect(await eventually { rig.connected })
+        await rig.engine.syncNow()
+        let sent = rig.desktop.requests("op")
+        #expect(sent.map { $0["kind"] as? String } == ["createFolder", "addToFolder", "renameFolder", "setFolderAppearance", "deleteFolder", "removeFromFolder"])
+        #expect(sent.map { $0["folderId"] as? String } == [made.id, made.id, "f1", "f1", "f2", made.id])
+        #expect(rig.store.folders().map(\.name) == ["Plans", "Weekend"])
+        #expect(rig.store.folders().map(\.appearance) == [look, made.appearance])
+        #expect(rig.store.folderIds(of: "m1").isEmpty)
+        #expect(rig.store.meeting("m1") != nil)
+    }
+
+    @Test func aRenameOnOneSideAndANewLookOnTheOtherBothStay() async throws {
+        let rig = try await connectedRig(can: [])
+        rig.desktop.addFolder("f2", name: "Later", position: 1)
+        await rig.engine.syncNow()
+        let look = FolderAppearance(icon: .star, color: .rose)
+        try rig.store.changeFolder("f1", name: "Plans", appearance: nil)
+        try rig.store.changeFolder("f2", name: nil, appearance: look)
+        rig.desktop.addFolder("f1", name: "Fruit", icon: "flag", color: "green", position: 0)
+        rig.desktop.addFolder("f2", name: "Work", position: 1)
+        await rig.engine.syncNow()
+        let shown = rig.store.shownFolders()
+        #expect(shown.map(\.name) == ["Plans", "Work"])
+        #expect(shown.map(\.appearance) == [FolderAppearance(icon: .flag, color: .green), look])
+        #expect(rig.desktop.requests("op").isEmpty)
+
+        rig.engine.setForeground(false)
+        rig.desktop.can = ["folderEdits"]
+        takeFolderEdits(rig)
+        rig.engine.setForeground(true)
+        #expect(await eventually { rig.connected && rig.store.pendingOps().isEmpty })
+        #expect(rig.desktop.requests("op").map { $0["kind"] as? String } == ["renameFolder", "setFolderAppearance"])
+        #expect(rig.store.shownFolders() == shown)
+    }
+
+    @Test func theComputerCanKeepTheLaterNameOrLookAndTakeTheOther() async throws {
+        for keepsName in [true, false] {
+            let rig = try await connectedRig(can: [])
+            let phoneLook = FolderAppearance(icon: .star, color: .rose)
+            let deskLook = FolderAppearance(icon: .flag, color: .green)
+            try rig.store.changeFolder("f1", name: "Plans", appearance: phoneLook, at: Date(timeIntervalSince1970: 3))
+            rig.desktop.addFolder("f1", name: "Work", icon: "flag", color: "green", position: 0)
+            await rig.engine.syncNow()
+            #expect(rig.store.shownFolders().first?.name == "Plans")
+            #expect(rig.store.shownFolders().first?.appearance == phoneLook)
+            #expect(rig.desktop.requests("op").isEmpty)
+
+            rig.engine.setForeground(false)
+            rig.desktop.can = ["folderEdits"]
+            takeFolderEdits(rig, keeping: keepsName ? "renameFolder" : "setFolderAppearance")
+            rig.engine.setForeground(true)
+            #expect(await eventually { rig.connected && rig.store.pendingOps().isEmpty })
+            await rig.engine.syncNow()
+            let sent = rig.desktop.requests("op")
+            #expect(sent.map { $0["kind"] as? String } == ["renameFolder", "setFolderAppearance"])
+            #expect(sent.map { $0["at"] as? Int } == [3000, 3000])
+            #expect(rig.store.shownFolders().first?.name == (keepsName ? "Work" : "Plans"))
+            #expect(rig.store.shownFolders().first?.appearance == (keepsName ? phoneLook : deskLook))
+        }
+    }
+
+    @Test func aDesktopDeleteWinsOverAPhoneRenameAndLookOrAnotherDelete() async throws {
+        let rig = try await connectedRig(can: [])
+        rig.desktop.addFolder("f2", name: "Later", position: 1)
+        await rig.engine.syncNow()
+        try rig.store.changeFolder("f1", name: "Plans", appearance: FolderAppearance(icon: .star, color: .rose))
+        try rig.store.deleteFolder("f2")
+        for id in ["f1", "f2"] { rig.desktop.log.append(["entity": "folder", "id": id, "deleted": true]) }
+        await rig.engine.syncNow()
+        #expect(rig.store.shownFolders().isEmpty)
+        #expect(rig.desktop.requests("op").isEmpty)
+
+        rig.engine.setForeground(false)
+        rig.desktop.can = ["folderEdits"]
+        takeFolderEdits(rig)
+        rig.engine.setForeground(true)
+        #expect(await eventually { rig.connected && rig.store.pendingOps().isEmpty })
+        await rig.engine.syncNow()
+        #expect(rig.desktop.requests("op").map { $0["kind"] as? String } == ["renameFolder", "setFolderAppearance", "deleteFolder"])
+        #expect(rig.store.shownFolders().isEmpty)
+    }
+
+    @Test func foldersMadeWithTheSameNameAreSeparateOnlyForDifferentIds() async throws {
+        let rig = try await connectedRig(can: [])
+        let made = try rig.store.createFolder(name: "Fruit", appearance: FolderAppearance(icon: .heart, color: .rose))
+        #expect(rig.store.shownFolders().map(\.id) == ["f1", made.id])
+        rig.desktop.log.append(["entity": "folder", "id": made.id, "record": ["id": made.id, "name": "Old name", "createdAt": 300]])
+        await rig.engine.syncNow()
+        #expect(rig.desktop.requests("op").isEmpty)
+        #expect(rig.store.shownFolders().map(\.id) == ["f1", made.id])
+        #expect(rig.store.shownFolders().last == made)
+
+        // The computer already has this id. It acknowledges the create without changing its copy.
+        rig.engine.setForeground(false)
+        rig.desktop.can = ["folderEdits"]
+        rig.desktop.addFolder(made.id, name: "Fruit", icon: "flag", color: "blue", position: 1)
+        takeFolderEdits(rig)
+        rig.engine.setForeground(true)
+        #expect(await eventually { rig.connected && rig.store.pendingOps().isEmpty })
+        await rig.engine.syncNow()
+        #expect(rig.desktop.requests("op").map { $0["kind"] as? String } == ["createFolder"])
+        #expect(rig.store.shownFolders().map(\.id) == ["f1", made.id])
+        #expect(rig.store.shownFolders().map(\.name) == ["Fruit", "Fruit"])
+        #expect(rig.store.shownFolders().last?.appearance == FolderAppearance(icon: .flag, color: .blue))
     }
 
     @Test func whatTheComputerCanTakeIsRememberedWhileItIsAway() async throws {
@@ -598,15 +769,13 @@ private func tempFoldersURL() -> URL {
         // the app starts again with the computer out of reach
         let later = SyncEngine(store: rig.store, vault: rig.vault, network: FakeNetwork(FakeDesktop()), defaults: rig.defaults, config: testConfig())
         #expect(later.takesFolderEdits == false)
-        #expect(!later.canEditFolders)
 
         // the computer is updated: known from its next hello
         rig.desktop.can = ["folderEdits"]
         rig.engine.setForeground(true)
         #expect(await eventually { rig.connected })
-        #expect(rig.engine.takesFolderEdits == true)
         rig.engine.setForeground(false)
-        #expect(rig.engine.canEditFolders)
+        #expect(rig.engine.takesFolderEdits == true)
 
         // another pairing starts from not knowing
         rig.engine.unpair()
@@ -648,13 +817,13 @@ private func tempFoldersURL() -> URL {
         #expect(rig.store.shownFolders() == [made])
 
         // the first computer paired gets it
-        takeFolderEdits(rig.desktop)
+        takeFolderEdits(rig)
         rig.engine.setForeground(true)
         rig.engine.lookForComputers(true)
         #expect(await eventually { !rig.engine.discovered.isEmpty })
         try await rig.engine.pair(with: rig.engine.discovered[0], code: "123456")
         #expect(await eventually { rig.connected && rig.store.pendingOps().isEmpty })
         #expect(rig.desktop.requests("op").map { $0["kind"] as? String } == ["createFolder"])
-        #expect(rig.store.folders().map(\.name) == ["Fruit", "Ideas"])
+        #expect(rig.store.folders().map(\.name) == ["Ideas"])
     }
 }

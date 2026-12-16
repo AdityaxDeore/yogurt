@@ -71,12 +71,7 @@ extension AppModel {
     /// How many meetings each folder holds, not counting the Trash (as the computer counts them).
     func folderCounts() -> [String: Int] {
         guard FolderFeature.isOn else { return [:] }
-        let active = Set(store.meetings().map(\.id))
-        var out: [String: Int] = [:]
-        for (meeting, ids) in store.shownMemberships() where active.contains(meeting) {
-            for id in ids { out[id, default: 0] += 1 }
-        }
-        return out
+        return (try? store.shownFolderCounts()) ?? [:]
     }
 
     /// The folders a question can be asked about: the ones the computer has, under the name they show by here.
@@ -85,15 +80,9 @@ extension AppModel {
         return store.shownFolders(includingLocal: false)
     }
 
-    var canEditFolders: Bool { engine.canEditFolders }
-
-    /// Only offer the picker when there is a destination or the person can make one.
-    var canFileMeetings: Bool { canEditFolders || !engine.foldersForFiling(in: store).isEmpty }
-
-    /// A folder made, changed or deleted here is waiting for the computer, which is paired but not connected right
-    /// now. A phone on its own says nothing about waiting, as with a meeting's edits.
+    /// Only a computer that already takes folder changes can receive them on the next connection.
     var folderChangesWait: Bool {
-        guard engine.status.isPaired else { return false }
+        guard engine.takesFolderEdits == true else { return false }
         if case .connected = engine.status { return false }
         return store.pendingOps().contains { $0.op.kind.isFolderEdit }
     }
@@ -126,11 +115,11 @@ extension AppModel {
         Task { await engine.syncNow() }
     }
 
-    /// Puts a meeting in a folder or takes it out, on the computer too (the text says when that has to wait). Into a
-    /// folder made here and not sent yet, the meeting goes to the computer after the folder.
+    /// A meeting filed in a new folder goes to the computer after the folder.
     @discardableResult
     func setFolder(_ folder: Folder, holds: Bool, meeting meetingId: String) throws -> String? {
-        try send(Op(kind: holds ? .addToFolder : .removeFromFolder, meetingId: meetingId, folderId: folder.id))
+        let note = try send(Op(kind: holds ? .addToFolder : .removeFromFolder, meetingId: meetingId, folderId: folder.id))
+        return engine.takesFolderEdits == true ? note : nil
     }
 
     #if DEBUG

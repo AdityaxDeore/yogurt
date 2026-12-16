@@ -1,22 +1,10 @@
 import Foundation
 
-// Folders are the computer's, like meetings and notes. A folder made, renamed, given another icon or colour, or
-// deleted on the phone is queued for the computer like any other edit. Until the computer has answered, it shows by
-// laying the queued changes over what the computer last sent; nothing still waiting is ever written into the
-// computer's folders here. Once the computer has answered, the queued change goes and what the computer has shows.
+// The phone shows its queued edits over the last folders it received. A computer that takes folder edits
+// settles them when they arrive. Its answer replaces the queued edits once the phone has pulled it.
 
 public enum FolderEditError: Error, Equatable {
     case blankName
-}
-
-public extension SyncEngineProtocol {
-    /// A phone on its own keeps folders locally. Once paired, wait for a positive hello, remembered while offline.
-    var canEditFolders: Bool { !status.isPaired || takesFolderEdits == true }
-
-    /// Older computers take membership changes only for folders they already have.
-    func foldersForFiling(in store: Store) -> [Folder] {
-        store.shownFolders(includingLocal: canEditFolders)
-    }
 }
 
 public extension Store {
@@ -33,10 +21,12 @@ public extension Store {
             let index = shown.firstIndex { $0.id == id }
             switch op.kind {
             case .createFolder:
-                // one the computer has by now is the computer's
-                guard includingLocal, index == nil, let name = op.name else { continue }
-                shown.append(Folder(id: id, name: name, createdAt: op.at.map(folderDate) ?? pending.createdAt,
-                                    appearance: FolderAppearance(icon: op.icon ?? .folder, color: op.color ?? .default)))
+                guard let name = op.name else { continue }
+                let made = Folder(id: id, name: name, createdAt: op.at.map(folderDate) ?? pending.createdAt,
+                                  appearance: FolderAppearance(icon: op.icon ?? .folder, color: op.color ?? .default))
+                // A record with the same id gives the folder its place, even before the computer answers.
+                if let index { shown[index] = made }
+                else if includingLocal { shown.append(made) }
             case .renameFolder:
                 if let index, let name = op.name { shown[index].name = name }
             case .setFolderAppearance:
@@ -54,6 +44,7 @@ public extension Store {
     /// laid over, so a meeting shows in its folder at once (also in a folder that is itself still waiting to be sent).
     func shownMemberships() -> [String: [String]] {
         var out = memberships()
+        var deleted = Set<String>()
         for pending in pendingOps() {
             guard let folder = pending.op.folderId else { continue }
             let meeting = pending.op.meetingId
@@ -61,9 +52,22 @@ public extension Store {
                 if out[meeting]?.contains(folder) != true { out[meeting, default: []].append(folder) }
             } else if pending.op.kind == .removeFromFolder {
                 out[meeting]?.removeAll { $0 == folder }
+            } else if pending.op.kind == .deleteFolder {
+                deleted.insert(folder)
             }
         }
+        if !deleted.isEmpty { return out.mapValues { $0.filter { !deleted.contains($0) } } }
         return out
+    }
+
+    /// Counts for the folder list and search, excluding meetings in the Trash.
+    func shownFolderCounts() throws -> [String: Int] {
+        let active = Set(try db.query("SELECT id FROM meetings WHERE trashed_at IS NULL").compactMap { $0[0].string })
+        var counts: [String: Int] = [:]
+        for (meeting, ids) in shownMemberships() where active.contains(meeting) {
+            for id in ids { counts[id, default: 0] += 1 }
+        }
+        return counts
     }
 
     // MARK: - Changes made here

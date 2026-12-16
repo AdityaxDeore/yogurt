@@ -2,9 +2,8 @@ import SwiftUI
 import YogurtKit
 
 /// Which folders a meeting is in, in the card: one list with every folder as a row, the ones it is in ticked, and
-/// New folder as its last row. A tap puts it in or takes it out, and is saved as it is made; a meeting can be in more than one, as on the
-/// computer. With an older Yogurt on the computer there is no New folder, and one line says the computer needs
-/// updating. With many folders the rows scroll under the card's title.
+/// New folder as its last row. A tap puts it in or takes it out, and is saved as it is made.
+/// With many folders the rows scroll under the card's title.
 struct FolderPickerSheet: View {
     let meetingId: String
     let close: () -> Void
@@ -17,47 +16,35 @@ struct FolderPickerSheet: View {
 
     var body: some View {
         let _ = model.revision
-        let folders = model.engine.foldersForFiling(in: model.store)
+        let folders = model.phoneFolders()
         let chosen = Set(model.phoneFolders(of: meetingId).map(\.id))
-        let canEdit = model.canEditFolders
-        let needsUpdate = model.engine.takesFolderEdits == false
         ModalCard(title: S.addToFolder, close: close) {
             VStack(alignment: .leading, spacing: CardLayout.buttonGap) {
-                if canEdit || !folders.isEmpty {
-                    CardGroup {
-                        ForEach(Array(folders.enumerated()), id: \.element.id) { index, folder in
-                            choice(folder, on: chosen.contains(folder.id), first: index == 0)
-                        }
-                        if canEdit {
-                            CardOption(title: S.newFolder, accent: true, first: folders.isEmpty,
-                                       action: { creating = FolderDraft() }) {
-                                if !typeSize.isAccessibilitySize {
-                                    Image(systemName: "plus")
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(Theme.accent)
-                                        .frame(width: glyphWidth)
-                                        .accessibilityHidden(true)
-                                }
-                            }
-                            .accessibilityIdentifier("folder-picker-new")
+                CardGroup {
+                    ForEach(Array(folders.enumerated()), id: \.element.id) { index, folder in
+                        choice(folder, on: chosen.contains(folder.id), first: index == 0)
+                    }
+                    CardOption(title: S.newFolder, accent: true, first: folders.isEmpty,
+                               action: { creating = FolderDraft() }) {
+                        if !typeSize.isAccessibilitySize {
+                            Image(systemName: "plus")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                                .frame(width: glyphWidth)
+                                .accessibilityHidden(true)
                         }
                     }
+                    .accessibilityIdentifier("folder-picker-new")
                 }
-                if needsUpdate || note != nil {
-                    VStack(alignment: .leading, spacing: 6) {
-                        if needsUpdate {
-                            Text(S.foldersNeedUpdate).accessibilityIdentifier("folder-picker-need-update")
-                        }
-                        if let note {
-                            Text(note).accessibilityIdentifier("folder-picker-note")
-                        }
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 14)
-                    .padding(.top, 2)
+                if let note {
+                    Text(note)
+                        .accessibilityIdentifier("folder-picker-note")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 14)
+                        .padding(.top, 2)
                 }
             }
         }
@@ -83,7 +70,7 @@ struct FolderPickerSheet: View {
     }
 
     private func set(_ folder: Folder, holds: Bool) {
-        guard model.engine.foldersForFiling(in: model.store).contains(where: { $0.id == folder.id }) else { return }
+        guard model.phoneFolders().contains(where: { $0.id == folder.id }) else { return }
         do {
             note = try model.setFolder(folder, holds: holds, meeting: meetingId)
         } catch {

@@ -8,7 +8,7 @@ public struct DesktopHello: Sendable, Equatable {
     /// names the desktop's change log; another one means its database was replaced
     public var epoch: String?
     /// what this version of the desktop can take from the phone beyond the first edits, by name: "folderEdits" when
-    /// folders can be made, changed and deleted from here. Empty from an older desktop, which sends no list.
+    /// it accepts folders made, changed and deleted on the phone. Empty from an older desktop, which sends no list.
     public var can: [String]
     public init(desktopId: String, desktopName: String, desktopVersion: String = "", epoch: String?, can: [String] = []) {
         self.desktopId = desktopId; self.desktopName = desktopName; self.desktopVersion = desktopVersion; self.epoch = epoch
