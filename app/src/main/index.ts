@@ -27,7 +27,7 @@ import { createNotificationPermission } from './notificationPermission'
 import { createRecordingReminder } from './recordingReminder'
 import { closeAction, keepMainWindow, sendTo } from './mainWindow'
 import { setDockVisible } from './dock'
-import { hookRecordingIcon } from './recordingIcon'
+import { hookAppIcon } from './appIcon'
 import { titleBarOverlay, windowChrome } from './windowChrome'
 import { x11Relaunch } from './display'
 import { isAppRoute } from '../shared/routes'
@@ -212,8 +212,6 @@ function openExternally(url: string) {
 }
 
 let updateWidgetVisibility = () => {}
-let updateRecordingIcon = () => {}
-let recordingIndicator: RecordingIndicator = 'pill'
 /** the recording pill: whether it would show in the background, and its window (set once it exists) */
 let pillInBackground = () => false
 let isPillWindow = (_w: BrowserWindow) => false
@@ -281,7 +279,7 @@ function createWindow() {
   })
   if (process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else win.loadFile(join(__dirname, '../renderer/index.html'))
-  const visibilityChanged = () => { updateWidgetVisibility(); updateMainMenu(); updateRecordingIcon() }
+  const visibilityChanged = () => { updateWidgetVisibility(); updateMainMenu() }
   win.on('focus', visibilityChanged)
   win.on('blur', visibilityChanged)
   win.on('show', visibilityChanged)
@@ -601,7 +599,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   detectionChanged(detectsMeetings(preferences))
   if (!isFake() && process.platform === 'darwin' && meetingRemindersSetting(preferences) === 'before-calendar') void notificationPermission.status()
   const visibility = visibilityOf(preferences, platform)
-  recordingIndicator = visibility.recordingIndicator
+  let recordingIndicator = visibility.recordingIndicator
   const widget = createWidget({
     recordingIndicator: () => recordingIndicator,
     notch: () => displayNotch,
@@ -737,7 +735,6 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   tray.stepAside(hiddenWhenSharing())
   recordingIndicatorChanged = (value) => {
     recordingIndicator = value
-    updateRecordingIcon()
     widget.visibilityChanged()
     tray.refresh()
   }
@@ -795,9 +792,8 @@ app.whenReady().then(() => {
   // Apply the saved icon before startup work or any window can show the bundle icon.
   const iconSettings = loadSettings(join(userDataDir(), 'settings.json'))
   let appIcon = appIconOf(iconSettings.appIcon)
-  recordingIndicator = visibilityOf(iconSettings, platform).recordingIndicator
-  updateRecordingIcon = hookRecordingIcon({ show: !BACKGROUND, appIcon: () => appIcon, indicator: () => recordingIndicator, window: () => win, os: process.platform })
-  appIconChanged = value => { appIcon = value; updateRecordingIcon() }
+  const updateAppIcon = hookAppIcon({ show: !BACKGROUND, appIcon: () => appIcon, os: process.platform })
+  appIconChanged = value => { appIcon = value; updateAppIcon() }
   console.info('APP', `trusting ${systemCerts} certificates from the system on top of the built-in ones`)
   // #147: which start this was (login, an AI app, an update, the person), so a log says what opened Yogurt
   const started = startReason({ argv: process.argv, env: process.env, parent: parentName(), openedAtLogin: openedAtLogin() })
