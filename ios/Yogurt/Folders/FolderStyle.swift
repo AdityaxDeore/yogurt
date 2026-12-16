@@ -24,8 +24,18 @@ enum FolderStyle {
         color == .default ? Theme.control : ink(color).opacity(0.12)
     }
 
+    /// An icon as the phone draws it: the computer's own rocket and handshake (Assets.xcassets, from Icons.tsx),
+    /// as iOS has no symbol for either, and the nearest system symbol for the rest.
+    static func image(_ icon: FolderIcon) -> Image {
+        switch icon {
+        case .rocket: Image("FolderRocket")
+        case .handshake: Image("FolderHandshake")
+        default: Image(systemName: symbol(icon))
+        }
+    }
+
     /// The system symbol for an icon; the plain folder if this iPhone has no symbol by that name.
-    static func symbol(_ icon: FolderIcon) -> String {
+    private static func symbol(_ icon: FolderIcon) -> String {
         let name: String = switch icon {
         case .folder: "folder"
         case .star: "star"
@@ -65,7 +75,7 @@ struct FolderGlyph: View {
     let appearance: FolderAppearance
 
     var body: some View {
-        Image(systemName: FolderStyle.symbol(appearance.icon))
+        FolderStyle.image(appearance.icon)
             .foregroundStyle(FolderStyle.ink(appearance.color))
             .accessibilityHidden(true)
     }

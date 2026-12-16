@@ -126,7 +126,7 @@ struct FolderEditView: View {
             ForEach(FolderIcon.allCases, id: \.self) { icon in
                 let on = appearance.icon == icon
                 Button { appearance.icon = icon } label: {
-                    Image(systemName: FolderStyle.symbol(icon))
+                    FolderStyle.image(icon)
                         .font(.body)
                         .foregroundStyle(on ? FolderStyle.ink(appearance.color) : Theme.muted)
                         .frame(maxWidth: .infinity, minHeight: 48)
