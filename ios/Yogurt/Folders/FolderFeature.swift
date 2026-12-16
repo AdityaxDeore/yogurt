@@ -1,71 +1,49 @@
 import Foundation
 import YogurtKit
 
-/// The one switch for folders made and edited on the phone. They are not synced with the computer yet, so:
-/// - a release build has them off, always;
-/// - a debug build has them on, and can be launched with `-phoneFolders NO` to see the app without them.
-/// Off, no folder screen exists, the folders file is never opened, and every screen is what it was before.
+/// The one switch for folders on the phone: seen, made, changed and deleted here, and kept the same on the computer.
+/// On in every build. A debug build can be launched with `-phoneFolders NO` to see the app without them: then no
+/// folder screen exists and every screen shows the computer's folders the way it did before.
 enum FolderFeature {
     static let defaultsKey = "phoneFolders"
 
     static let isOn: Bool = {
         #if DEBUG
         if UserDefaults.standard.object(forKey: defaultsKey) != nil { return UserDefaults.standard.bool(forKey: defaultsKey) }
-        return true
-        #else
-        return false
         #endif
+        return true
     }()
-}
 
-/// The folders of one meetings library (the real one, or the samples), read from the Store the computer fills and
-/// the phone's own folders file beside it.
-@MainActor
-final class FolderBook {
-    static let fileName = "folders.json"
-    private static var books: [String: FolderBook] = [:]
-
-    /// One per library folder, kept for the life of the process.
-    static func at(_ library: URL) -> FolderBook {
-        let key = library.standardizedFileURL.path
-        if let book = books[key] { return book }
-        let book = FolderBook(library: library)
-        books[key] = book
-        return book
-    }
-
-    let local: PhoneFolderStore
-    /// Where every change to a folder goes. Today that is the file on this iPhone; sync takes its place here.
-    var changes: any FolderEditing { local }
-
-    private init(library: URL) {
-        local = PhoneFolderStore(file: library.appending(path: Self.fileName), isOn: FolderFeature.isOn)
+    /// Earlier builds kept the folders made on the phone in this file beside the meetings. What it holds joins the
+    /// queue for the computer once, and the file goes.
+    @MainActor static func moveOldFile(in library: Library) {
+        guard isOn else { return }
+        library.store.moveOldFolders(from: library.folder.appending(path: "folders.json"))
     }
 }
 
 /// Folders as the screens ask for them. Every read is empty with the feature off.
 extension AppModel {
-    private var folderBook: FolderBook { FolderBook.at(storeFolder) }
-
-    /// Every folder to show: the computer's, then the ones made here.
-    func phoneFolders() -> [PhoneFolder] {
+    /// Every folder to show: the computer's in its order, with changes made here and not yet sent laid over, then the
+    /// ones made here that it doesn't have yet.
+    func phoneFolders() -> [Folder] {
         guard FolderFeature.isOn else { return [] }
-        return folderBook.local.folders(over: store.folders())
+        return store.shownFolders()
     }
 
     /// The folders one meeting is in, in the order `phoneFolders` lists them.
-    func phoneFolders(of meetingId: String) -> [PhoneFolder] {
+    func phoneFolders(of meetingId: String) -> [Folder] {
         guard FolderFeature.isOn else { return [] }
-        let ids = folderMemberships()[meetingId] ?? []
+        let ids = store.shownMemberships()[meetingId] ?? []
         return phoneFolders().filter { ids.contains($0.id) }
     }
 
     /// Every meeting's folders in a few reads, for the list.
-    func phoneFoldersByMeeting() -> [String: [PhoneFolder]] {
+    func phoneFoldersByMeeting() -> [String: [Folder]] {
         guard FolderFeature.isOn else { return [:] }
         let folders = phoneFolders()
-        var out: [String: [PhoneFolder]] = [:]
-        for (meeting, ids) in folderMemberships() {
+        var out: [String: [Folder]] = [:]
+        for (meeting, ids) in store.shownMemberships() {
             let shown = folders.filter { ids.contains($0.id) }
             if !shown.isEmpty { out[meeting] = shown }
         }
@@ -75,7 +53,7 @@ extension AppModel {
     /// Home's list: every meeting, the Trash, or one folder's meetings, newest first.
     func meetings(inFolder folderId: String?, trashed: Bool) -> [Meeting] {
         guard FolderFeature.isOn, let folderId else { return store.meetings(folder: folderId, trashed: trashed) }
-        let members = folderMemberships()
+        let members = store.shownMemberships()
         return store.meetings(trashed: trashed).filter { members[$0.id]?.contains(folderId) == true }
     }
 
@@ -84,74 +62,79 @@ extension AppModel {
         guard FolderFeature.isOn else { return [:] }
         let active = Set(store.meetings().map(\.id))
         var out: [String: Int] = [:]
-        for (meeting, ids) in folderMemberships() where active.contains(meeting) {
+        for (meeting, ids) in store.shownMemberships() where active.contains(meeting) {
             for id in ids { out[id, default: 0] += 1 }
         }
         return out
     }
 
-    /// Each meeting's folder ids: the computer's (with changes still on their way to it laid over, so a meeting put in
-    /// a folder shows there at once), then the folders made here.
-    private func folderMemberships() -> [String: [String]] {
-        var out = store.memberships()
-        for pending in store.pendingOps() {
-            guard let folder = pending.op.folderId else { continue }
-            let meeting = pending.op.meetingId
-            if pending.op.kind == .addToFolder {
-                if out[meeting]?.contains(folder) != true { out[meeting, default: []].append(folder) }
-            } else if pending.op.kind == .removeFromFolder {
-                out[meeting]?.removeAll { $0 == folder }
-            }
-        }
-        for (meeting, made) in folderBook.local.memberships() { out[meeting, default: []].append(contentsOf: made) }
-        return out
+    /// The folders a question can be asked about: the ones the computer has, under the name they show by here.
+    func askFolders() -> [Folder] {
+        guard FolderFeature.isOn else { return store.folders() }
+        let known = Set(store.folders().map(\.id))
+        return phoneFolders().filter { known.contains($0.id) }
     }
 
-    func createFolder(name: String, appearance: FolderAppearance) throws -> PhoneFolder {
-        let made = try folderBook.changes.create(name: name, appearance: appearance)
-        edited()
+    /// Folders can be made, changed and deleted here unless the paired computer runs an older Yogurt that can't take
+    /// those changes. With no computer paired, or one that isn't in reach, they are made here and wait for it, as
+    /// edits to a meeting do.
+    var canEditFolders: Bool { engine.takesFolderEdits != false }
+
+    /// A folder made, changed or deleted here is waiting for the computer, which is paired but not connected right
+    /// now. A phone on its own says nothing about waiting, as with a meeting's edits.
+    var folderChangesWait: Bool {
+        guard engine.status.isPaired else { return false }
+        if case .connected = engine.status { return false }
+        return store.pendingOps().contains { $0.op.kind.isFolderEdit }
+    }
+
+    /// What the question before deleting a folder says under its title: with a computer paired, that the folder goes
+    /// there too.
+    var deleteFolderBody: String { engine.status.isPaired ? S.deleteFolderEverywhere : S.deleteFolderBody }
+
+    func createFolder(name: String, appearance: FolderAppearance) throws -> Folder {
+        let made = try store.createFolder(name: name, appearance: appearance)
+        folderChanged()
         return made
     }
 
     /// The name and look from the edit screen, saved over what the folder had.
-    func saveFolder(_ folder: PhoneFolder, name: String, appearance: FolderAppearance) throws {
-        try folderBook.changes.update(folder.id, name: PhoneFolderStore.name(name) == folder.name ? nil : name,
-                                      appearance: appearance == folder.appearance ? nil : appearance)
-        edited()
+    func saveFolder(_ folder: Folder, name: String, appearance: FolderAppearance) throws {
+        try store.changeFolder(folder.id, name: Folder.name(name) == folder.name ? nil : name,
+                               appearance: appearance == folder.appearance ? nil : appearance)
+        folderChanged()
     }
 
-    func deleteFolder(_ folder: PhoneFolder) throws {
-        try folderBook.changes.delete(folder.id)
-        edited()
+    func deleteFolder(_ folder: Folder) throws {
+        try store.deleteFolder(folder.id)
+        folderChanged()
     }
 
-    /// Puts a meeting in a folder or takes it out. The computer's folders already take this from the phone, so that
-    /// goes to the computer as it always has (the text says when it has to wait); a folder made here keeps it on this
-    /// iPhone.
+    /// A change to a folder is queued: show it everywhere now, and send it if the computer is in reach.
+    private func folderChanged() {
+        edited()
+        Task { await engine.syncNow() }
+    }
+
+    /// Puts a meeting in a folder or takes it out, on the computer too (the text says when that has to wait). Into a
+    /// folder made here and not sent yet, the meeting goes to the computer after the folder.
     @discardableResult
-    func setFolder(_ folder: PhoneFolder, holds: Bool, meeting meetingId: String) throws -> String? {
-        if !folder.madeHere {
-            return try send(Op(kind: holds ? .addToFolder : .removeFromFolder, meetingId: meetingId, folderId: folder.id))
-        }
-        if holds {
-            try folderBook.changes.assign(meetingId, to: folder.id)
-        } else {
-            try folderBook.changes.unassign(meetingId, from: folder.id)
-        }
-        edited()
-        return nil
+    func setFolder(_ folder: Folder, holds: Bool, meeting meetingId: String) throws -> String? {
+        try send(Op(kind: holds ? .addToFolder : .removeFromFolder, meetingId: meetingId, folderId: folder.id))
     }
 
     #if DEBUG
     /// For captures (`-seedPhoneFolders YES`), made once: "Ideas" with the newest meeting in it, and "Later", empty.
     func seedPhoneFolders() {
         guard FolderFeature.isOn, UserDefaults.standard.bool(forKey: "seedPhoneFolders"),
-              !phoneFolders().contains(where: { $0.madeHere }) else { return }
-        guard let ideas = try? folderBook.changes.create(name: "Ideas", appearance: FolderAppearance(icon: .lightbulb, color: .rose))
+              !phoneFolders().contains(where: { $0.name == "Ideas" }) else { return }
+        guard let ideas = try? store.createFolder(name: "Ideas", appearance: FolderAppearance(icon: .lightbulb, color: .rose))
         else { return }
-        if let newest = store.meetings().first { try? folderBook.changes.assign(newest.id, to: ideas.id) }
-        _ = try? folderBook.changes.create(name: "Later", appearance: FolderAppearance(icon: .clock, color: .teal))
-        edited()
+        if let newest = store.meetings().first {
+            try? store.enqueue(PendingOp(Op(kind: .addToFolder, meetingId: newest.id, folderId: ideas.id)))
+        }
+        _ = try? store.createFolder(name: "Later", appearance: FolderAppearance(icon: .clock, color: .teal))
+        folderChanged()
     }
     #endif
 }

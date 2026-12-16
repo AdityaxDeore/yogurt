@@ -11,7 +11,7 @@ struct MeetingRow: View {
     /// at the right while the note is still being written: "Writing notes…"
     var status: String? = nil
     /// folders on the phone: the folders it is in, at the end of the quiet line
-    var metaFolders: [PhoneFolder] = []
+    var metaFolders: [Folder] = []
 
     @Environment(\.dynamicTypeSize) private var typeSize
 

@@ -36,7 +36,7 @@ struct HomeView: View {
     @State private var showFolders = false
     /// a new folder, or one the folder row's menu picked to change or to delete
     @State private var folderDraft: FolderDraft?
-    @State private var folderToDelete: PhoneFolder?
+    @State private var folderToDelete: Folder?
     @AccessibilityFocusState private var recordFocused: Bool
     @State private var showRecord = false
     @Environment(\.scenePhase) private var phase
@@ -136,6 +136,8 @@ struct HomeView: View {
         let phoneFolders = model.phoneFolders()
         let inFolders = model.phoneFoldersByMeeting()
         let known = FolderFeature.isOn ? phoneFolders.map(\.id) : folders.map(\.id)
+        // false with an older Yogurt on the computer: folders are shown, and none can be made or changed from here
+        let canEditFolders = model.canEditFolders
         let shown: MeetingFilter = switch filter {
         case .trash where !hasTrash: .all
         case .folder(let id) where !known.contains(id): .all
@@ -154,8 +156,8 @@ struct HomeView: View {
                     // folders on the phone: the same quiet row, each folder with its dot. This is where a folder is
                     // made (also the first), changed and deleted, and the way to the list, so it is there as soon as
                     // there is a meeting to put in one; an empty Home stays empty
-                    if !phoneFolders.isEmpty || hasTrash || !model.meetings(inFolder: nil, trashed: false).isEmpty {
-                        HomeFolderRow(folders: phoneFolders, hasTrash: hasTrash, selected: shown.folderID, trashSelected: shown == .trash,
+                    if !phoneFolders.isEmpty || hasTrash || (canEditFolders && !model.meetings(inFolder: nil, trashed: false).isEmpty) {
+                        HomeFolderRow(folders: phoneFolders, canEdit: canEditFolders, hasTrash: hasTrash, selected: shown.folderID, trashSelected: shown == .trash,
                                       pickAll: { pickFilter(.all) }, pickFolder: { pickFilter(.folder($0)) },
                                       pickTrash: { pickFilter(.trash) }, manage: { showFolders = true },
                                       create: { folderDraft = FolderDraft() },
@@ -419,12 +421,14 @@ struct HomeView: View {
             model.seedPhoneFolders()
             if d.bool(forKey: "openFolders") { showFolders = true }
             // what the folder row opens: `-homeNewFolder YES`, `-homeEditFolder <name>`, `-homeDeleteFolder <name>`
-            if d.bool(forKey: "homeNewFolder") { folderDraft = FolderDraft() }
-            if let name = d.string(forKey: "homeEditFolder"), let folder = model.phoneFolders().first(where: { $0.name == name }) {
-                folderDraft = FolderDraft(folder: folder)
-            }
-            if let name = d.string(forKey: "homeDeleteFolder"), let folder = model.phoneFolders().first(where: { $0.name == name }) {
-                folderToDelete = folder
+            if model.canEditFolders {
+                if d.bool(forKey: "homeNewFolder") { folderDraft = FolderDraft() }
+                if let name = d.string(forKey: "homeEditFolder"), let folder = model.phoneFolders().first(where: { $0.name == name }) {
+                    folderDraft = FolderDraft(folder: folder)
+                }
+                if let name = d.string(forKey: "homeDeleteFolder"), let folder = model.phoneFolders().first(where: { $0.name == name }) {
+                    folderToDelete = folder
+                }
             }
             if let id = d.string(forKey: "openFolderPicker") { folderPick = FolderPick(meetingId: id) }
             if let name = d.string(forKey: "openFolderNamed"), let folder = model.phoneFolders().first(where: { $0.name == name }) {

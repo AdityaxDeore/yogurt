@@ -85,7 +85,7 @@ struct FolderDot: View {
 
 /// A folder's name as a small pill in its own colour, as on the computer.
 struct FolderPill: View {
-    let folder: PhoneFolder
+    let folder: Folder
 
     var body: some View {
         HStack(spacing: 6) {
@@ -104,7 +104,7 @@ struct FolderPill: View {
 /// What the folder editor opens with: a folder to change, or nothing for a new one.
 struct FolderDraft: Identifiable {
     let id = UUID()
-    var folder: PhoneFolder? = nil
+    var folder: Folder? = nil
     /// asked for by "Rename": the editor opens with the keyboard up, on the name
     var rename = false
 }

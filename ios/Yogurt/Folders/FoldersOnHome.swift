@@ -6,8 +6,11 @@ import YogurtKit
 /// reach and never scrolled away, one small button opens the list of folders, where each can be changed and a new one
 /// made. Pressing and holding a folder is the shortcut: Change icon, Rename and Delete, as its menu on the computer.
 /// Before the first folder exists the row is only "New folder" (with the Trash and All meetings when there is a Trash).
+/// With an older Yogurt on the computer, folders can't be made or changed from here, so neither is offered.
 struct HomeFolderRow: View {
-    let folders: [PhoneFolder]
+    let folders: [Folder]
+    /// folders can be made, changed and deleted from here
+    let canEdit: Bool
     let hasTrash: Bool
     /// the folder whose meetings are showing, if one is
     let selected: String?
@@ -18,8 +21,8 @@ struct HomeFolderRow: View {
     let manage: () -> Void
     let create: () -> Void
     /// the folder, and whether its name is what is being changed
-    let edit: (PhoneFolder, Bool) -> Void
-    let delete: (PhoneFolder) -> Void
+    let edit: (Folder, Bool) -> Void
+    let delete: (Folder) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
@@ -41,11 +44,7 @@ struct HomeFolderRow: View {
                 }
                 ForEach(folders) { folder in
                     chip(folder.name, dot: folder.appearance.color, on: selected == folder.id) { pickFolder(folder.id) }
-                        .contextMenu {
-                            Button { edit(folder, false) } label: { Label(S.changeIcon, systemImage: "paintpalette") }
-                            Button { edit(folder, true) } label: { Label(S.rename, systemImage: "pencil") }
-                            Button(role: .destructive) { delete(folder) } label: { Label(S.deleteFolder, systemImage: "trash") }
-                        }
+                        .modifier(FolderEditMenu(on: canEdit, edit: { rename in edit(folder, rename) }, delete: { delete(folder) }))
                         .accessibilityIdentifier("home-filter-\(folder.id)")
                 }
                 if hasTrash {
@@ -53,7 +52,7 @@ struct HomeFolderRow: View {
                         .accessibilityIdentifier("home-filter-trash")
                 }
                 // the way to the first folder; after that, folders are made in the list the end button opens
-                if folders.isEmpty { newButton }
+                if folders.isEmpty && canEdit { newButton }
             }
             .padding(.leading, 20)
             .padding(.trailing, folders.isEmpty ? 20 : 8)
@@ -115,10 +114,31 @@ struct HomeFolderRow: View {
     }
 }
 
+/// A folder's long press: Change icon, Rename and Delete, as its menu on the computer. No menu at all while folders
+/// can't be changed from here.
+struct FolderEditMenu: ViewModifier {
+    let on: Bool
+    /// true when the name is what is being changed
+    let edit: (Bool) -> Void
+    let delete: () -> Void
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if on {
+            content.contextMenu {
+                Button { edit(false) } label: { Label(S.changeIcon, systemImage: "paintpalette") }
+                Button { edit(true) } label: { Label(S.rename, systemImage: "pencil") }
+                Button(role: .destructive) { delete() } label: { Label(S.deleteFolder, systemImage: "trash") }
+            }
+        } else {
+            content
+        }
+    }
+}
+
 /// A meeting row's quiet line with its folders at the end: "9:05 AM · 3 min · ● Team", each dot in the folder's colour.
 @MainActor
 enum FolderMeta {
-    static func text(_ meta: String, folders: [PhoneFolder]) -> Text {
+    static func text(_ meta: String, folders: [Folder]) -> Text {
         guard !folders.isEmpty else { return Text(meta) }
         var line = AttributedString(meta)
         var spoken = meta
@@ -216,7 +236,7 @@ struct HomeFolderSheets: ViewModifier {
     @Binding var picking: FolderPick?
     @Binding var showFolders: Bool
     @Binding var editing: FolderDraft?
-    @Binding var deleting: PhoneFolder?
+    @Binding var deleting: Folder?
     /// a folder was tapped in the list: show its meetings
     let open: (String) -> Void
 
@@ -229,9 +249,10 @@ struct HomeFolderSheets: ViewModifier {
     }
 }
 
-/// Asks before a folder is deleted, in the edit screen's own words, and says its meetings stay.
+/// Asks before a folder is deleted, in the edit screen's own words: it says the folder is deleted on the computer too
+/// (when one is paired) and that its meetings stay.
 struct FolderDeleteQuestion: ViewModifier {
-    @Binding var folder: PhoneFolder?
+    @Binding var folder: Folder?
     @Environment(AppModel.self) private var model
     @State private var failed = false
 
@@ -249,7 +270,7 @@ struct FolderDeleteQuestion: ViewModifier {
                 }
                 Button(S.cancel, role: .cancel) {}
             } message: { _ in
-                Text(S.deleteFolderBody)
+                Text(model.deleteFolderBody)
             }
             .alert(S.cantDeleteFolder, isPresented: $failed) {
                 Button(S.done, role: .cancel) {}

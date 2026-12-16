@@ -58963,6 +58963,203 @@
         }
       }
     },
+    "The folder is deleted on your computer too. Its meetings stay in Meetings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder is deleted on your computer too. Its meetings stay in Meetings."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يُحذف المجلد من الكمبيوتر أيضًا. تبقى اجتماعاته في «الاجتماعات»."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ফোল্ডারটি আপনার কম্পিউটার থেকেও মুছে যায়। এর মিটিংগুলো মিটিং-এ থেকে যায়।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složka se smaže i na počítači. Její schůzky zůstanou ve Schůzkách."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappen slettes også på din computer. Dens møder bliver i Møder."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner wird auch auf deinem Computer gelöscht. Seine Meetings bleiben unter „Meetings“."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ο φάκελος διαγράφεται και στον υπολογιστή σας. Οι συσκέψεις του μένουν στις Συσκέψεις."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta también se elimina en tu ordenador. Sus reuniones se quedan en Reuniones."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kansio poistetaan myös tietokoneeltasi. Sen kokoukset jäävät Kokouksiin."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made-delete din ang folder sa computer mo. Mananatili sa Mga Meeting ang mga meeting nito."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier est aussi supprimé sur votre ordinateur. Ses réunions restent dans Réunions."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "התיקייה נמחקת גם במחשב. הפגישות שלה נשארות ב“פגישות”."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ोल्डर आपके कंप्यूटर से भी डिलीट हो जाता है। इसकी मीटिंग्स मीटिंग्स में रहती हैं।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A mappa a számítógépeden is törlődik. A megbeszélései a Megbeszélések között maradnak."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder juga dihapus di komputer Anda. Rapatnya tetap ada di Rapat."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cartella viene eliminata anche sul tuo computer. Le sue riunioni restano in Riunioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダはコンピュータからも削除されます。中のミーティングは「ミーティング」に残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더가 컴퓨터에서도 삭제돼요. 폴더 안의 회의는 회의에 그대로 남아요."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder turut dipadam pada komputer anda. Mesyuaratnya kekal dalam Mesyuarat."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappen slettes også på datamaskinen. Møtene i den blir værende i Møter."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De map wordt ook op je computer verwijderd. De meetings blijven in Meetings."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder zostanie usunięty także na komputerze. Jego spotkania zostają w Spotkaniach."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pasta também é apagada no seu computador. As reuniões dela continuam em Reuniões."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosarul se șterge și de pe computer. Întâlnirile din el rămân în Întâlniri."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка удаляется и на компьютере. Её встречи остаются во «Встречах»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappen raderas även på din dator. Dess möten finns kvar under Möten."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โฟลเดอร์จะถูกลบบนคอมพิวเตอร์ด้วย การประชุมในโฟลเดอร์ยังอยู่ในหน้าการประชุม"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasör bilgisayarınızdan da silinir. İçindeki toplantılar Toplantılar’da kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка видаляється і на комп’ютері. Її зустрічі залишаються в «Зустрічах»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thư mục cũng bị xóa trên máy tính của bạn. Các cuộc họp của nó vẫn ở trong Cuộc họp."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电脑上的这个文件夹也会被删除。其中的会议仍留在“会议”中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "電腦上的這個資料夾也會被刪除。裡面的會議仍留在「會議」中。"
+          }
+        }
+      }
+    },
     "A meeting can be in more than one folder." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -66252,199 +66449,199 @@
         }
       }
     },
-    "Folders you make or change here stay on this iPhone for now." : {
+    "Update Yogurt on your computer to make or change folders here." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Folders you make or change here stay on this iPhone for now."
+            "value" : "Update Yogurt on your computer to make or change folders here."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "المجلدات التي تُنشأ أو تُغيَّر هنا تبقى على هذا الـiPhone في الوقت الحالي."
+            "value" : "حدّث Yogurt على الكمبيوتر لإنشاء المجلدات أو تغييرها من هنا."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এখানে তৈরি বা পরিবর্তন করা ফোল্ডার আপাতত এই iPhone-এই থাকে।"
+            "value" : "এখানে ফোল্ডার তৈরি বা পরিবর্তন করতে কম্পিউটারে Yogurt আপডেট করুন।"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Složky vytvořené nebo změněné tady zatím zůstávají na tomto iPhonu."
+            "value" : "Aktualizujte Yogurt na počítači, abyste tady mohli vytvářet a měnit složky."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mapper, der oprettes eller ændres her, bliver indtil videre på denne iPhone."
+            "value" : "Opdater Yogurt på din computer for at oprette eller ændre mapper her."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hier erstellte oder geänderte Ordner bleiben vorerst auf diesem iPhone."
+            "value" : "Aktualisiere Yogurt auf deinem Computer, um hier Ordner zu erstellen oder zu ändern."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Οι φάκελοι που δημιουργούνται ή αλλάζουν εδώ μένουν προς το παρόν σε αυτό το iPhone."
+            "value" : "Ενημερώστε το Yogurt στον υπολογιστή για να δημιουργείτε ή να αλλάζετε φακέλους εδώ."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las carpetas creadas o cambiadas aquí se quedan en este iPhone por ahora."
+            "value" : "Actualiza Yogurt en tu ordenador para crear o cambiar carpetas aquí."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Täällä luodut tai muutetut kansiot pysyvät toistaiseksi tällä iPhonella."
+            "value" : "Päivitä Yogurt tietokoneella, jotta voit luoda tai muuttaa kansioita täällä."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sa ngayon, nananatili sa iPhone na ito ang mga folder na ginawa o binago rito."
+            "value" : "I-update ang Yogurt sa computer mo para makagawa o makapagbago ng mga folder dito."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les dossiers créés ou modifiés ici restent sur cet iPhone pour l’instant."
+            "value" : "Mettez à jour Yogurt sur votre ordinateur pour créer ou modifier des dossiers ici."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "תיקיות שנוצרות או משתנות כאן נשארות בינתיים ב-iPhone הזה."
+            "value" : "יש לעדכן את Yogurt במחשב כדי ליצור או לשנות תיקיות כאן."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "यहाँ बनाए या बदले गए फ़ोल्डर फ़िलहाल इसी iPhone पर रहते हैं।"
+            "value" : "यहाँ फ़ोल्डर बनाने या बदलने के लिए कंप्यूटर पर Yogurt अपडेट करें।"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Az itt létrehozott vagy módosított mappák egyelőre ezen az iPhone-on maradnak."
+            "value" : "Frissítsd a Yogurtot a számítógépen, hogy itt mappákat hozhass létre vagy módosíthass."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Folder yang dibuat atau diubah di sini untuk saat ini tetap di iPhone ini."
+            "value" : "Perbarui Yogurt di komputer Anda untuk membuat atau mengubah folder di sini."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le cartelle create o modificate qui restano per ora su questo iPhone."
+            "value" : "Aggiorna Yogurt sul computer per creare o modificare cartelle qui."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ここで作成・変更したフォルダは、今のところこのiPhoneにだけ保存されます。"
+            "value" : "ここでフォルダを作成・変更するには、コンピュータのYogurtをアップデートしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "여기서 만들거나 바꾼 폴더는 지금은 이 iPhone에만 남아요."
+            "value" : "여기서 폴더를 만들거나 바꾸려면 컴퓨터의 Yogurt를 업데이트하세요."
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Folder yang dibuat atau diubah di sini kekal pada iPhone ini buat masa ini."
+            "value" : "Kemas kini Yogurt pada komputer anda untuk membuat atau mengubah folder di sini."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mapper som opprettes eller endres her, blir foreløpig på denne iPhonen."
+            "value" : "Oppdater Yogurt på datamaskinen for å opprette eller endre mapper her."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mappen die hier worden gemaakt of gewijzigd, blijven voorlopig op deze iPhone."
+            "value" : "Werk Yogurt bij op je computer om hier mappen te maken of te wijzigen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foldery utworzone lub zmienione tutaj zostają na razie na tym iPhonie."
+            "value" : "Zaktualizuj Yogurt na komputerze, aby tworzyć lub zmieniać foldery tutaj."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As pastas criadas ou alteradas aqui ficam neste iPhone por enquanto."
+            "value" : "Atualize o Yogurt no seu computador para criar ou alterar pastas aqui."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dosarele create sau modificate aici rămân deocamdată pe acest iPhone."
+            "value" : "Actualizați Yogurt pe computer ca să puteți crea sau modifica dosare aici."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Папки, созданные или изменённые здесь, пока остаются на этом iPhone."
+            "value" : "Обновите Yogurt на компьютере, чтобы создавать и изменять папки здесь."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mappar som skapas eller ändras här stannar tills vidare på den här iPhonen."
+            "value" : "Uppdatera Yogurt på din dator för att skapa eller ändra mappar här."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "โฟลเดอร์ที่สร้างหรือแก้ไขที่นี่จะอยู่บน iPhone เครื่องนี้ไปก่อน"
+            "value" : "อัปเดต Yogurt บนคอมพิวเตอร์เพื่อสร้างหรือแก้ไขโฟลเดอร์ที่นี่"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Burada oluşturulan veya değiştirilen klasörler şimdilik bu iPhone’da kalır."
+            "value" : "Burada klasör oluşturmak veya değiştirmek için bilgisayarınızda Yogurt’u güncelleyin."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Папки, створені або змінені тут, поки що залишаються на цьому iPhone."
+            "value" : "Оновіть Yogurt на комп’ютері, щоб створювати й змінювати папки тут."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Các thư mục được tạo hoặc thay đổi ở đây hiện chỉ nằm trên iPhone này."
+            "value" : "Hãy cập nhật Yogurt trên máy tính để tạo hoặc thay đổi thư mục ở đây."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在这里创建或更改的文件夹暂时只保留在这台 iPhone 上。"
+            "value" : "请更新电脑上的 Yogurt，才能在这里创建或更改文件夹。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在這裡建立或更改的資料夾暫時只保留在這支 iPhone 上。"
+            "value" : "請更新電腦上的 Yogurt，才能在這裡建立或更改資料夾。"
           }
         }
       }

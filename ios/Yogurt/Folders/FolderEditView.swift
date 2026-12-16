@@ -2,11 +2,11 @@ import SwiftUI
 import YogurtKit
 
 /// A new folder, or one being changed: its name, icon and colour (the computer's sets), and Delete for one that exists.
-/// Deleting asks first and says its meetings stay.
+/// Deleting asks first, and says the folder is deleted on the computer too and that its meetings stay.
 struct FolderEditView: View {
     let draft: FolderDraft
     /// a new folder was made
-    let made: (PhoneFolder) -> Void
+    let made: (Folder) -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
@@ -16,7 +16,7 @@ struct FolderEditView: View {
     @FocusState private var nameFocused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(draft: FolderDraft, made: @escaping (PhoneFolder) -> Void = { _ in }) {
+    init(draft: FolderDraft, made: @escaping (Folder) -> Void = { _ in }) {
         self.draft = draft
         self.made = made
         _name = State(initialValue: draft.folder?.name ?? "")
@@ -24,7 +24,7 @@ struct FolderEditView: View {
     }
 
     var body: some View {
-        let blank = PhoneFolderStore.name(name).isEmpty
+        let blank = Folder.name(name).isEmpty
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -191,7 +191,7 @@ struct FolderEditView: View {
             Button(S.deleteFolder, role: .destructive) { delete() }
             Button(S.cancel, role: .cancel) {}
         } message: {
-            Text(S.deleteFolderBody)
+            Text(model.deleteFolderBody)
         }
     }
 
@@ -220,7 +220,7 @@ struct FolderEditView: View {
             dismiss()
         } catch {
             if let folder = draft.folder {
-                problem = PhoneFolderStore.name(name) != folder.name ? S.cantRenameFolder : S.cantChangeFolderIcon
+                problem = Folder.name(name) != folder.name ? S.cantRenameFolder : S.cantChangeFolderIcon
             } else {
                 problem = S.cantCreateFolder
             }

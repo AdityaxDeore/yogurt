@@ -294,14 +294,14 @@ struct AskView: View {
     // MARK: - The question box
 
     private var chosen: Choice {
-        AskChoice.current(picked: scope, meetingId: meetingId, folderIds: model.store.folders().map(\.id))
+        AskChoice.current(picked: scope, meetingId: meetingId, folderIds: model.askFolders().map(\.id))
     }
 
     /// "This meeting", the folder's name, "All meetings"
     private var chosenName: String {
         switch chosen {
         case .meeting: return S.askThisMeeting
-        case .folder(let id): return model.store.folders().first { $0.id == id }?.name ?? S.allMeetings
+        case .folder(let id): return model.askFolders().first { $0.id == id }?.name ?? S.allMeetings
         case .all: return S.allMeetings
         }
     }
@@ -347,7 +347,7 @@ struct AskView: View {
 
     /// This meeting (from a note), each folder, All meetings
     private var chips: some View {
-        let folders = model.store.folders()
+        let folders = model.askFolders()
         return ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 if let meetingId { chip(S.askThisMeeting, .meeting(meetingId)) }

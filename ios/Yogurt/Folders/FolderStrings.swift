@@ -12,10 +12,13 @@ extension S {
     /// a folder's menu, as on the computer: opens the editor, where the icon and the colour are
     static let changeIcon = String(localized: "Change icon")
     static func deleteFolderTitle(_ name: String) -> String { String(localized: "Delete “\(name)”?") }
+    /// with no computer paired
     static let deleteFolderBody = String(localized: "Only the folder is deleted. Its meetings stay in Meetings.")
+    /// with a computer paired: the folder goes there too
+    static let deleteFolderEverywhere = String(localized: "The folder is deleted on your computer too. Its meetings stay in Meetings.")
     static let manyFolders = String(localized: "A meeting can be in more than one folder.")
-    /// the one place that says folders aren't synced yet
-    static let foldersStayHere = String(localized: "Folders you make or change here stay on this iPhone for now.")
+    /// the computer runs an older Yogurt: folders can't be made, changed or deleted from here
+    static let foldersNeedUpdate = String(localized: "Update Yogurt on your computer to make or change folders here.")
     static let cantCreateFolder = String(localized: "Couldn't create this folder.")
     static let cantRenameFolder = String(localized: "Couldn't rename this folder.")
     static let cantChangeFolderIcon = String(localized: "Couldn't change this folder's icon.")

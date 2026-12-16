@@ -163,7 +163,7 @@ final class AppModel {
         let defaults = UserDefaults.standard
         let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
         let preferences = [AskPlace.defaultsKey, "onboarded", "lockWithFaceID", RecordingActivityState.transcriptSetting,
-                           SpokenLanguage.defaultsKey, "yogurt.sync.lastSync"]
+                           SpokenLanguage.defaultsKey, "yogurt.sync.lastSync", "yogurt.sync.folderEdits"]
         let filtered = arguments.filter { !preferences.contains($0.key) }
         if filtered.count != arguments.count {
             defaults.setVolatileDomain(filtered, forName: UserDefaults.argumentDomain)
@@ -177,6 +177,7 @@ final class AppModel {
         // the Keychain outlives deleting the app: a fresh install starts unpaired
         LeftoverPairing.forget(vault: vault, protectedDataAvailable: UIApplication.shared.isProtectedDataAvailable)
         guard let library = try? Library(folder: support.appending(path: "Yogurt", directoryHint: .isDirectory)) else { return nil }
+        FolderFeature.moveOldFile(in: library)
         var config = SyncConfig()
         config.appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         config.phoneName = UIDevice.current.name
@@ -185,6 +186,7 @@ final class AppModel {
         sync.holdsUpload = { PhoneDrafts.shared.isWriting($0) }
         #if DEBUG
         guard let samples = try? Library(folder: support.appending(path: "Yogurt samples", directoryHint: .isDirectory)) else { return nil }
+        FolderFeature.moveOldFile(in: samples)
         let model = AppModel(library: library, sync: sync, preview: PreviewSyncEngine(store: samples.store), samples: samples)
         model.applyLaunchArguments()
         model.startWatchReceiver()

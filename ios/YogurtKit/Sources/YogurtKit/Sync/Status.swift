@@ -209,6 +209,9 @@ public protocol SyncEngineProtocol: AnyObject, Observable {
     var discovered: [DiscoveredDesktop] { get }
     /// goes up each time synced data lands in the Store, so screens read it again
     var revision: Int { get }
+    /// Whether the paired computer takes folders made, changed and deleted here: false for an older Yogurt on the
+    /// computer, nil while that isn't known (no computer paired, or not connected since pairing).
+    var takesFolderEdits: Bool? { get }
     func pair(with desktop: DiscoveredDesktop, code: String) async throws
     func syncNow() async
     func unpair()
