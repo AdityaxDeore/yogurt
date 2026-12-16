@@ -99,7 +99,7 @@ describe('companion sessions', () => {
     const m = store.createMeeting({ ...base, title: 'Kiwi review', startedAt: 1000 })
     const s = await connect()
     const hello = await s.request('hello', { appVersion: '1.0', schema: 1 })
-    expect(hello).toMatchObject({ type: 'ok', body: { desktopId: c.desktopId, desktopName: 'Test Mac', desktopVersion: '9.9.9' } })
+    expect(hello).toMatchObject({ type: 'ok', body: { desktopId: c.desktopId, desktopName: 'Test Mac', desktopVersion: '9.9.9', can: ['folderEdits'] } })
     expect(typeof (hello.body as { epoch: string }).epoch).toBe('string')
     const pull = await s.request('pull', { since: 0, limit: 100 })
     expect(pull.type).toBe('ok')
@@ -245,6 +245,35 @@ describe('companion sessions', () => {
     const cursor = (pushed.body as { cursor: number }).cursor
     const pull = await s.request('pull', { since: cursor - 1, limit: 10 })
     expect((pull.body as { changes: { record: { title: string } }[] }).changes[0].record.title).toBe('Fresh')
+  })
+
+  it('folder edits need no meeting: made, renamed, restyled and deleted from the phone, with the windows told', async () => {
+    let told = 0
+    const store = openStore(':memory:')
+    const { connect } = await paired({ store, now: () => 9000, ops: { notesRewrite: () => {}, foldersChanged: () => { told++ } } })
+    const s = await connect()
+    const folderId = '0b6e2f0a-5c1d-4e8b-9a3f-7d2c4e6f8a10'
+    expect(await s.request('op', { kind: 'createFolder', folderId, name: 'Phone folder', icon: 'rocket', color: 'teal', at: 3000 })).toEqual(expect.objectContaining({ type: 'ok', body: { applied: true } }))
+    expect(store.folder(folderId)).toMatchObject({ name: 'Phone folder', icon: 'rocket', color: 'teal' })
+    expect(await s.request('op', { kind: 'renameFolder', folderId, name: 'Renamed', at: 4000 })).toMatchObject({ type: 'ok', body: { applied: true } })
+    expect(await s.request('op', { kind: 'renameFolder', folderId, name: 'From before', at: 3500 })).toEqual(expect.objectContaining({ type: 'ok', body: { applied: true, kept: true } }))
+    expect(await s.request('op', { kind: 'setFolderAppearance', folderId, icon: 'star', color: 'amber', at: 4000 })).toMatchObject({ type: 'ok', body: { applied: true } })
+    expect(store.folder(folderId)).toMatchObject({ name: 'Renamed', icon: 'star', color: 'amber' })
+    const pull = await s.request('pull', { since: 0, limit: 100 })
+    expect((pull.body as { changes: object[] }).changes).toContainEqual({ entity: 'folder', id: folderId, record: { id: folderId, name: 'Renamed', createdAt: 3000, icon: 'star', color: 'amber', position: 0 } })
+    expect(told).toBe(3)
+    // what can't be read as a folder edit, and what the folder rules refuse
+    expect(await s.request('op', { kind: 'renameFolder', folderId, name: 'No time' })).toMatchObject({ type: 'error', body: { code: 'bad-request' } })
+    expect(await s.request('op', { kind: 'renameFolder', name: 'No folder', at: 5000 })).toMatchObject({ type: 'error', body: { code: 'bad-request' } })
+    expect(await s.request('op', { kind: 'renameFolder', folderId, name: 'x'.repeat(201), at: 5000 })).toMatchObject({ type: 'error', body: { code: 'bad-request' } })
+    expect(await s.request('op', { kind: 'renameFolder', folderId, name: '  ', at: 5000 })).toMatchObject({ type: 'error', body: { code: 'bad-op' } })
+    expect(await s.request('op', { kind: 'setFolderAppearance', folderId, icon: 'unicorn', color: 'amber', at: 5000 })).toMatchObject({ type: 'error', body: { code: 'bad-op' } })
+    expect(await s.request('op', { kind: 'renameFolder', folderId: 'missing', name: 'x', at: 5000 })).toMatchObject({ type: 'error', body: { code: 'gone' } })
+    expect(await s.request('op', { kind: 'deleteFolder', folderId, at: 5000 })).toEqual(expect.objectContaining({ type: 'ok', body: { applied: true } }))
+    expect(store.folder(folderId)).toBeUndefined()
+    expect(await s.request('op', { kind: 'deleteFolder', folderId, at: 5000 })).toMatchObject({ type: 'ok', body: { applied: true } })
+    expect(await s.request('op', { kind: 'createFolder', folderId, name: 'Phone folder', icon: 'rocket', color: 'teal', at: 3000 })).toMatchObject({ type: 'error', body: { code: 'gone' } })
+    expect(told).toBe(4)
   })
 
   it('ops go through the desktop rules; a trash the desktop would refuse is refused', async () => {

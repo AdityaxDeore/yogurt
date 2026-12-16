@@ -5,7 +5,7 @@ import { createReadStream } from 'node:fs'
 import { mkdir, open, rm, stat, type FileHandle } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import type { Store } from '../store'
-import { applyOp, changesSince, type Op, type OpDeps } from './records'
+import { applyOp, changesSince, FOLDER_OP_KINDS, type FolderOp, type Op, type OpDeps } from './records'
 import { CHUNK_BYTES } from './frames'
 
 export type Scope = { folderId?: string; meetingIds?: string[] }
@@ -34,6 +34,9 @@ export type HandlerDeps = {
 }
 
 export type Hello = { desktopId: string; desktopName: string; desktopVersion: string }
+/** What this version takes beyond the first requests, said in the hello reply: a phone offers making, changing and
+ * deleting folders only to a computer that says folderEdits */
+export const CAN = ['folderEdits']
 
 /** Where an upload's audio collects until all of it is in */
 export const MAX_AUDIO = 2 * 1024 ** 3
@@ -191,8 +194,15 @@ export function createHandlers(d: HandlerDeps & { hello: (phoneModel?: unknown) 
 
   async function op(body: Record<string, unknown>) {
     const kinds = ['setMine', 'rename', 'addToFolder', 'removeFromFolder', 'trash', 'restore']
-    if (typeof body.kind !== 'string' || !kinds.includes(body.kind)) throw bad()
-    const o: Op = {
+    const folderKinds: readonly string[] = FOLDER_OP_KINDS
+    if (typeof body.kind !== 'string' || !(kinds.includes(body.kind) || folderKinds.includes(body.kind))) throw bad()
+    // an edit to a folder itself names the folder and when it was made, and no meeting
+    const o: Op | FolderOp = folderKinds.includes(body.kind) ? {
+      kind: body.kind as FolderOp['kind'], folderId: id(body.folderId), at: ms(body.at),
+      ...(body.name !== undefined ? { name: str(body.name, 200) } : {}),
+      ...(body.icon !== undefined ? { icon: str(body.icon, 64) } : {}),
+      ...(body.color !== undefined ? { color: str(body.color, 64) } : {}),
+    } : {
       kind: body.kind as Op['kind'], meetingId: id(body.meetingId),
       ...(body.folderId !== undefined ? { folderId: id(body.folderId) } : {}),
       ...(body.text !== undefined ? { text: str(body.text, 1_000_000) } : {}),
@@ -237,7 +247,7 @@ export function createHandlers(d: HandlerDeps & { hello: (phoneModel?: unknown) 
       switch (msg.type) {
         case 'hello': {
           if (body.schema !== 1) throw new RequestError('schema')
-          return await ok({ ...d.hello(body.phoneModel), epoch: changesSince(d.store, Number.MAX_SAFE_INTEGER, 1).epoch })
+          return await ok({ ...d.hello(body.phoneModel), epoch: changesSince(d.store, Number.MAX_SAFE_INTEGER, 1).epoch, can: CAN })
         }
         case 'pull': {
           const since = int(body.since ?? 0), limit = int(body.limit ?? 200, 1, 10_000)

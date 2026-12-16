@@ -118,6 +118,8 @@ const notTrashed = (col: string) => ` AND ${col} NOT IN (SELECT id FROM meetings
 const LIST_TIME = 'CASE WHEN event_id IS NOT NULL AND event_started_at IS NOT NULL THEN event_started_at ELSE started_at END'
 const FOLDER_COLS = `sp.*, (SELECT count(*) FROM folder_meetings x WHERE x.folder_id = sp.id${notTrashed('x.meeting_id')}) AS count,
   (SELECT max(m.started_at) FROM folder_meetings x JOIN meetings m ON m.id = x.meeting_id WHERE x.folder_id = sp.id AND m.trashed_at IS NULL) AS latest_at`
+/** the order folders are listed in: the chosen one, or by name until the first reorder */
+const FOLDER_ORDER = 'sp.position IS NULL, sp.position, sp.name COLLATE NOCASE, sp.created_at'
 /** a folder name: one line, trimmed, at most 200 characters; blank is no name */
 const folderName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, 200)
 
@@ -215,12 +217,15 @@ const COMPANION_SOURCES: Array<{ table: string; entity: string; id: string; upda
   { table: 'meetings', entity: 'meeting', id: 'id', update: 'title, started_at, ended_at, attendees, app, trashed_at, language' },
   { table: 'notes', entity: 'notes', id: 'meeting_id', update: 'mine, enhanced' },
   { table: 'segments', entity: 'segments', id: 'meeting_id', update: 'start_ms, end_ms, text, speaker, hidden' },
-  { table: 'folders', entity: 'folder', id: 'id', update: 'name' },
+  { table: 'folders', entity: 'folder', id: 'id', update: 'name, icon, color, position' },
   { table: 'folder_meetings', entity: 'folderMembers', id: 'folder_id', update: 'folder_id, meeting_id' },
   { table: 'people', entity: 'people', id: 'email', update: 'display_name' },
 ]
 /** Raise when the triggers change: a database with an older set gets them made again. */
-const COMPANION_TRIGGERS = 1
+const COMPANION_TRIGGERS = 2
+/** Every folder there is, logged again */
+const LOG_ALL_FOLDERS = `DELETE FROM companion_changes WHERE entity = 'folder' AND entity_id IN (SELECT id FROM folders);
+  INSERT INTO companion_changes (entity, entity_id, at) SELECT 'folder', id, CAST(unixepoch('subsec') * 1000 AS INTEGER) FROM folders;`
 function companionTables(db: DatabaseSync) {
   // one transaction: a crash between making the log and filling it would leave old history out for good
   db.exec('BEGIN')
@@ -243,6 +248,13 @@ function companionTables(db: DatabaseSync) {
           CREATE TRIGGER companion_${s.table}_ad AFTER DELETE ON ${s.table} BEGIN ${log(s.entity, `old.${s.id}`)} END;
           CREATE TRIGGER companion_${s.table}_au AFTER UPDATE OF ${s.update} ON ${s.table} BEGIN ${log(s.entity, `old.${s.id}`)} ${log(s.entity, `new.${s.id}`)} END;`)
       }
+      // a folder's record says where it comes in the list, and one made, renamed or deleted moves the others: they all
+      // go out again, so a phone never holds two at one place (a reorder writes every folder's place itself)
+      db.exec(`CREATE TRIGGER companion_folders_order_ai AFTER INSERT ON folders BEGIN ${LOG_ALL_FOLDERS} END;
+        CREATE TRIGGER companion_folders_order_ad AFTER DELETE ON folders BEGIN ${LOG_ALL_FOLDERS} END;
+        CREATE TRIGGER companion_folders_order_au AFTER UPDATE OF name ON folders BEGIN ${LOG_ALL_FOLDERS} END;`)
+      // the first triggers logged a folder's name only: the folders already here go out once with their look and place
+      if (!fresh && !(Number(version) >= 2)) db.exec(LOG_ALL_FOLDERS)
       db.prepare("INSERT OR REPLACE INTO companion_meta (key, value) VALUES ('triggers', ?)").run(String(COMPANION_TRIGGERS))
     }
     // a database from before the log: everything in it is new to a phone
@@ -332,6 +344,11 @@ export class Store {
     if (!folderCols.includes('icon')) this.db.exec("ALTER TABLE folders ADD COLUMN icon TEXT NOT NULL DEFAULT 'folder'")
     if (!folderCols.includes('color')) this.db.exec("ALTER TABLE folders ADD COLUMN color TEXT NOT NULL DEFAULT 'default'")
     if (!folderCols.includes('position')) this.db.exec('ALTER TABLE folders ADD COLUMN position INTEGER')
+    // when its name, and its look (icon and colour), were last changed: what settles an edit made on a phone as well.
+    // A folder from before these were kept has had both since it was made, as far as anyone can tell
+    for (const name of ['name_changed_at', 'appearance_changed_at']) {
+      if (!folderCols.includes(name)) this.db.exec(`ALTER TABLE folders ADD COLUMN ${name} INTEGER; UPDATE folders SET ${name} = created_at`)
+    }
     // notes tables made before "edited" existed (the developers' own copies) get it added
     const cols = (this.db.prepare('PRAGMA table_info(notes)').all() as Row[]).map((r) => String(r.name))
     if (!cols.includes('edited')) this.db.exec('ALTER TABLE notes ADD COLUMN edited INTEGER NOT NULL DEFAULT 0')
@@ -1035,7 +1052,16 @@ export class Store {
 
   /** The chosen order, or alphabetical until the first reorder. */
   folders(): Folder[] {
-    return (this.db.prepare(`SELECT ${FOLDER_COLS} FROM folders sp ORDER BY sp.position IS NULL, sp.position, sp.name COLLATE NOCASE, sp.created_at`).all() as Row[]).map(toFolder)
+    return (this.db.prepare(`SELECT ${FOLDER_COLS} FROM folders sp ORDER BY ${FOLDER_ORDER}`).all() as Row[]).map(toFolder)
+  }
+  /** where a folder comes in that order, from 0 (-1: no such folder) */
+  folderPosition(id: string): number {
+    return (this.db.prepare(`SELECT sp.id FROM folders sp ORDER BY ${FOLDER_ORDER}`).all() as Row[]).findIndex((r) => r.id === id)
+  }
+  /** when its name and its look were last changed (when it was made, for a row that never had them written) */
+  folderChangedAt(id: string): { name: number; appearance: number } | undefined {
+    const r = this.db.prepare('SELECT COALESCE(name_changed_at, created_at) AS name, COALESCE(appearance_changed_at, created_at) AS appearance FROM folders WHERE id = ?').get(id) as Row | undefined
+    return r && { name: Number(r.name), appearance: Number(r.appearance) }
   }
   reorderFolders(ids: string[]): boolean {
     const current = this.folders().map(f => f.id)
@@ -1053,18 +1079,21 @@ export class Store {
     const r = this.db.prepare(`SELECT ${FOLDER_COLS} FROM folders sp WHERE sp.id = ?`).get(id) as Row | undefined
     return r ? toFolder(r) : undefined
   }
-  createFolder(name: string, appearance: FolderAppearance = DEFAULT_FOLDER_APPEARANCE): Folder {
-    const s = { id: randomUUID(), name: folderName(name), createdAt: Date.now(), count: 0, icon: appearance.icon, color: appearance.color }
-    this.db.prepare('INSERT INTO folders (id, name, created_at, icon, color, position) VALUES (?, ?, ?, ?, ?, (SELECT MAX(position) + 1 FROM folders))').run(s.id, s.name, s.createdAt, s.icon, s.color)
+  /** made: a folder that was made elsewhere (a phone), with the id it has there and when it was made */
+  createFolder(name: string, appearance: FolderAppearance = DEFAULT_FOLDER_APPEARANCE, made?: { id: string; at: number }): Folder {
+    const s = { id: made?.id ?? randomUUID(), name: folderName(name), createdAt: made?.at ?? Date.now(), count: 0, icon: appearance.icon, color: appearance.color }
+    this.db.prepare(`INSERT INTO folders (id, name, created_at, icon, color, position, name_changed_at, appearance_changed_at)
+      VALUES (?, ?, ?, ?, ?, (SELECT MAX(position) + 1 FROM folders), ?, ?)`).run(s.id, s.name, s.createdAt, s.icon, s.color, s.createdAt, s.createdAt)
     return s
   }
-  setFolderAppearance(id: string, appearance: FolderAppearance) {
-    this.db.prepare('UPDATE folders SET icon = ?, color = ? WHERE id = ?').run(appearance.icon, appearance.color, id)
+  /** at: when the person chose it (now, unless it was chosen on a phone earlier); the look it already has is no change */
+  setFolderAppearance(id: string, appearance: FolderAppearance, at: number = Date.now()) {
+    this.db.prepare('UPDATE folders SET icon = ?, color = ?, appearance_changed_at = ? WHERE id = ? AND (icon <> ? OR color <> ?)').run(appearance.icon, appearance.color, at, id, appearance.icon, appearance.color)
   }
-  /** a blank name keeps the one it had */
-  renameFolder(id: string, name: string) {
+  /** a blank name keeps the one it had; at: as for the look, and the name it already has is no change */
+  renameFolder(id: string, name: string, at: number = Date.now()) {
     const n = folderName(name)
-    if (n) this.db.prepare('UPDATE folders SET name = ? WHERE id = ?').run(n, id)
+    if (n) this.db.prepare('UPDATE folders SET name = ?, name_changed_at = ? WHERE id = ? AND name <> ?').run(n, at, id, n)
   }
   /** The folder goes; its meetings stay where they are (only the links go, by ON DELETE CASCADE) */
   deleteFolder(id: string) { this.db.prepare('DELETE FROM folders WHERE id = ?').run(id) }
