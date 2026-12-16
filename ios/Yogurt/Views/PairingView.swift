@@ -66,6 +66,8 @@ struct ConnectSheet: View {
             Text(S.pairIntro)
                 .font(.body)
                 .foregroundStyle(Theme.written)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 16) {
                 step(1, S.pairStep1)
                 step(2, S.pairStep2)
@@ -73,7 +75,8 @@ struct ConnectSheet: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
+            // the page's one soft box, as on a note
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.box, style: .continuous))
             .padding(.top, 24)
             if localNetworkDenied && found.isEmpty {
                 // iOS said no to the local network: nothing can be found until it's allowed in Settings
@@ -92,10 +95,9 @@ struct ConnectSheet: View {
                 }
                 .padding(.top, 24)
             } else {
+                // a quiet label, as Home's day names and Settings' sections
                 Text(S.pairFound)
-                    .font(.caption.weight(.semibold))
-                    .textCase(.uppercase)
-                    .tracking(0.6)
+                    .font(Theme.Typo.dayHeader)
                     .accessibilityAddTraits(.isHeader)
                     .foregroundStyle(Theme.muted)
                     .padding(.top, 24).padding(.bottom, 8)
@@ -124,6 +126,7 @@ struct ConnectSheet: View {
                 .foregroundStyle(Theme.muted)
                 .frame(minWidth: 18, alignment: .leading)
             Text(text).font(.body).foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
