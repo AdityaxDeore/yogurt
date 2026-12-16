@@ -4,6 +4,9 @@ import YogurtKit
 /// The computer (or connecting one), the spoken language, the permissions, the Face ID lock, and how much the phone
 /// keeps. Every group is a named soft card of even rows: a small symbol in a grey tile, the row's words, then what it
 /// stands at, its switch or its chevron in one column at the right. The computer leads, as the page's one larger card.
+/// The accent is kept for the one thing to do next (the words "Connect to your computer", before one is connected)
+/// and for what is switched on; tiles, rows and the small buttons in rows are neutral, nothing is a filled block of
+/// the accent, and green, grey and red say how things stand.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -113,8 +116,8 @@ struct SettingsView: View {
         section(S.computer) {
             HStack(alignment: .center, spacing: 14) {
                 if !typeSize.isAccessibilitySize {
-                    // the one tile in the accent; the mark on it says how the two stand, as Home's button does
-                    IconTile(symbol: status == .notPaired ? "iphone" : "laptopcomputer", size: 44, lit: true)
+                    // a neutral tile, as every row's; the mark on it says how the two stand, as Home's button does
+                    IconTile(symbol: status == .notPaired ? "iphone" : "laptopcomputer", size: 44)
                         .overlay(alignment: .bottomTrailing) {
                             if let mark = mark(status) {
                                 Image(systemName: mark.symbol)
@@ -151,15 +154,22 @@ struct SettingsView: View {
             }
             .padding(16)
             if status == .notPaired {
+                rule
+                // the one thing to do here, and the page's one touch of the accent besides a switch that is on:
+                // a row of words, as a settings action is, not a filled block
                 Button { connecting = true } label: {
-                    Text(S.connectComputer)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.vertical, 10)
+                    rowFrame {
+                        HStack(alignment: .center, spacing: 12) {
+                            rowLabel(S.connectComputer, symbol: "link", color: Theme.accent)
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Theme.faint)
+                                .accessibilityHidden(true)
+                        }
+                    }
                 }
-                .buttonStyle(PrimaryButtonStyle())
-                .padding(.horizontal, 16)
-                .padding(.bottom, 16)
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("settings-connect")
             } else {
                 rule
@@ -169,7 +179,7 @@ struct SettingsView: View {
                 } label: {
                     rowFrame {
                         HStack(spacing: 12) {
-                            rowLabel(S.syncNow, symbol: "arrow.triangle.2.circlepath", color: Theme.accent)
+                            rowLabel(S.syncNow, symbol: "arrow.triangle.2.circlepath")
                             Spacer(minLength: 8)
                             if syncing { ProgressView().controlSize(.small) }
                         }
@@ -383,16 +393,18 @@ struct SettingsView: View {
         }
     }
 
-    /// A small button in a row: the accent's words on its soft tint.
+    /// A small button in a row: plain words on a neutral pill with a thin edge. Not the accent: a row's own button is
+    /// never the screen's main thing to do.
     private func pill(_ title: String) -> some View {
         Text(title)
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Theme.accent)
+            .foregroundStyle(Theme.ink)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 14)
             .padding(.vertical, 6)
             .frame(minHeight: 32)
-            .background(Theme.accentSoft, in: Capsule())
+            .background(Theme.float, in: Capsule())
+            .overlay { Capsule().strokeBorder(Theme.line, lineWidth: 1) }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
     }
@@ -427,18 +439,17 @@ struct SettingsView: View {
     private func isError(_ s: ConnectionStatus) -> Bool { if case .error = s { true } else { false } }
 }
 
-/// A row's small symbol in its tile: grey for an ordinary row, the accent's soft tint for the computer.
+/// A row's small symbol in its grey tile; the computer's is the same tile, larger.
 private struct IconTile: View {
     let symbol: String
     var size: CGFloat = 30
-    var lit = false
 
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.5, weight: .medium))
-            .foregroundStyle(lit ? Theme.accent : Theme.written)
+            .foregroundStyle(Theme.written)
             .frame(width: size, height: size)
-            .background(lit ? Theme.accentSoft : Theme.control, in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+            .background(Theme.control, in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
             .accessibilityHidden(true)
     }
 }

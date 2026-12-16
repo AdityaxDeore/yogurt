@@ -90,7 +90,7 @@ struct ConnectSheet: View {
                 .padding(.top, 24)
             } else if found.isEmpty {
                 HStack(spacing: 10) {
-                    ProgressView().controlSize(.small).tint(Theme.accent)
+                    ProgressView().controlSize(.small).tint(Theme.muted)
                     Text(S.pairLooking).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink)
                 }
                 .padding(.top, 24)
@@ -169,7 +169,8 @@ struct CodeEntry: View {
             Button(action: back) {
                 Label(S.otherComputer, systemImage: "chevron.backward").font(.subheadline.weight(.medium))
             }
-            .foregroundStyle(Theme.accent)
+            // the way back is not the thing to do next: neutral
+            .foregroundStyle(Theme.muted)
             .frame(minHeight: 44)
             .padding(.bottom, 12)
             Text(S.codeHelp)
