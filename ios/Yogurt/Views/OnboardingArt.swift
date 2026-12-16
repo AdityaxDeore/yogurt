@@ -1,7 +1,7 @@
 import SwiftUI
 import YogurtKit
 
-// The actual recording meter and transcript, at their normal size. The copy explains them to VoiceOver.
+// The recording screen's own lit shape and live words, at their normal size. The copy explains them to VoiceOver.
 enum OnboardingArtKind { case microphone, speech }
 
 struct OnboardingArt: View {
@@ -44,38 +44,51 @@ struct OnboardingWash: View {
     }
 }
 
+/// The microphone step: the recording screen's lit shape with its halo, which swells as if someone were speaking.
+/// Still with Reduce Motion (the halo itself sees to that).
 private struct MicArt: View {
-    @Environment(\.accessibilityReduceMotion) private var still
     @State private var level = SpeechWave.Sample()
-    @State private var startedAt = Date()
+    private let size: CGFloat = 112
 
     var body: some View {
-        RecordingMeter(elapsedAt: { still ? 24 : 24 + $0.timeIntervalSince(startedAt) },
-                       level: { level }, still: false)
-        .task {
-            do {
-                while !Task.isCancelled {
-                    for sample in OnboardingSpeechLevels.phrase() {
-                        try Task.checkCancellation()
-                        level = .init(db: sample.level * 60 - 60, at: Date().timeIntervalSinceReferenceDate)
-                        try await Task.sleep(for: .milliseconds(sample.milliseconds))
+        Image(systemName: "mic.fill")
+            .font(.system(size: 36, weight: .medium))
+            .foregroundStyle(Theme.onAccent)
+            .frame(width: size, height: size)
+            .background { StopFace(size: size) }
+            .background {
+                StopGlow(level: { level }, still: false)
+                    .frame(width: size * 1.4, height: size * 1.4)
+            }
+            .frame(width: size * 1.4, height: size * 1.4)
+            .task {
+                do {
+                    while !Task.isCancelled {
+                        for sample in OnboardingSpeechLevels.phrase() {
+                            try Task.checkCancellation()
+                            level = .init(db: sample.level * 60 - 60, at: Date().timeIntervalSinceReferenceDate)
+                            try await Task.sleep(for: .milliseconds(sample.milliseconds))
+                        }
                     }
-                }
-            } catch is CancellationError { return }
-            catch { level = .init() }
-        }
+                } catch is CancellationError { return }
+                catch { level = .init() }
+            }
     }
 }
 
+/// The speech step: two lines arriving word by word, set as the live words are on the recording screen. The newest
+/// line is in full ink and the one before it steps back. With Reduce Motion both lines are simply there.
 private struct SpeechArt: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var text = ["", ""]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            row(speaker: S.me, at: 12_000, example: S.artLine1, text: text[0])
-            row(speaker: S.them, at: 18_000, example: S.artLine2, text: text[1])
+        VStack(alignment: .leading, spacing: 14) {
+            line(example: S.artLine1, text: text[0], newest: !still && text[1].isEmpty)
+            line(example: S.artLine2, text: text[1], newest: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(still ? nil : .easeOut(duration: 0.5), value: text[1].isEmpty)
         .task(id: still) {
             text = ["", ""]
             guard !still else { return }
@@ -94,13 +107,25 @@ private struct SpeechArt: View {
         }
     }
 
-    private func row(speaker: String, at ms: Int, example: String, text: String) -> some View {
-        // Reserve each finished row so wrapping words cannot move either speaker or the example's centre.
-        TranscriptRow(speaker: speaker, startMs: ms, text: example)
+    private func line(example: String, text: String, newest: Bool) -> some View {
+        // Reserve each finished line so wrapping words cannot move the other line or the example's centre.
+        words(example)
             .hidden()
             .overlay(alignment: .topLeading) {
-                TranscriptRow(speaker: speaker, startMs: ms, text: still ? example : text)
+                words(still ? example : text)
+                    .opacity(Theme.liveLineOpacity(age: newest ? 0 : 1))
             }
+    }
+
+    private func words(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(Theme.Typo.liveLine)
+            .tracking(-0.4)
+            .foregroundStyle(Theme.ink)
+            .lineSpacing(3)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
