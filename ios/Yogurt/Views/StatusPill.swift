@@ -92,12 +92,15 @@ struct SyncStatusButton: View {
                 if shown.isBusy && !reduceMotion {
                     ProgressView().controlSize(.small).tint(Theme.accent)
                 } else {
+                    // the size and weight of the symbols in the round buttons beside it, at every text size
                     Image(systemName: symbol)
-                        .font(.body)
+                        .font(.system(size: 18, weight: .medium))
                         .foregroundStyle(tone)
                 }
             }
-            .frame(width: 36, height: 44)
+            // as wide as a round button, with the same place to tap
+            .frame(width: Theme.Size.roundButton, height: Theme.Size.roundButton)
+            .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -142,28 +145,40 @@ struct SyncSheet: View {
 
     var body: some View {
         let status = model.engine.status
+        let large = typeSize.isAccessibilitySize
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "laptopcomputer")
-                        .font(.body)
-                        .foregroundStyle(Theme.muted)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        if let name = computerName(status) {
-                            Text(name)
-                                .font(.headline)
-                                .foregroundStyle(Theme.ink)
+                if large {
+                    // very large text: the title has a line of its own across the sheet (Done is over it), so it
+                    // breaks between words and not inside one
+                    Text(S.computer)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Theme.heading)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.8)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                Group {
+                    if large {
+                        // the name, then how things stand, each across the whole box; the symbol sits over them
+                        VStack(alignment: .leading, spacing: 6) {
+                            Image(systemName: "laptopcomputer")
+                                .font(.body)
+                                .foregroundStyle(Theme.muted)
+                                .accessibilityHidden(true)
+                            details(status, large: true)
                         }
-                        // refreshed every minute so "last synced 2 h ago" stays true
-                        TimelineView(.periodic(from: .now, by: 60)) { context in
-                            Text(status.label(now: context.date))
-                                .font(.subheadline)
-                                .foregroundStyle(isError(status) ? Theme.danger : Theme.muted)
-                                .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: "laptopcomputer")
+                                .font(.body)
+                                .foregroundStyle(Theme.muted)
+                                .accessibilityHidden(true)
+                            details(status, large: false)
+                            Spacer(minLength: 0)
                         }
                     }
-                    Spacer(minLength: 0)
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -178,7 +193,7 @@ struct SyncSheet: View {
                         syncing = false
                     }
                 } label: {
-                    row(S.syncNow, symbol: "arrow.triangle.2.circlepath", busy: syncing)
+                    row(S.syncNow, symbol: "arrow.triangle.2.circlepath", busy: syncing, large: large)
                 }
                 .buttonStyle(.plain)
                 .disabled(syncing)
@@ -188,7 +203,7 @@ struct SyncSheet: View {
                     dismiss()
                     settings()
                 } label: {
-                    row(S.settings, symbol: "gearshape", busy: false)
+                    row(S.settings, symbol: "gearshape", busy: false, large: large)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("sync-settings")
@@ -198,20 +213,70 @@ struct SyncSheet: View {
             .padding(.bottom, 24)
         }
         .background(Theme.bg)
-        .safeAreaInset(edge: .top, spacing: 0) { SheetHeader(title: S.computer) }
-        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium])
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if large {
+                HStack {
+                    Spacer(minLength: 0)
+                    Button { dismiss() } label: {
+                        Text(S.done)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(Theme.accent)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .background(Theme.bg)
+            } else {
+                SheetHeader(title: S.computer)
+            }
+        }
+        // at very large text the sheet is full height, and scrolls if it still needs to
+        .presentationDetents(large ? [.large] : [.medium])
     }
 
-    private func row(_ title: String, symbol: String, busy: Bool) -> some View {
+    /// The computer's name and how things stand. At very large text each has the whole width, breaks between words,
+    /// and shrinks a little before a single long word would have to break.
+    private func details(_ status: ConnectionStatus, large: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if let name = computerName(status) {
+                Text(name)
+                    .font(.headline)
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(large ? 3 : nil)
+                    .minimumScaleFactor(large ? 0.8 : 1)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            // refreshed every minute so "last synced 2 h ago" stays true
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+                Text(status.label(now: context.date))
+                    .font(.subheadline)
+                    .foregroundStyle(isError(status) ? Theme.danger : Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .multilineTextAlignment(.leading)
+    }
+
+    private func row(_ title: String, symbol: String, busy: Bool, large: Bool) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.body)
-                .foregroundStyle(Theme.accent)
-                .accessibilityHidden(true)
+            // at very large text the words have the whole row
+            if !large {
+                Image(systemName: symbol)
+                    .font(.body)
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityHidden(true)
+            }
             Text(title)
                 .font(.body)
-                .foregroundStyle(Theme.ink)
+                .foregroundStyle(large ? Theme.accent : Theme.ink)
                 .multilineTextAlignment(.leading)
+                .lineLimit(large ? 3 : nil)
+                .minimumScaleFactor(large ? 0.8 : 1)
             Spacer(minLength: 8)
             if busy { ProgressView().controlSize(.small) }
         }
