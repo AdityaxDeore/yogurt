@@ -18,6 +18,8 @@
   --titlebar-icon-top:calc(var(--titlebar-center) - var(--icon-button-size) / 2);
 }
 .workspace-sidebar-toggle { position:absolute;left:88px;top:var(--titlebar-icon-top);-webkit-app-region:no-drag; }
+/* Match the 31px from the last light to the toggle and keep the window bar clear of Back. */
+:root:not([data-chrome=overlay],[data-fullscreen]) .workspace:dir(ltr).sidebar-collapsed { --window-bar-min:119px; }
 .workspace:dir(rtl) .workspace-window-bar { width:var(--window-bar-min); }
 .workspace:dir(rtl).sidebar-collapsed .workspace-toolbar { left:0;right:0;padding-left:var(--window-bar-min);padding-right:24px; }
 .workspace [hidden] { display:none!important; }
