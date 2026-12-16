@@ -185,22 +185,10 @@ struct AskView: View {
         return false
     }
 
-    /// Where the place menu sits. `line`: a quiet line of words over the question box, where the question is sent
-    /// from. `field`: a small glyph inside the question box, beside Send.
-    enum PlaceSpot { case line, field }
-
-    /// Release builds use `line`. In DEBUG, `-askPlacePreview B` shows `field`, so both can be seen from one build.
-    private var placeSpot: PlaceSpot {
-        #if DEBUG
-        if UserDefaults.standard.string(forKey: "askPlacePreview")?.uppercased() == "B" { return .field }
-        #endif
-        return .line
-    }
-
-    /// Where questions are answered, as a small menu: My computer (it has every meeting and transcript) or This
-    /// iPhone. What shows is the one the next question will use; a place that can't answer now is greyed and says why.
-    /// `compact` is the glyph alone, for inside the question box.
-    private func placeMenu(_ used: AskPlace, connected: Bool, compact: Bool) -> some View {
+    /// Where questions are answered, as a small menu inside the question box, beside Send: My computer (it has every
+    /// meeting and transcript) or This iPhone. The glyph is the one the next question will use (a laptop or a phone),
+    /// and VoiceOver reads its name; a place that can't answer now is greyed in the menu and says why.
+    private func placeMenu(_ used: AskPlace, connected: Bool) -> some View {
         let onPhone = AskSession.onThisPhone
         let name = used == .computer ? S.askMyComputer : S.askThisPhone
         return Menu {
@@ -225,33 +213,15 @@ struct AskView: View {
             .disabled(!onPhone)
             .accessibilityIdentifier("ask-place-phone")
         } label: {
-            if compact {
-                HStack(spacing: 2) {
-                    Image(systemName: used == .computer ? "laptopcomputer" : "iphone")
-                        .font(.subheadline)
-                    Image(systemName: "chevron.down")
-                        .font(.caption2.weight(.semibold))
-                }
-                .foregroundStyle(Theme.muted)
-                .frame(minWidth: 40, minHeight: 44)
-                .contentShape(Rectangle())
-            } else {
-                HStack(spacing: 4) {
-                    Image(systemName: used == .computer ? "laptopcomputer" : "iphone")
-                        .font(.caption)
-                        .accessibilityHidden(true)
-                    Text(name)
-                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                        .multilineTextAlignment(.leading)
-                    Image(systemName: "chevron.down")
-                        .font(.caption2.weight(.semibold))
-                        .accessibilityHidden(true)
-                }
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(Theme.muted)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+            HStack(spacing: 2) {
+                Image(systemName: used == .computer ? "laptopcomputer" : "iphone")
+                    .font(.subheadline)
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.semibold))
             }
+            .foregroundStyle(Theme.muted)
+            .frame(minWidth: 40, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .accessibilityLabel(name)
         .accessibilityIdentifier("ask-place")
@@ -343,15 +313,7 @@ struct AskView: View {
         // a phone on its own never mentions a computer here, so it has no menu
         let picker: AskPlace? = model.engine.status.isPaired
             ? AskPlace.used(picked: place, computerConnected: connected, phoneCanAnswer: AskSession.onThisPhone) : nil
-        let spot = placeSpot
         return VStack(spacing: 2) {
-            if let picker, spot == .line {
-                // where the question goes, in words, over what it covers and the box it is typed in
-                placeMenu(picker, connected: connected, compact: false)
-                    .padding(.vertical, typeSize.isAccessibilitySize ? 0 : -6)
-                    .padding(.horizontal, 24)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
             chips
             HStack(alignment: .bottom, spacing: 8) {
                 // a placeholder is one line and is cut when it doesn't fit: at very large text it is the one word
@@ -363,8 +325,8 @@ struct AskView: View {
                     .onSubmit { send(q) }
                     .padding(.leading, 14).padding(.vertical, 12)
                     .accessibilityIdentifier("ask-field")
-                if let picker, spot == .field {
-                    placeMenu(picker, connected: connected, compact: true)
+                if let picker {
+                    placeMenu(picker, connected: connected)
                 }
                 Button { send(q) } label: {
                     Image(systemName: "arrow.up")
