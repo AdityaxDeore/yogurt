@@ -1,8 +1,10 @@
 import SwiftUI
 import YogurtKit
 
-/// Home's quiet filter row with folders on the phone: All meetings, each folder with its dot, the Trash when it holds
-/// something, and one small button at the end that opens the folders list.
+/// Home's quiet filter row with folders on the phone, and the place folders are made and looked after: All meetings,
+/// each folder with its dot, the Trash when it holds something, then "New folder" and one small button that opens the
+/// folders list. Pressing and holding a folder offers Change icon, Rename and Delete, as its menu on the computer does.
+/// Before the first folder exists the row is only "New folder" (with the Trash and All meetings when there is a Trash).
 struct HomeFolderRow: View {
     let folders: [PhoneFolder]
     let hasTrash: Bool
@@ -13,20 +15,33 @@ struct HomeFolderRow: View {
     let pickFolder: (String) -> Void
     let pickTrash: () -> Void
     let manage: () -> Void
+    let create: () -> Void
+    /// the folder, and whether its name is what is being changed
+    let edit: (PhoneFolder, Bool) -> Void
+    let delete: (PhoneFolder) -> Void
 
     var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 2) {
-                chip(S.allMeetings, on: selected == nil && !trashSelected, action: pickAll)
-                    .accessibilityIdentifier("home-filter-all")
+                // with nothing to choose between, "All meetings" would be a filter of one
+                if !folders.isEmpty || hasTrash {
+                    chip(S.allMeetings, on: selected == nil && !trashSelected, action: pickAll)
+                        .accessibilityIdentifier("home-filter-all")
+                }
                 ForEach(folders) { folder in
                     chip(folder.name, dot: folder.appearance.color, on: selected == folder.id) { pickFolder(folder.id) }
+                        .contextMenu {
+                            Button { edit(folder, false) } label: { Label(S.changeIcon, systemImage: "paintpalette") }
+                            Button { edit(folder, true) } label: { Label(S.rename, systemImage: "pencil") }
+                            Button(role: .destructive) { delete(folder) } label: { Label(S.deleteFolder, systemImage: "trash") }
+                        }
                         .accessibilityIdentifier("home-filter-\(folder.id)")
                 }
                 if hasTrash {
                     chip(S.trash, on: trashSelected, action: pickTrash)
                         .accessibilityIdentifier("home-filter-trash")
                 }
+                newButton
                 if !folders.isEmpty { manageButton }
             }
             .padding(.horizontal, 20)
@@ -52,6 +67,25 @@ struct HomeFolderRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// "New folder", in the row's own quiet words: the way to the first folder and to every one after it.
+    private var newButton: some View {
+        Button(action: create) {
+            HStack(spacing: 5) {
+                Image(systemName: "plus")
+                    .font(.caption.weight(.semibold))
+                    .accessibilityHidden(true)
+                Text(S.newFolder).lineLimit(1)
+            }
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(Theme.muted)
+            .padding(.horizontal, 11)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home-new-folder")
     }
 
     private var manageButton: some View {
@@ -163,10 +197,13 @@ struct FolderPick: Identifiable {
     let meetingId: String
 }
 
-/// Home's two folder sheets: the picker for one meeting, and the folders list. Neither opens with folders off.
+/// Home's folder sheets: the picker for one meeting, the folders list, the editor for a new folder or one the row's
+/// menu picked, and the question before a folder is deleted. None opens with folders off.
 struct HomeFolderSheets: ViewModifier {
     @Binding var picking: FolderPick?
     @Binding var showFolders: Bool
+    @Binding var editing: FolderDraft?
+    @Binding var deleting: PhoneFolder?
     /// a folder was tapped in the list: show its meetings
     let open: (String) -> Void
 
@@ -174,5 +211,35 @@ struct HomeFolderSheets: ViewModifier {
         content
             .sheet(item: $picking) { pick in FolderPickerSheet(meetingId: pick.meetingId) }
             .sheet(isPresented: $showFolders) { FoldersSheet(open: open) }
+            .sheet(item: $editing) { draft in FolderEditView(draft: draft) }
+            .modifier(FolderDeleteQuestion(folder: $deleting))
+    }
+}
+
+/// Asks before a folder is deleted, in the edit screen's own words, and says its meetings stay.
+struct FolderDeleteQuestion: ViewModifier {
+    @Binding var folder: PhoneFolder?
+    @Environment(AppModel.self) private var model
+    @State private var failed = false
+
+    /// up while there is a folder to ask about
+    private var asking: Binding<Bool> {
+        Binding(get: { folder != nil }, set: { on in if !on { folder = nil } })
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .confirmationDialog(folder.map { S.deleteFolderTitle($0.name) } ?? "", isPresented: asking,
+                                titleVisibility: .visible, presenting: folder) { picked in
+                Button(S.deleteFolder, role: .destructive) {
+                    do { try model.deleteFolder(picked) } catch { failed = true }
+                }
+                Button(S.cancel, role: .cancel) {}
+            } message: { _ in
+                Text(S.deleteFolderBody)
+            }
+            .alert(S.cantDeleteFolder, isPresented: $failed) {
+                Button(S.done, role: .cancel) {}
+            }
     }
 }

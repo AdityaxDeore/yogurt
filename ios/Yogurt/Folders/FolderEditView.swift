@@ -174,8 +174,8 @@ struct FolderEditView: View {
     }
 
     private func appeared() {
-        // a new folder starts with the keyboard up, on its name
-        if draft.folder == nil { nameFocused = true }
+        // a new folder, and one being renamed, start with the keyboard up, on the name
+        if draft.folder == nil || draft.rename { nameFocused = true }
         #if DEBUG
         // for captures: `-confirmDeleteFolder YES` with `-editFolder <id>` shows the question
         if draft.folder != nil, UserDefaults.standard.bool(forKey: "confirmDeleteFolder") {

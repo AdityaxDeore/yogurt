@@ -9,6 +9,8 @@ extension S {
     static let folderIcon = String(localized: "Icon")
     static let folderColor = String(localized: "Color")
     static let deleteFolder = String(localized: "Delete folder")
+    /// a folder's menu, as on the computer: opens the editor, where the icon and the colour are
+    static let changeIcon = String(localized: "Change icon")
     static func deleteFolderTitle(_ name: String) -> String { String(localized: "Delete “\(name)”?") }
     static let deleteFolderBody = String(localized: "Only the folder is deleted. Its meetings stay in Meetings.")
     static let manyFolders = String(localized: "A meeting can be in more than one folder.")

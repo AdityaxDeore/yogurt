@@ -99,6 +99,9 @@ Useful launch arguments (DEBUG builds only):
 - `-phoneFolders YES|NO`: folders made and edited on the phone (on in DEBUG builds; never in a release build)
 - `-openFolder <id>` or `-openFolderNamed <name>` (a folder's meetings), `-openFolders YES` (the folders list; with it
   `-newFolder YES`, or `-editFolder <id>` and `-confirmDeleteFolder YES`), `-openFolderPicker <meeting id>`,
+  `-homeNewFolder YES`, `-homeEditFolder <name>`, `-homeDeleteFolder <name>` (what Home's folder row opens: the editor
+  empty, the editor on that folder, the question before deleting it), `-sampleFolders NO` (with `-sample YES` on an
+  install that has no samples yet: the sample meetings without their folders),
   `-seedPhoneFolders YES` (two folders made on the phone: Ideas with the newest meeting, and Later, empty)
 
 ### Launch, lock and unlock

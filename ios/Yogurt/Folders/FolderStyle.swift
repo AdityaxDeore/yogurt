@@ -105,4 +105,6 @@ struct FolderPill: View {
 struct FolderDraft: Identifiable {
     let id = UUID()
     var folder: PhoneFolder? = nil
+    /// asked for by "Rename": the editor opens with the keyboard up, on the name
+    var rename = false
 }

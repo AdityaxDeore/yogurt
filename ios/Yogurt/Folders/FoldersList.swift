@@ -1,13 +1,15 @@
 import SwiftUI
 import YogurtKit
 
-/// Every folder with its icon, name and how many meetings it holds, and New folder at the end. One quiet line at the
-/// foot says folders made or changed here stay on this iPhone for now.
+/// Every folder with its icon, name and how many meetings it holds, and New folder at the end. Each can be changed
+/// ("…", or press and hold) and deleted (swipe, or press and hold). One quiet line at the foot says folders made or
+/// changed here stay on this iPhone for now.
 struct FoldersList: View {
-    /// A folder was tapped: show its meetings. Without it (in Settings) a tap opens the folder to edit.
+    /// A folder was tapped: show its meetings. Without it a tap opens the folder to edit.
     var open: ((String) -> Void)? = nil
     @Environment(AppModel.self) private var model
     @State private var editing: FolderDraft?
+    @State private var deleting: PhoneFolder?
     @State private var launched = false
     @ScaledMetric(relativeTo: .body) private var glyphWidth: CGFloat = 28
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -22,6 +24,16 @@ struct FoldersList: View {
             Section {
                 ForEach(folders) { folder in
                     row(folder, count: counts[folder.id] ?? 0, stillComing: stillComing)
+                        .contextMenu {
+                            Button { editing = FolderDraft(folder: folder) } label: { Label(S.changeIcon, systemImage: "paintpalette") }
+                            Button { editing = FolderDraft(folder: folder, rename: true) } label: { Label(S.rename, systemImage: "pencil") }
+                            Button(role: .destructive) { deleting = folder } label: { Label(S.deleteFolder, systemImage: "trash") }
+                        }
+                        // asks first, so the row stays where it is until the answer
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button { deleting = folder } label: { Label(S.deleteFolder, systemImage: "trash") }
+                                .tint(Theme.danger)
+                        }
                 }
                 Button { editing = FolderDraft() } label: {
                     HStack(spacing: 12) {
@@ -49,6 +61,7 @@ struct FoldersList: View {
         .background(Theme.bg)
         .tint(Theme.accent)
         .sheet(item: $editing) { draft in FolderEditView(draft: draft) }
+        .modifier(FolderDeleteQuestion(folder: $deleting))
         .onAppear(perform: applyLaunch)
     }
 

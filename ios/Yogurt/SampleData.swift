@@ -214,7 +214,10 @@ enum SampleData {
                 },
             ] as [String: Any]])
         }
-        for (id, name) in folders {
+        // for captures of Home before the first folder: `-sampleFolders NO` leaves the sample folders out
+        let d = UserDefaults.standard
+        let withFolders = d.object(forKey: "sampleFolders") == nil || d.bool(forKey: "sampleFolders")
+        for (id, name) in folders where withFolders {
             out.append(["entity": "folder", "id": id, "record": ["id": id, "name": name, "createdAt": 1_700_000_000_000.0]])
             out.append(["entity": "folderMembers", "id": id, "record": [
                 "folderId": id, "meetingIds": samples.filter { $0.folders.contains(id) }.map(\.id),

@@ -32,19 +32,9 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     computer(status, name: name)
-                    section(S.meetings, footer: S.spokenFooter) {
-                        // folders on the phone: always a way to the folders list, also before the first folder exists
-                        if FolderFeature.isOn {
-                            NavigationLink {
-                                FoldersList()
-                                    .navigationTitle(S.folders)
-                                    .navigationBarTitleDisplayMode(.inline)
-                                    .toolbar(.visible, for: .navigationBar)
-                            } label: { linkRow(S.folders, symbol: "folder", value: nil) }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("settings-folders")
-                            rule
-                        }
+                    // folders are made and looked after on Home, where they are used: there is no row for them here,
+                    // and the card is named for the one thing it sets, the language of the transcript
+                    section(S.transcript, footer: S.spokenFooter) {
                         spokenLanguage
                     }
                     section(S.permissions, footer: S.permissionsFooter) {
