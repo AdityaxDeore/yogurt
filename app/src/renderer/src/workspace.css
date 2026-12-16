@@ -853,21 +853,30 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .ask-stop { background:var(--control);color:var(--ink); }
 .ask-stop:hover:not(:disabled) { background:var(--control-hover);color:var(--ink); }
 .ask-stop:active:not(:disabled) { background:var(--control-pressed); }
-.ask-scope-group { display:flex;align-items:center;min-width:0;max-width:calc(100% - 40px); }
-.ask-scope { display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;height:28px;padding:0 8px;border:0;border-radius:14px;color:var(--muted);font-size:12px;white-space:nowrap; }
-.ask-scope-group:has(.ask-scope-clear) { border-radius:14px;background:var(--control-hover); }
-.ask-scope-group:has(.ask-scope-selected:is(:hover,[aria-expanded=true]):not(:disabled)) { background:var(--control-pressed); }
-.ask-scope-selected { padding-inline-end:2px;color:var(--ink); }
-.ask-scope-selected [data-icon=FileText] { color:var(--accent); }
-.ask-scope-selected [data-icon=ChevronDown] { color:var(--muted); }
-.ask-scope-clear { flex:none;display:flex;align-items:center;justify-content:center;width:26px;height:28px;border-radius:14px;color:var(--muted); }
-.ask-scope-clear:is(:hover,:focus-visible):not(:disabled) { color:var(--ink); }
-.ask-scope-selected:disabled,.ask-scope-clear:disabled { opacity:.45; }
+/* What a question covers is a quiet label on the composer's own surface, set on the edge the text starts from; its fill, and Clear, come with the pointer, the keyboard or the open picker. */
+.ask-scope-group { display:flex;align-items:center;gap:2px;min-width:0;max-width:calc(100% - 34px);margin-inline-start:-6px; }
+.ask-scope { display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;height:28px;padding:0 6px;border-radius:8px;color:var(--muted);font-size:12px;font-weight:500;line-height:18px;white-space:nowrap;transition:background-color var(--dur-micro) ease,color var(--dur-micro) ease; }
+.ask-scope:is(:hover,:focus-visible,[data-focus-ring],[aria-expanded=true]):not(:disabled) { background:var(--control);color:var(--ink); }
+.ask-scope:active:not(:disabled) { background:var(--control-hover); }
+.ask-scope:disabled { opacity:.45; }
+.ask-scope>svg { flex:none; }
+/* the page glyph is drawn inside its box: pulled out so its edge meets the text above */
+.ask-scope [data-icon=FileText] { margin-inline-start:-2px; }
+.ask-scope [data-icon=ChevronDown] { margin-inline-start:-2px;opacity:.7; }
+.ask-scope .ask-scope-name { max-width:280px; }
+/* out of sight, Clear takes no clicks either: a tap can't empty the scope through a button nobody saw */
+.ask-scope-clear { flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;color:var(--muted);opacity:0;pointer-events:none;transition:opacity var(--dur-micro) ease,background-color var(--dur-micro) ease,color var(--dur-micro) ease; }
+.ask-scope-group:is(:hover,:focus-within,:has([aria-expanded=true])) .ask-scope-clear:not(:disabled) { opacity:1;pointer-events:auto; }
+.ask-scope-clear:is(:hover,:focus-visible,[data-focus-ring]):not(:disabled) { background:var(--control);color:var(--ink); }
+.ask-scope-clear:active:not(:disabled) { background:var(--control-hover); }
+.ask-conversation :is(.ask-scope,.ask-scope-clear):focus-visible { outline-offset:0; }
+/* nothing hovers, or a finger may be what taps: Clear stays out */
+@media (hover:none),(any-pointer:coarse) { .ask-scope-clear:not(:disabled) { opacity:1;pointer-events:auto; } }
+@media (prefers-reduced-motion:reduce) { .ask-scope,.ask-scope-clear { transition:none; } }
 .ask-picker h3:has(.text-action) { display:flex;align-items:center;justify-content:space-between; }
 .ask-scope-label { display:flex;min-width:0; }
 .ask-scope-name { min-width:0;overflow:hidden;text-overflow:ellipsis; }
 .ask-scope-others { flex:none;white-space:pre; }
-.ask-scope>svg { flex:none; }
 .ask-starters { display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:0; }
 .ask-starters button { max-width:80%;border:0;border-radius:12px;padding:8px 12px;font-size:12px;line-height:20px;color:var(--muted);text-align:start;background:color-mix(in srgb,var(--control) 50%,transparent); }
 .ask-home-starters { opacity:1;visibility:visible;transition:opacity var(--dur-micro) var(--ease-out),visibility 0s;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:12px; }

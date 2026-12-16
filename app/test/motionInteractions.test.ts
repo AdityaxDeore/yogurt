@@ -2094,14 +2094,17 @@ it('collapses expanded results for a new search and each new button opening', as
 })
 
 
-it.each([false, true])('uses a ghost scope button only for All meetings (panel: %s)', panel => {
+it.each([false, true])('shows the scope button with and without a selection, and Clear only with one (panel: %s)', panel => {
   const c = mentionComposer(panel)
   const scope = () => find(c.render(), 'ask-scope').props
-  expect(scope().className.split(' ')).not.toContain('ghost-btn')
+  // one selection: the same name for assistive technology, and its full title on hover since the label may be cut short
+  expect(scope()).toMatchObject({ 'data-testid': 'ask-scope', 'aria-label': 'Choose meetings or folders', title: 'Already attached' })
   expect(find(c.render(), 'ask-scope-clear').props['aria-label']).toBe('Clear meetings')
+  c.initial.chips = [...c.initial.chips, { kind: 'folder', id: 'folder', title: 'Planning' }]
+  expect(scope()).toMatchObject({ 'aria-label': 'Choose meetings or folders · Already attached and 1 more', title: 'Already attached\nPlanning' })
   c.initial.chips = []
-  expect(scope()['aria-label']).toBe('Choose meetings or folders')
-  expect(scope().className.split(' ')).toContain('ghost-btn')
+  expect(scope()).toMatchObject({ 'data-testid': 'ask-scope', 'aria-label': 'Choose meetings or folders', title: 'Choose meetings or folders' })
+  expect(() => find(c.render(), 'ask-scope-clear')).toThrow('Missing')
 })
 
 it.each([0, 1, 2, 5])('labels a scope of %s items without truncating its count', count => {
@@ -2110,7 +2113,8 @@ it.each([0, 1, 2, 5])('labels a scope of %s items without truncating its count',
   expect(label.name).toBe(count ? chips[0].title.trim() : 'All meetings')
   expect(label.others).toBe(count > 1 ? `and ${count - 1} more` : '')
   const contents = AskContext({ chips })
-  expect(find(contents, 'ask-scope-name').props.children).toBe(label.name)
+  // a title written the other way from the interface still loses its end, not its start, when it is cut short
+  expect(find(contents, 'ask-scope-name').props).toMatchObject({ dir: 'auto', children: label.name })
   if (count > 1) expect(find(contents, 'ask-scope-others').props.children[1].props).toMatchObject({ dir: 'ltr', children: `+${count - 1}` })
 })
 
