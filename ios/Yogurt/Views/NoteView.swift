@@ -262,7 +262,8 @@ struct NoteView: View {
     }
 
     private func menu(_ m: Meeting, folders: [Folder], inFolders: [Folder]) -> some View {
-        Menu {
+        let canTrash = m.canMoveToTrash(recordingID: RecordingController.active?.id)
+        return Menu {
             shareItems(m)
             Divider()
             Button { newTitle = m.title; renaming = true } label: { Label(S.rename, systemImage: "pencil") }
@@ -284,13 +285,13 @@ struct NoteView: View {
                     }
                 } label: { Label(S.addToFolder, systemImage: "folder") }
             }
-            if player.canDeleteAudio || m.trashedAt == nil { Divider() }
+            if player.canDeleteAudio || canTrash { Divider() }
             if player.canDeleteAudio {
                 Button(S.deleteAudio, systemImage: "waveform.slash", role: .destructive) { confirmDeleteAudio = true }
                     .tint(Color(uiColor: .systemRed))
                     .disabled(audioShare != nil || model.sync.uploadingId == meetingId)
             }
-            if m.trashedAt == nil {
+            if canTrash {
                 Button(S.moveToTrash, systemImage: "trash", role: .destructive) {
                     do { try model.send(Op(kind: .trash, meetingId: meetingId)) }
                     catch { say(S.notSaved); return }
@@ -300,8 +301,11 @@ struct NoteView: View {
                 .tint(Color(uiColor: .systemRed))
             }
         } label: {
-            Image(systemName: "ellipsis").accessibilityLabel(S.more)
+            Image(systemName: "ellipsis")
+                .contentShape(.contextMenuPreview, Capsule())
+                .accessibilityLabel(S.more)
         }
+        .buttonStyle(.plain)
         .accessibilityLabel(S.more)
         .accessibilityIdentifier("note-more")
     }

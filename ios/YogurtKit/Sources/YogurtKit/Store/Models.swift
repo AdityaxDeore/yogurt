@@ -27,6 +27,10 @@ public struct Meeting: Sendable, Codable, Identifiable, Hashable {
         self.id = id; self.title = title; self.startedAt = startedAt; self.endedAt = endedAt; self.attendees = attendees
         self.app = app; self.trashedAt = trashedAt; self.language = language; self.oneMic = oneMic
     }
+
+    public func canMoveToTrash(recordingID: String?) -> Bool {
+        trashedAt == nil && id != recordingID
+    }
 }
 
 public struct Notes: Sendable, Codable, Identifiable, Hashable {

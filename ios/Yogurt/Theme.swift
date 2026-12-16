@@ -35,19 +35,6 @@ enum Theme {
         LinearGradient(colors: [accentHi, accent], startPoint: .top, endPoint: .bottom)
     }
 
-    /// How far a line of the live transcript steps back as newer ones arrive: the newest is 0. After three steps a
-    /// line is gone, so the newest words stand in clear space (scrolling up shows every line in full ink again).
-    /// A line is one line as drawn on the screen, however the words were delivered. Between two whole steps (while a
-    /// step is animating) the value is between theirs.
-    static func liveLineOpacity(age: Double) -> Double {
-        let steps: [Double] = [1, 0.5, 0.28, 0.14, 0]
-        if age <= 0 { return 1 }
-        if age >= Double(steps.count - 1) { return 0 }
-        let below = Int(age)
-        let part = age - Double(below)
-        return steps[below] + (steps[below + 1] - steps[below]) * part
-    }
-
     enum Radius {
         /// soft boxes, like a note's Next steps
         static let box: CGFloat = 20
@@ -355,7 +342,14 @@ struct RoundIcon: View {
     var size: CGFloat = Theme.Size.roundButton
 
     var body: some View {
-        Image(systemName: symbol)
+        Image(systemName: symbol).roundIcon(size: size)
+    }
+}
+
+extension View {
+    /// Keep the surface in place when the symbol inside it changes.
+    func roundIcon(size: CGFloat) -> some View {
+        self
             .font(.system(size: size > 44 ? 21 : 18, weight: .medium))
             .foregroundStyle(Theme.ink)
             .frame(width: size, height: size)

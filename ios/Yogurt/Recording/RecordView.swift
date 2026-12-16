@@ -9,7 +9,6 @@ struct RecordView: View {
     /// called with the new meeting's id after Stop
     let saved: (String) -> Void
     var preview = false
-    var trashed: (String) -> Void = { _ in }
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var recording = RecordingController()
@@ -17,8 +16,11 @@ struct RecordView: View {
     @State private var tab: Tab = .transcript
     @Environment(\.scenePhase) private var phase
     @FocusState private var typing: Bool
+    @State private var screenBottom: CGFloat = 0
+    @State private var keyboardUp = false
     @AccessibilityFocusState private var stopFocused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -37,7 +39,12 @@ struct RecordView: View {
         }
         .padding(.horizontal, 20)
         .background { backdrop }
-        .safeAreaInset(edge: .bottom) { controls }
+        .safeAreaInset(edge: .bottom, spacing: 0) { controls }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottom in
+            // The keyboard replaces the home indicator's inset. Keep the same clearance above either edge.
+            keyboardUp = CardLayout.keyboardUp(safeAreaBottom: bottom)
+            if !typing && !keyboardUp { screenBottom = bottom }
+        }
         .sheet(isPresented: $pickingLanguage) {
             SpokenLanguageList(selection: Binding(get: { recording.spokenSelection }, set: { recording.changeLanguage(to: $0) }),
                                hint: S.forThisRecording)
@@ -49,8 +56,17 @@ struct RecordView: View {
             #if DEBUG
             if preview {
                 recording.startPreview()
-                pickingLanguage = UserDefaults.standard.bool(forKey: "openRecordLanguage")
-                if UserDefaults.standard.bool(forKey: "previewLongTranscript") {
+                let defaults = UserDefaults.standard
+                pickingLanguage = defaults.bool(forKey: "openRecordLanguage")
+                if defaults.bool(forKey: "previewRecordNotes") {
+                    tab = .mine
+                    // Wait for the editor to be on screen before requesting the keyboard.
+                    try? await Task.sleep(for: .milliseconds(500))
+                    guard !Task.isCancelled else { return }
+                    typing = true
+                }
+                if defaults.bool(forKey: "previewPaused") { recording.pause(); return }
+                if defaults.bool(forKey: "previewLongTranscript") {
                     var partial = ""
                     for i in 0..<240 {
                         guard !Task.isCancelled, recording.state.phase == .recording else { break }
@@ -85,7 +101,7 @@ struct RecordView: View {
         .onChange(of: recording.savedMeetingID) { _, id in
             guard let id else { return }
             dismiss()
-            if recording.movedToTrash { trashed(id) } else { saved(id) }
+            saved(id)
         }
     }
 
@@ -95,7 +111,7 @@ struct RecordView: View {
     private var backdrop: some View {
         ZStack {
             Theme.bg
-            RecordingWash(level: { recording.level }, still: recording.state.phase != .recording)
+            RecordingWash(level: recording.energy, still: recording.state.phase != .recording)
         }
         .ignoresSafeArea()
     }
@@ -136,17 +152,6 @@ struct RecordView: View {
                     Capsule().fill(Theme.float).softShadow().padding(.vertical, 6)
                 }
                 Spacer(minLength: 8)
-                if recording.state.isLive {
-                    Menu {
-                        Button(S.moveToTrash, systemImage: "trash", role: .destructive) { Task { await stop(moveToTrash: true) } }
-                        .tint(Color(uiColor: .systemRed))
-                        .accessibilityIdentifier("record-move-to-trash")
-                    } label: {
-                        RoundIcon(symbol: "ellipsis")
-                    }
-                    .accessibilityLabel(S.more)
-                    .accessibilityIdentifier("record-more")
-                }
             }
             Text(phaseLabel)
                 .font(.footnote.weight(.medium))
@@ -226,27 +231,28 @@ struct RecordView: View {
 
     /// smaller, without their names, while the keyboard is up or the text is very large
     private var compact: Bool { typing || typeSize.isAccessibilitySize }
+    private var sideSize: CGFloat { compact ? 44 : Theme.Size.largeRoundButton }
 
     private var controls: some View {
         // Pause and My notes sit in toward Stop, with air above the row; full width when the row is small
         buttons
             .padding(.horizontal, compact ? 20 : 40)
             .padding(.top, compact ? 10 : 22)
-            .padding(.bottom, 8)
-            .animation(.easeOut(duration: 0.18), value: recording.state.phase)
+            .padding(.bottom, max(12, screenBottom + 8) - (keyboardUp ? 0 : screenBottom))
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: recording.state.isLive)
     }
 
     private var buttons: some View {
         HStack(alignment: .bottom, spacing: 14) {
             switch recording.state.phase {
             case .recording, .paused:
-                sideControl(symbol: recording.state.isPaused ? "play.fill" : "pause.fill",
-                            title: recording.state.isPaused ? S.resume : S.pause, identifier: "record-pause") {
-                    if recording.state.isPaused { recording.resume() } else { recording.pause() }
-                }
+                pauseControl
                 stopControl
-                sideControl(symbol: tab == .mine ? "text.quote" : "pencil",
-                            title: tab == .mine ? S.liveTranscript : S.myNotes, identifier: "record-notes") {
+                let title = tab == .mine ? S.liveTranscript : S.myNotes
+                sideControl(title: title, identifier: "record-notes") {
+                    RoundIcon(symbol: tab == .mine ? "text.quote" : "pencil", size: sideSize)
+                    if !compact { Text(title) }
+                } action: {
                     let next: Tab = tab == .mine ? .transcript : .mine
                     withAnimation(.easeOut(duration: 0.18)) { tab = next }
                     typing = next == .mine
@@ -272,21 +278,40 @@ struct RecordView: View {
         }
     }
 
-    /// Pause and My notes: a round button with its name under it.
-    private func sideControl(symbol: String, title: String, identifier: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 7) {
-                RoundIcon(symbol: symbol, size: compact ? 44 : Theme.Size.largeRoundButton)
-                if !compact {
-                    Text(title)
-                        .font(Theme.Typo.buttonCaption)
-                        .foregroundStyle(Theme.muted)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                }
+    private var pauseControl: some View {
+        let paused = recording.state.isPaused
+        let title = paused ? S.resume : S.pause
+        return sideControl(title: title, identifier: "record-pause") {
+            ZStack {
+                pauseSymbol("pause.fill", shown: !paused)
+                pauseSymbol("play.fill", shown: paused)
             }
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
+            .roundIcon(size: sideSize)
+            if !compact { PauseCaption(paused: paused) }
+        } action: {
+            if recording.state.isPaused { recording.resume() } else { recording.pause() }
+        }
+        .animation(reduceMotion ? nil : .timingCurve(0.23, 1, 0.32, 1, duration: 0.18), value: paused)
+    }
+
+    private func pauseSymbol(_ symbol: String, shown: Bool) -> some View {
+        Image(systemName: symbol)
+            .scaleEffect(shown || reduceMotion ? 1 : 0.4)
+            .blur(radius: shown || reduceMotion ? 0 : 2)
+            .opacity(shown ? 1 : 0)
+    }
+
+    /// Pause and My notes: a round button with its name under it.
+    private func sideControl<Label: View>(title: String, identifier: String, @ViewBuilder label: () -> Label,
+                                          action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 7, content: label)
+                .font(Theme.Typo.buttonCaption)
+                .foregroundStyle(Theme.muted)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
@@ -299,7 +324,7 @@ struct RecordView: View {
         let size: CGFloat = compact ? 56 : Theme.Size.stop
         return Button { Task { await stop() } } label: {
             VStack(spacing: 7) {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                RoundedRectangle(cornerRadius: 7 * size / Theme.Size.stop, style: .continuous)
                     .fill(Theme.onAccent)
                     .frame(width: size * 0.29, height: size * 0.29)
                     .frame(width: size, height: size)
@@ -308,7 +333,7 @@ struct RecordView: View {
                         RecordRevealAnchor(available: !pickingLanguage) { stopFocused = true }
                     }
                     .background {
-                        StopGlow(level: { recording.level }, still: recording.state.phase != .recording)
+                        StopGlow(level: recording.energy, still: recording.state.phase != .recording)
                             .frame(width: size * 1.4, height: size * 1.4)
                     }
                 if !compact {
@@ -326,48 +351,43 @@ struct RecordView: View {
         .accessibilityIdentifier("record-stop")
     }
 
-    private func stop(moveToTrash: Bool = false) async {
+    private func stop() async {
         typing = false
         #if DEBUG
-        if preview {
-            if moveToTrash {
-                guard recording.trashPreview(model: model) else { return }
-                trashed(recording.id)
-            }
-            dismiss()
-            return
-        }
+        if preview { dismiss(); return }
         #endif
-        _ = await recording.stop(model: model, moveToTrash: moveToTrash)
+        _ = await recording.stop(model: model)
     }
 }
 
-/// The live words as the screen: the newest line in full ink at the foot, older lines stepping back above it. Scrolled
-/// up to read back, every line is in full ink again.
+/// Both labels reserve their space. Only the visible width changes, in time with the symbol.
+private struct PauseCaption: View {
+    let paused: Bool
+    @State private var pauseWidth: CGFloat?
+    @State private var resumeWidth: CGFloat?
+
+    var body: some View {
+        ZStack {
+            Text(S.pause)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pauseWidth = $0 }
+                .opacity(paused ? 0 : 1)
+            Text(S.resume)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { resumeWidth = $0 }
+                .opacity(paused ? 1 : 0)
+        }
+        .mask { Rectangle().frame(width: paused ? resumeWidth : pauseWidth) }
+    }
+}
+
+/// Follow the newest words at the foot. Scrolling back removes the fade at the top.
 struct LiveTranscriptView: View {
     let transcript: LiveTranscript
     let live: Bool
     @State private var position = ScrollPosition(edge: .bottom)
     @State private var following = true
     @State private var atBottom = true
-    /// how tall each stretch is drawn, by its id, and how tall one line is: together, how many lines each one holds
-    @State private var heights: [Int: CGFloat] = [:]
-    @State private var oneLine: CGFloat = 0
-
-    /// For each stretch, how many drawn lines of newer words sit under it.
-    private func linesBelow(_ bubbles: [RoomBubble]) -> [Int: Int] {
-        var result: [Int: Int] = [:]
-        var total = 0
-        for bubble in bubbles.reversed() {
-            result[bubble.id] = total
-            total += LiveTranscriptLine.lines(height: heights[bubble.id] ?? 0, oneLine: oneLine)
-        }
-        return result
-    }
 
     var body: some View {
-        let bubbles = transcript.bubbles(live: live)
-        let below = linesBelow(bubbles)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if transcript.lines.isEmpty && transcript.volatile.isEmpty {
@@ -376,23 +396,12 @@ struct LiveTranscriptView: View {
                         .foregroundStyle(Theme.faint)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                ForEach(bubbles) { bubble in
-                    LiveTranscriptLine(bubble: bubble, linesBelow: following ? (below[bubble.id] ?? 0) : nil)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                            heights[bubble.id] = height
-                        }
+                ForEach(transcript.bubbles(live: live)) { bubble in
+                    LiveTranscriptLine(bubble: bubble)
                         .accessibilityIdentifier("record-bubble-\(bubble.id)")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(alignment: .topLeading) {
-                LiveTranscriptLine.measure
-                    .hidden()
-                    .accessibilityHidden(true)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                        oneLine = height
-                    }
-            }
             .padding(.top, 16).padding(.bottom, 20)
         }
         .scrollPosition($position)
@@ -416,10 +425,9 @@ struct LiveTranscriptView: View {
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, _ in
             if following { position.scrollTo(edge: .bottom) }
         }
-        // while following, lines leave through a long soft fade at the top
         .mask {
-            LinearGradient(stops: [.init(color: Color.black.opacity(following ? 0 : 1), location: 0.02),
-                                   .init(color: Color.black, location: 0.34)],
+            LinearGradient(stops: [.init(color: Color.black.opacity(following ? 0 : 1), location: 0),
+                                   .init(color: Color.black, location: 0.16)],
                            startPoint: .top, endPoint: .bottom)
         }
         .overlay(alignment: .bottomTrailing) {
@@ -514,18 +522,16 @@ struct StopFace: View {
 /// from the screen, or with Reduce Motion.
 struct RecordingWash: View {
     /// read each frame, so the level never goes through the view's state
-    let level: () -> SpeechWave.Sample
+    let level: (Date, Bool) -> Double
     let still: Bool
-    @State private var wave = WaveBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
         let resting = still || reduceMotion || phase != .active
         TimelineView(.animation(paused: resting)) { context in
+            let energy = reduceMotion ? 0.3 : level(context.date, resting)
             Canvas { ctx, size in
-                let state = wave.step(to: level(), at: context.date, still: resting)
-                let energy = reduceMotion ? 0.3 : state.energy
                 // a circle wider than the screen, squashed to the height the wash reaches
                 let radius = max(size.width * 0.8, 1)
                 let rise = size.height * CGFloat(0.42 + 0.07 * energy)
@@ -547,18 +553,16 @@ struct RecordingWash: View {
 /// meter. Still while paused, away from the screen, or with Reduce Motion.
 struct StopGlow: View {
     /// read each frame, so the level never goes through the view's state
-    let level: () -> SpeechWave.Sample
+    let level: (Date, Bool) -> Double
     let still: Bool
-    @State private var wave = WaveBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
         let resting = still || reduceMotion || phase != .active
         TimelineView(.animation(paused: resting)) { context in
+            let energy = reduceMotion ? 0.3 : level(context.date, resting)
             Canvas { ctx, size in
-                let state = wave.step(to: level(), at: context.date, still: resting)
-                let energy = reduceMotion ? 0.3 : state.energy
                 // the canvas is 1.4 times Stop, so the halo has room to grow
                 let base = min(size.width, size.height) / 1.4
                 let diameter = base * CGFloat(1.1 + 0.2 * energy)
@@ -571,17 +575,6 @@ struct StopGlow: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-}
-
-/// Capture packets feed the gate once; display frames project its envelope without publishing view state.
-final class WaveBox {
-    private var wave = SpeechWave()
-
-    func step(to sample: SpeechWave.Sample, at now: Date, still: Bool) -> SpeechWave.State {
-        let at = now.timeIntervalSinceReferenceDate
-        if still { wave.pause(at: at) } else { wave.hear(sample) }
-        return wave.state(at: at)
     }
 }
 

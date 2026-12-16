@@ -86,8 +86,7 @@ struct HomeView: View {
         .modifier(HomeFolderSheets(picking: $folderPick, showFolders: $showFolders, editing: $folderDraft,
                                    deleting: $folderToDelete) { filter = .folder($0) })
         .fullScreenCover(isPresented: $showRecord) {
-            RecordView(saved: { path.append(.meeting($0)) },
-                       preview: previewRecording, trashed: didTrash)
+            RecordView(saved: { path.append(.meeting($0)) }, preview: previewRecording)
         }
         .onAppear(perform: applyLaunch)
         // recordings a crash left behind, and notes not written yet
@@ -146,6 +145,7 @@ struct HomeView: View {
         default: filter
         }
         let meetings = model.meetings(inFolder: shown.folderID, trashed: shown == .trash)
+        let recordingID = RecordingController.active?.id
         let filed = !FolderFeature.isOn && shown == .all ? folderMap(folders) : [:]
         let recordings = Dictionary(model.store.localRecordings().map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         // nothing to list, but meetings are still coming from the computer: the sync line stands where "nothing here" would
@@ -201,7 +201,7 @@ struct HomeView: View {
                             .modifier(FolderRowMenu(on: canFile && m.trashedAt == nil) { folderPick = FolderPick(meetingId: m.id) })
                             .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                if m.trashedAt == nil {
+                                if m.canMoveToTrash(recordingID: recordingID) {
                                     Button(role: .destructive) { trash(m.id) } label: { Label(S.trash, systemImage: "trash") }
                                 }
                             }

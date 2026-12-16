@@ -20,6 +20,7 @@ struct FolderPickerSheet: View {
         let folders = model.engine.foldersForFiling(in: model.store)
         let chosen = Set(model.phoneFolders(of: meetingId).map(\.id))
         let canEdit = model.canEditFolders
+        let needsUpdate = model.engine.takesFolderEdits == false
         ModalCard(title: S.addToFolder, close: close) {
             VStack(alignment: .leading, spacing: CardLayout.buttonGap) {
                 if canEdit || !folders.isEmpty {
@@ -42,21 +43,22 @@ struct FolderPickerSheet: View {
                         }
                     }
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(S.manyFolders)
-                    if model.engine.takesFolderEdits == false {
-                        Text(S.foldersNeedUpdate).accessibilityIdentifier("folder-picker-need-update")
+                if needsUpdate || note != nil {
+                    VStack(alignment: .leading, spacing: 6) {
+                        if needsUpdate {
+                            Text(S.foldersNeedUpdate).accessibilityIdentifier("folder-picker-need-update")
+                        }
+                        if let note {
+                            Text(note).accessibilityIdentifier("folder-picker-note")
+                        }
                     }
-                    if let note {
-                        Text(note).accessibilityIdentifier("folder-picker-note")
-                    }
+                    .font(.footnote)
+                    .foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 14)
+                    .padding(.top, 2)
                 }
-                .font(.footnote)
-                .foregroundStyle(Theme.muted)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 14)
-                .padding(.top, 2)
             }
         }
         // while the card for a new folder is up, this one steps back: one card at a time on the screen

@@ -31,25 +31,37 @@ struct OnboardingArt: View {
     }
 }
 
+/// The illustrations use the slow rise and fall of a phrase.
+private final class OnboardingWave {
+    private var wave = SpeechWave()
+    var sample = SpeechWave.Sample()
+
+    func energy(at date: Date, still: Bool) -> Double {
+        let at = date.timeIntervalSinceReferenceDate
+        if still { wave.pause(at: at) } else { wave.hear(sample) }
+        return wave.state(at: at).energy
+    }
+}
+
 /// The recording screen's wash, for the first screen: the accent rising from the foot, breathing slowly as if someone
 /// were talking quietly. Still with Reduce Motion, and away from the screen (the wash itself sees to both).
 struct OnboardingWash: View {
-    @State private var level = SpeechWave.Sample()
+    @State private var wave = OnboardingWave()
 
     var body: some View {
-        RecordingWash(level: { level }, still: false)
+        RecordingWash(level: wave.energy, still: false)
             .task {
                 do {
                     while !Task.isCancelled {
                         for sample in OnboardingSpeechLevels.phrase() {
                             try Task.checkCancellation()
                             // quieter than a voice at the microphone: the wash only breathes
-                            level = .init(db: sample.level * 36 - 60, at: Date().timeIntervalSinceReferenceDate)
+                            wave.sample = .init(db: sample.level * 36 - 60, at: Date().timeIntervalSinceReferenceDate)
                             try await Task.sleep(for: .milliseconds(sample.milliseconds))
                         }
                     }
                 } catch is CancellationError { return }
-                catch { level = .init() }
+                catch { wave.sample = .init() }
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -59,7 +71,7 @@ struct OnboardingWash: View {
 /// The microphone step: the recording screen's lit shape with its halo, which swells as if someone were speaking.
 /// Still with Reduce Motion (the halo itself sees to that).
 private struct MicArt: View {
-    @State private var level = SpeechWave.Sample()
+    @State private var wave = OnboardingWave()
     private let size: CGFloat = 112
 
     var body: some View {
@@ -69,7 +81,7 @@ private struct MicArt: View {
             .frame(width: size, height: size)
             .background { StopFace(size: size) }
             .background {
-                StopGlow(level: { level }, still: false)
+                StopGlow(level: wave.energy, still: false)
                     .frame(width: size * 1.4, height: size * 1.4)
             }
             .frame(width: size * 1.4, height: size * 1.4)
@@ -78,12 +90,12 @@ private struct MicArt: View {
                     while !Task.isCancelled {
                         for sample in OnboardingSpeechLevels.phrase() {
                             try Task.checkCancellation()
-                            level = .init(db: sample.level * 60 - 60, at: Date().timeIntervalSinceReferenceDate)
+                            wave.sample = .init(db: sample.level * 60 - 60, at: Date().timeIntervalSinceReferenceDate)
                             try await Task.sleep(for: .milliseconds(sample.milliseconds))
                         }
                     }
                 } catch is CancellationError { return }
-                catch { level = .init() }
+                catch { wave.sample = .init() }
             }
     }
 }
@@ -97,7 +109,7 @@ private struct SpeechArt: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var text = ["", ""]
     @State private var faded = false
-    @State private var level = SpeechWave.Sample()
+    @State private var wave = OnboardingWave()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -113,7 +125,7 @@ private struct SpeechArt: View {
         .background {
             // the wash from the recording screen, rising under the words and reaching the edges of the screen; it
             // fades out upwards and downwards, so it has no edge of its own
-            RecordingWash(level: { level }, still: still)
+            RecordingWash(level: wave.energy, still: still)
                 .padding(.horizontal, -24)
                 .mask {
                     LinearGradient(stops: [.init(color: Color.black.opacity(0), location: 0),
@@ -150,18 +162,18 @@ private struct SpeechArt: View {
             catch { text = [S.artLine1, S.artLine2] }
         }
         .task(id: still) {
-            level = .init()
+            wave.sample = .init()
             guard !still else { return }
             do {
                 while !Task.isCancelled {
                     for sample in OnboardingSpeechLevels.phrase() {
                         try Task.checkCancellation()
-                        level = .init(db: sample.level * 60 - 60, at: Date().timeIntervalSinceReferenceDate)
+                        wave.sample = .init(db: sample.level * 60 - 60, at: Date().timeIntervalSinceReferenceDate)
                         try await Task.sleep(for: .milliseconds(sample.milliseconds))
                     }
                 }
             } catch is CancellationError { return }
-            catch { level = .init() }
+            catch { wave.sample = .init() }
         }
     }
 
@@ -171,7 +183,7 @@ private struct SpeechArt: View {
             .hidden()
             .overlay(alignment: .topLeading) {
                 words(still ? example : text)
-                    .opacity(Theme.liveLineOpacity(age: newest ? 0 : 1))
+                    .opacity(newest ? 1 : 0.5)
             }
     }
 

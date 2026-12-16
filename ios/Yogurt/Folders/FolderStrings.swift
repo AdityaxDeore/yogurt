@@ -16,7 +16,6 @@ extension S {
     static let deleteFolderBody = String(localized: "Only the folder is deleted. Its meetings stay in Meetings.")
     /// with a computer paired: the folder goes there too
     static let deleteFolderEverywhere = String(localized: "The folder is deleted on your computer too. Its meetings stay in Meetings.")
-    static let manyFolders = String(localized: "A meeting can be in more than one folder.")
     /// the computer runs an older Yogurt: folders can't be made, changed or deleted from here
     static let foldersNeedUpdate = String(localized: "Update Yogurt on your computer to make or change folders here.")
     static let cantCreateFolder = String(localized: "Couldn't create this folder.")

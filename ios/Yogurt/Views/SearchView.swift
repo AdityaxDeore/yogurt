@@ -20,7 +20,9 @@ struct SearchView: View {
         .task(id: revision) {
             var domain: String?
             #if DEBUG
-            if model.storeFolder == model.samples.folder { domain = SampleData.ownCompanyDomain }
+            if model.storeFolder == model.samples.folder && !UserDefaults.standard.bool(forKey: "previewAllCompanies") {
+                domain = SampleData.ownCompanyDomain
+            }
             #endif
             do {
                 let catalog = try await model.reader.searchCatalog(ownCompanyDomain: domain)

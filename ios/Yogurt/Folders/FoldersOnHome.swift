@@ -107,7 +107,6 @@ struct HomeFolderRow: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.muted)
                 .frame(minWidth: 44, minHeight: 44)
-                .background(Theme.bg)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -14,8 +14,10 @@ private func no(_ b: Bool, _ loc: SourceLocation = #_sourceLocation) { #expect(!
         ok(r.begin())
         #expect(r.phase == .starting)
         ok(r.started(at: at(0)))
+        #expect(r.isLive)
         #expect(r.elapsed(at: at(30)) == 30)
         ok(r.pause(.byYou, at: at(30)))
+        #expect(r.isLive)
         #expect(r.elapsed(at: at(90)) == 30)
         ok(r.resume(at: at(90)))
         #expect(r.elapsed(at: at(100)) == 40)
@@ -24,6 +26,7 @@ private func no(_ b: Bool, _ loc: SourceLocation = #_sourceLocation) { #expect(!
         #expect(r.elapsed(at: at(500)) == 40)
         ok(r.finished())
         #expect(r.phase == .finished)
+        #expect(!r.isLive)
     }
 
     @Test func aCallPausesAndItsEndResumes() {
@@ -31,6 +34,7 @@ private func no(_ b: Bool, _ loc: SourceLocation = #_sourceLocation) { #expect(!
         _ = r.begin(); _ = r.started(at: at(0))
         ok(r.pause(.interrupted, at: at(10)))
         #expect(r.phase == .paused(.interrupted))
+        #expect(r.isLive)
         ok(r.interruptionEnded(at: at(70)))
         #expect(r.phase == .recording)
         #expect(r.elapsed(at: at(80)) == 20)
@@ -145,6 +149,59 @@ private func no(_ b: Bool, _ loc: SourceLocation = #_sourceLocation) { #expect(!
 }
 
 @Suite struct LevelTests {
+    @Test func inputTracksChangesEvenAfterSustainedSound() {
+        var input = InputEnvelope()
+        for i in 1...60 { input.hear(.init(db: -35, at: Double(i) / 10)) }
+        let steady = input.level(at: 6.1)
+        #expect(steady > 0 && steady < 1)
+        input.hear(.init(db: -31, at: 6.1))
+        let louder = input.level(at: 6.2)
+        #expect(louder > steady)
+        input.hear(.init(db: -38, at: 6.2))
+        #expect(input.level(at: 6.3) < louder)
+    }
+
+    @Test func inputRisesSmoothlyAndReleasesMoreSlowly() {
+        var input = InputEnvelope()
+        input.hear(.init(db: 0, at: 1))
+        #expect(input.level(at: 1) == 0)
+        let peak = input.level(at: 1.1)
+        #expect(peak > 0 && peak < 1)
+        input.hear(.init(db: -.infinity, at: 1.1))
+        #expect(input.level(at: 1.1) == peak)
+        let tail = input.level(at: 1.2)
+        #expect(tail < peak && tail > 1 - peak)
+    }
+
+    @Test func repeatedAndOldPacketsCannotKeepInputAlive() {
+        var input = InputEnvelope()
+        input.hear(.init(db: -12, at: 1))
+        let level = input.level(at: 1.1)
+        input.hear(.init(db: 0, at: 1))
+        input.hear(.init(db: 0, at: 0.9))
+        #expect(input.level(at: 1.1) == level)
+        #expect(input.level(at: 3) < 0.001)
+        input.hear(.init(db: -12, at: 3))
+        #expect(input.level(at: 3.1) > 0.5)
+        input.pause(at: 3.1)
+        input.hear(.init(db: -12, at: 3))
+        #expect(input.level(at: 3.2) == 0)
+        input.hear(.init(db: -12, at: 3.2))
+        #expect(input.level(at: 3.3) > 0)
+    }
+
+    @Test func invalidInputIsSilent() {
+        var input = InputEnvelope()
+        for (i, db) in [Double.nan, .infinity, -.infinity, -90].enumerated() {
+            input.hear(.init(db: db, at: Double(i + 1)))
+            #expect(input.level(at: Double(i + 1) + 0.1) == 0)
+        }
+        input.hear(.init(db: 0, at: .nan))
+        input.hear(.init(db: 0, at: .infinity))
+        input.hear(.init(db: -30, at: 5))
+        #expect(input.level(at: 5.1) > 0)
+    }
+
     @Test func speechGateHasDesktopHysteresis() {
         var wave = SpeechWave()
         wave.hear(.init(db: -45, at: 1))

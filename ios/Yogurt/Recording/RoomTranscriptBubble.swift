@@ -55,33 +55,24 @@ struct RoomTranscriptBubble: View {
     }
 }
 
-/// One stretch of the live transcript on the recording screen: the words themselves, with no bubble. The newest line
-/// on the screen is in full ink and the three above it step back; anything older is not drawn. Lines are counted as
-/// they are drawn, so one long stretch that wraps fades the same way as many short ones. Words still being heard are
-/// lighter and fade in, as in a bubble.
+/// One stretch of the live transcript. Words still being heard are lighter and fade in, as in a bubble.
 struct LiveTranscriptLine: View {
     let bubble: RoomBubble
-    /// how many drawn lines of newer words sit under this stretch; nil shows every line in full ink (reading back)
-    let linesBelow: Int?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let below = linesBelow.map { Double($0) }
         Group {
             if bubble.liveText.isEmpty {
                 Text(verbatim: bubble.text)
-                    .textRenderer(LiveInk(date: .distantPast, still: true, below: below ?? 0, fades: below != nil))
             } else {
-                LiveBubbleText(settled: bubble.text, partial: bubble.liveText, linesBelow: below)
+                LiveBubbleText(settled: bubble.text, partial: bubble.liveText)
             }
         }
         .font(Theme.Typo.liveLine)
         .tracking(-0.4)
         .foregroundStyle(Theme.ink)
-        .lineSpacing(LiveTranscriptLine.lineSpacing)
+        .lineSpacing(3)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.5), value: linesBelow)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
     }
@@ -90,38 +81,18 @@ struct LiveTranscriptLine: View {
         let words = [bubble.text, bubble.liveText].filter { !$0.isEmpty }.joined(separator: " ")
         return Text(verbatim: words)
     }
-
-    static let lineSpacing: CGFloat = 3
-
-    /// One line of this text alone, for measuring how tall a line is at the current text size.
-    static var measure: some View {
-        Text(verbatim: "Ag")
-            .font(Theme.Typo.liveLine)
-            .tracking(-0.4)
-            .lineLimit(1)
-            .fixedSize()
-    }
-
-    /// How many lines a stretch of this height holds, given the height of one line.
-    static func lines(height: CGFloat, oneLine: CGFloat) -> Int {
-        guard oneLine > 0, height > 0 else { return 1 }
-        return max(1, Int(((height + lineSpacing) / (oneLine + lineSpacing)).rounded()))
-    }
 }
 
 private struct LiveBubbleText: View {
     let settled: String
     let partial: String
-    /// on the recording screen: drawn lines of newer words under this text (nil: no line steps back)
-    var linesBelow: Double? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var arrivals = LiveWordArrivals()
 
     var body: some View {
         let content = inlineText
-        let below = linesBelow
         TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { tick in
-            content.textRenderer(LiveInk(date: tick.date, still: reduceMotion, below: below ?? 0, fades: below != nil))
+            content.textRenderer(LiveInk(date: tick.date, still: reduceMotion))
         }
         .onChange(of: partial, initial: true) { _, words in arrivals.update(words, at: .now) }
     }
@@ -144,19 +115,10 @@ private struct Arrival: TextAttribute { let date: Date }
 private struct Dots: TextAttribute {}
 
 /// The inline symbol reserves space for all three dots, including when the words wrap. A word being heard fades in
-/// and rises a few points into its place. On the recording screen each drawn line also steps back by how many lines
-/// of words are under it, here and in newer text, and a line more than three back is not drawn.
+/// and rises a few points into its place.
 private struct LiveInk: TextRenderer {
     let date: Date
     let still: Bool
-    /// drawn lines of newer words under this text
-    var below: Double = 0
-    /// false: every line in full ink
-    var fades = false
-    var animatableData: Double {
-        get { below }
-        set { below = newValue }
-    }
     private let fade = UnitCurve.bezier(startControlPoint: .init(x: 0.23, y: 1), endControlPoint: .init(x: 0.32, y: 1))
     /// how far below its place a word starts
     private static let rise: CGFloat = 4
@@ -164,21 +126,7 @@ private struct LiveInk: TextRenderer {
     var displayPadding: EdgeInsets { EdgeInsets(top: 0, leading: 0, bottom: LiveInk.rise, trailing: 0) }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
-        // lines holding words, counted from the last: a line with only the dots on it is not a line of words
-        var worded: [Bool] = []
         for line in layout {
-            var words = false
-            for run in line where run[Dots.self] == nil { words = true }
-            worded.append(words)
-        }
-        var under = worded.filter { $0 }.count
-        var index = 0
-        for line in layout {
-            let holdsWords = worded[index]
-            index += 1
-            if holdsWords { under -= 1 }
-            let shown = fades ? Theme.liveLineOpacity(age: below + Double(under)) : 1
-            if shown <= 0 { continue }
             for run in line {
                 if run[Dots.self] != nil {
                     let rect = run.typographicBounds.rect
@@ -189,15 +137,14 @@ private struct LiveInk: TextRenderer {
                         let opacity = still ? 0.6 : 0.3 + 0.7 * UnitCurve.easeInOut.value(at: pulse)
                         let x = rect.midX + CGFloat(i - 1) * 1.75 * diameter
                         let dot = CGRect(x: x - diameter / 2, y: rect.midY - diameter / 2, width: diameter, height: diameter)
-                        context.fill(Path(ellipseIn: dot), with: .color(Theme.muted.opacity(opacity * shown)))
+                        context.fill(Path(ellipseIn: dot), with: .color(Theme.muted.opacity(opacity)))
                     }
                 } else {
                     var ink = context
-                    ink.opacity = shown
                     if !still, let arrival = run[Arrival.self] {
                         let progress = min(1, max(0, date.timeIntervalSince(arrival.date) / 0.18))
                         let landed = fade.value(at: progress)
-                        ink.opacity = shown * landed
+                        ink.opacity = landed
                         ink.translateBy(x: 0, y: LiveInk.rise * CGFloat(1 - landed))
                     }
                     ink.draw(run)

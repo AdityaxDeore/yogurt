@@ -182,8 +182,9 @@ struct FoldersCard: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.muted)
                 .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+                .contentShape([.interaction, .contextMenuPreview], Capsule())
         }
+        .buttonStyle(.plain)
         .accessibilityLabel(S.more)
         .accessibilityValue(folder.name)
         .accessibilityIdentifier("folder-edit-\(folder.id)")

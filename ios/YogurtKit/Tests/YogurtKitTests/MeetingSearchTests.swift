@@ -48,6 +48,24 @@ import Testing
         #expect(q.tokens.count == 3)
     }
 
+    @Test func choicesRankByMeetingCountThenNameBeforeLimiting() throws {
+        let store = try library()
+        try store.apply(changes("""
+        [
+          {"entity":"meeting","id":"extra","record":{"id":"extra","title":"Extra","startedAt":1,"attendees":[{"name":"A","email":"z@a.test"}]}},
+          {"entity":"folder","id":"first","record":{"id":"first","name":"B","createdAt":1}},
+          {"entity":"folderMembers","id":"first","record":{"folderId":"first","meetingIds":["old"]}},
+          {"entity":"folder","id":"second","record":{"id":"second","name":"A","createdAt":1}},
+          {"entity":"folderMembers","id":"second","record":{"folderId":"second","meetingIds":["new"]}}
+        ]
+        """), cursor: 2)
+        let catalog = try store.searchCatalog()
+        for kind in SearchEntity.Kind.allCases {
+            #expect(catalog.choices(kind).map(\.count) == [2, 1, 1])
+            #expect(catalog.choices(kind, limit: 2).last?.name == "A")
+        }
+    }
+
     @Test func companyNamesKeepTheirDomainsAndOmitUnhelpfulSuggestions() throws {
         let store = try library()
         let companies = try store.searchCatalog(ownCompanyDomain: "example.test").choices(.company)

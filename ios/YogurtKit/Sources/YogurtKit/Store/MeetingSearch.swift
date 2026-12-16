@@ -102,6 +102,7 @@ public struct SearchCatalog: Sendable {
         self.hasMeetings = hasMeetings
         groups = Dictionary(grouping: entities, by: \.kind).mapValues { group in
             group.sorted {
+                if $0.count != $1.count { return $0.count > $1.count }
                 let order = $0.name.localizedStandardCompare($1.name)
                 return order == .orderedSame ? $0.key < $1.key : order == .orderedAscending
             }
