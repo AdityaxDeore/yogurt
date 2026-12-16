@@ -26,6 +26,19 @@ struct SettingsView: View {
             List {
                 computer(status, name: name)
                 spokenLanguage
+                // folders on the phone: always a way to the folders list, also before the first folder exists
+                if FolderFeature.isOn {
+                    Section {
+                        NavigationLink {
+                            FoldersList()
+                                .navigationTitle(S.folders)
+                                .navigationBarTitleDisplayMode(.inline)
+                                .toolbar(.visible, for: .navigationBar)
+                        } label: { rowLabel(S.folders, icon: "folder") }
+                        .accessibilityIdentifier("settings-folders")
+                    }
+                    .listRowBackground(Theme.card)
+                }
                 permissions
                 Section {
                     Toggle(isOn: $showLockTranscript) {

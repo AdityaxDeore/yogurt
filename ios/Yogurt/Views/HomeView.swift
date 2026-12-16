@@ -30,6 +30,9 @@ struct HomeView: View {
     @State private var showConnect = false
     /// Ask, as a sheet over wherever you are
     @State private var asking: AskRequest?
+    /// folders on the phone: the picker a row's long press opens, and the folders list
+    @State private var folderPick: FolderPick?
+    @State private var showFolders = false
     @AccessibilityFocusState private var recordFocused: Bool
     @State private var showRecord = false
     @Environment(\.scenePhase) private var phase
@@ -65,6 +68,8 @@ struct HomeView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
+        // folders on the phone: their two sheets; a folder tapped in the list shows its meetings here
+        .modifier(HomeFolderSheets(picking: $folderPick, showFolders: $showFolders) { filter = .folder($0) })
         .fullScreenCover(isPresented: $showRecord) {
             RecordView(saved: { path.append(.meeting($0)) },
                        preview: RecordingController.active == nil && UserDefaults.standard.bool(forKey: "previewRecording"), trashed: didTrash)
@@ -89,6 +94,8 @@ struct HomeView: View {
         showSettings = false
         showConnect = false
         asking = nil
+        folderPick = nil
+        showFolders = false
         switch destination {
         case .live: showRecord = true
         case .saved(let id): path = [.meeting(id)]
@@ -99,17 +106,30 @@ struct HomeView: View {
         let _ = model.revision
         let folders = model.store.folders()
         let hasTrash = model.store.hasTrashedMeetings
+        // folders on the phone: with them off both lists are empty and `known` is the computer's folders, as before
+        let phoneFolders = model.phoneFolders()
+        let inFolders = model.phoneFoldersByMeeting()
+        let known = FolderFeature.isOn ? phoneFolders.map(\.id) : folders.map(\.id)
         let shown: MeetingFilter = switch filter {
         case .trash where !hasTrash: .all
-        case .folder(let id) where !folders.contains(where: { $0.id == id }): .all
+        case .folder(let id) where !known.contains(id): .all
         default: filter
         }
-        let meetings = model.store.meetings(folder: shown.folderID, trashed: shown == .trash)
+        let meetings = model.meetings(inFolder: shown.folderID, trashed: shown == .trash)
         let recordings = Dictionary(model.store.localRecordings().map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         // a List, not a stack: it gives every meeting the standard swipe to the Trash
         return List {
             Group {
-                if !folders.isEmpty || hasTrash {
+                if FolderFeature.isOn {
+                    // folders on the phone: the same quiet row, each folder with its dot, and the way to the folders list
+                    if !phoneFolders.isEmpty || hasTrash {
+                        HomeFolderRow(folders: phoneFolders, hasTrash: hasTrash, selected: shown.folderID, trashSelected: shown == .trash,
+                                      pickAll: { pickFilter(.all) }, pickFolder: { pickFilter(.folder($0)) },
+                                      pickTrash: { pickFilter(.trash) }, manage: { showFolders = true })
+                            .padding(.top, 8)
+                            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+                    }
+                } else if !folders.isEmpty || hasTrash {
                     FolderFilter(folders: folders, hasTrash: hasTrash, selected: shown) { picked in
                         withAnimation(.easeOut(duration: 0.18)) { filter = picked }
                     }
@@ -117,7 +137,9 @@ struct HomeView: View {
                     .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                 }
                 if meetings.isEmpty {
-                    EmptyMeetings(inFolder: shown.folderID != nil).padding(.top, 120)
+                    EmptyMeetings(inFolder: shown.folderID != nil,
+                                  folderName: phoneFolders.first(where: { $0.id == shown.folderID })?.name)
+                        .padding(.top, 120)
                         .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                 } else {
                     ForEach(days(meetings), id: \.label) { day in
@@ -127,9 +149,12 @@ struct HomeView: View {
                             // a button, not a NavigationLink: inside a List that would add a chevron the design has no room for
                             Button { path.append(.meeting(m.id)) } label: {
                                 MeetingRow(meeting: m, detail: recordedDetail(m, recordings), status: recordedStatus(m, recordings),
-                                           divider: m.id != day.meetings.first?.id)
+                                           divider: m.id != day.meetings.first?.id,
+                                           metaFolders: (inFolders[m.id] ?? []).filter { $0.id != shown.folderID })
                             }
                             .buttonStyle(RowButtonStyle())
+                            // folders on the phone: a long press offers Add to folder
+                            .modifier(FolderRowMenu(on: m.trashedAt == nil) { folderPick = FolderPick(meetingId: m.id) })
                             .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 if m.trashedAt == nil {
@@ -190,10 +215,22 @@ struct HomeView: View {
     }
 
     private var title: some View {
-        Text(S.meetings)
+        Text(folderTitle ?? S.meetings)
             .font(Theme.Typo.screenTitle)
             .foregroundStyle(Theme.heading)
+            .lineLimit(folderTitle == nil ? nil : 2)
             .accessibilityAddTraits(.isHeader)
+    }
+
+    /// Folders on the phone: a folder's page is this list under the folder's name.
+    private var folderTitle: String? {
+        guard FolderFeature.isOn, case .folder(let id) = filter else { return nil }
+        return model.phoneFolders().first(where: { $0.id == id })?.name
+    }
+
+    private func pickFilter(_ picked: MeetingFilter) {
+        if UIAccessibility.isReduceMotionEnabled { filter = picked; return }
+        withAnimation(.easeOut(duration: 0.18)) { filter = picked }
     }
 
     private var tools: some View {
@@ -292,6 +329,14 @@ struct HomeView: View {
         if d.bool(forKey: "openConnect") { showConnect = true }
         if d.bool(forKey: "openRecord") { showRecord = true }
         if let f = d.string(forKey: "openFolder") { filter = .folder(f) }
+        if FolderFeature.isOn {
+            model.seedPhoneFolders()
+            if d.bool(forKey: "openFolders") { showFolders = true }
+            if let id = d.string(forKey: "openFolderPicker") { folderPick = FolderPick(meetingId: id) }
+            if let name = d.string(forKey: "openFolderNamed"), let folder = model.phoneFolders().first(where: { $0.name == name }) {
+                filter = .folder(folder.id)
+            }
+        }
         #endif
     }
 }
@@ -361,9 +406,11 @@ private struct FolderFilter: View {
 /// Nothing here yet: one calm line. Record, right below, does the inviting.
 struct EmptyMeetings: View {
     let inFolder: Bool
+    /// folders on the phone: the folder showing, so the line can name it
+    var folderName: String? = nil
 
     var body: some View {
-        Text(inFolder ? S.emptyFolder : S.emptyHome)
+        Text(folderName.map(S.nothingIn) ?? (inFolder ? S.emptyFolder : S.emptyHome))
             .font(.body)
             .foregroundStyle(Theme.muted)
             .multilineTextAlignment(.center)

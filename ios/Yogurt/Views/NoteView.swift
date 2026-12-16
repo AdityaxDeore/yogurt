@@ -21,6 +21,8 @@ struct NoteView: View {
     @State private var tab: Tab?
     @State private var renaming = false
     @State private var confirmDeleteAudio = false
+    /// folders on the phone: the folder picker, from the pills under the title or the menu
+    @State private var pickingFolder = false
     @State private var newTitle = ""
     @State private var toast: String?
     @State private var toastTask: Task<Void, Never>?
@@ -121,6 +123,7 @@ struct NoteView: View {
             }
             Button(S.cancel, role: .cancel) {}
         }
+        .sheet(isPresented: $pickingFolder) { FolderPickerSheet(meetingId: meetingId) }
         .onAppear {
             #if DEBUG
             if tab == nil, let t = UserDefaults.standard.string(forKey: "openTab") { tab = Tab(rawValue: t) }
@@ -162,7 +165,7 @@ struct NoteView: View {
                 .font(.footnote)
                 .foregroundStyle(Theme.muted)
                 .padding(.top, 5)
-            if !folders.isEmpty || !m.attendees.isEmpty {
+            if FolderFeature.isOn || !folders.isEmpty || !m.attendees.isEmpty {
                 // side by side when they fit, else one under the other
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) { pills(m, folders: folders) }
@@ -176,7 +179,12 @@ struct NoteView: View {
 
     /// the folders this note is in, then who was there
     @ViewBuilder private func pills(_ m: Meeting, folders: [Folder]) -> some View {
-        ForEach(folders) { MeetingFolderPill(name: $0.name) }
+        if FolderFeature.isOn {
+            // folders on the phone: each folder in its colour, or a quiet Add to folder; a tap opens the picker
+            NoteFolderPills(meetingId: meetingId) { pickingFolder = true }
+        } else {
+            ForEach(folders) { MeetingFolderPill(name: $0.name) }
+        }
         if !m.attendees.isEmpty { MeetingPeoplePill(names: Format.people(m.attendees)) }
     }
 
@@ -231,8 +239,11 @@ struct NoteView: View {
             shareItems(m)
             Divider()
             Button { newTitle = m.title; renaming = true } label: { Label(S.rename, systemImage: "pencil") }
-            // folders are made on the computer: a phone on its own has none, so no menu that points there
-            if model.engine.status.isPaired || !folders.isEmpty {
+            if FolderFeature.isOn {
+                // folders on the phone: the picker lists the ones made here too, and can make a new one
+                Button { pickingFolder = true } label: { Label(S.addToFolder, systemImage: "folder") }
+            } else if model.engine.status.isPaired || !folders.isEmpty {
+                // folders are made on the computer: a phone on its own has none, so no menu that points there
                 Menu {
                     if folders.isEmpty { Text(S.noFolders) }
                     ForEach(folders) { f in

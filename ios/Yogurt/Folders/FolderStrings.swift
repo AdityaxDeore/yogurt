@@ -18,6 +18,8 @@ extension S {
     static let cantRenameFolder = String(localized: "Couldn't rename this folder.")
     static let cantChangeFolderIcon = String(localized: "Couldn't change this folder's icon.")
     static let cantDeleteFolder = String(localized: "Couldn't delete this folder.")
+    /// a folder's page with no meetings in it
+    static func nothingIn(_ name: String) -> String { String(localized: "Nothing in \(name) yet") }
     static let cantAddToFolder = String(localized: "Yogurt couldn't add this note to the folder. Try again.")
 }
 

@@ -11,6 +11,8 @@ struct MeetingRow: View {
     var status: String? = nil
     /// a hairline above, between two meetings of the same day
     var divider = false
+    /// folders on the phone: the folders it is in, at the end of the quiet line
+    var metaFolders: [PhoneFolder] = []
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -21,7 +23,7 @@ struct MeetingRow: View {
                     .font(Theme.Typo.rowTitle)
                     .foregroundStyle(Theme.ink)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                Text(meta)
+                FolderMeta.text(meta, folders: metaFolders)
                     .font(Theme.Typo.meta)
                     .foregroundStyle(Theme.muted)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 2)

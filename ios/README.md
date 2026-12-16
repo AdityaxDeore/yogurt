@@ -87,6 +87,10 @@ Useful launch arguments (DEBUG builds only):
 - `-openMeeting <id>` (with `-openAtMs <ms>`: the transcript at that moment), `-openTab summary|mine|transcript`
 - `-openSearch <words>`, `-openAsk <question>` (empty: just the Ask screen), `-previewNoAppleIntelligence YES`
 - `-openSettings YES`, `-openConnect YES`, `-openRecord YES -previewRecording YES`
+- `-phoneFolders YES|NO`: folders made and edited on the phone (on in DEBUG builds; never in a release build)
+- `-openFolder <id>` or `-openFolderNamed <name>` (a folder's meetings), `-openFolders YES` (the folders list; with it
+  `-newFolder YES`, or `-editFolder <id>` and `-confirmDeleteFolder YES`), `-openFolderPicker <meeting id>`,
+  `-seedPhoneFolders YES` (two folders made on the phone: Ideas with the newest meeting, and Later, empty)
 
 ### Launch, lock and unlock
 
