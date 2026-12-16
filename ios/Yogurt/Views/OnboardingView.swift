@@ -4,6 +4,8 @@ import YogurtKit
 /// First run, modelled on desktop's Onboarding.tsx: a welcome, then one screen per idea still to ask (microphone,
 /// speech recognition, the computer), then Ready. Every step can be put off with
 /// "Not now"; Settings has them all again. Permissions already on and a computer already paired are skipped.
+/// It is set like a note: one bold title, a line or two of plain words under it, small print in grey, and one wide
+/// button. The first screen has the recording screen's wash rising behind its button.
 struct OnboardingView: View {
     enum Step: String, CaseIterable { case welcome, microphone, speech, computer, ready }
 
@@ -71,7 +73,16 @@ struct OnboardingView: View {
             actions(step)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 12)
-                .background(Theme.bg)
+                // on the first screen the wash shows behind the button
+                .background(step == .welcome ? Color.clear : Theme.bg)
+        }
+        .background {
+            // the recording screen's wash, on the first screen only: it leaves with it
+            if step == .welcome {
+                OnboardingWash()
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+            }
         }
         .background(Theme.bg)
         .onAppear(perform: plan)
@@ -134,17 +145,21 @@ struct OnboardingView: View {
 
     private func copy(_ step: Step) -> some View {
         let (title, text) = words(step)
-        return VStack(alignment: step == .welcome ? .center : .leading, spacing: 10) {
+        return VStack(alignment: step == .welcome ? .center : .leading, spacing: 8) {
             if let title {
+                // the note's title
                 Text(title)
-                    .font(.largeTitle.weight(.semibold))
+                    .font(Theme.Typo.noteTitle)
                     .foregroundStyle(Theme.heading)
                     .accessibilityAddTraits(.isHeader)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            // under a title, the note's body; on the first screen, with no title, the sentence stands alone in the
+            // type the live words have on the recording screen
             Text(text)
-                .font(.body)
-                .foregroundStyle(Theme.written)
+                .font(step == .welcome ? Theme.Typo.liveLine : .body)
+                .foregroundStyle(step == .welcome ? Theme.ink : Theme.written)
+                .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(step == .welcome ? .center : .leading)
@@ -244,7 +259,8 @@ private struct Steps: View {
     var body: some View {
         HStack(spacing: 5) {
             ForEach(0..<total, id: \.self) { k in
-                Capsule().fill(k <= n ? Theme.accent : Theme.line).frame(width: 18, height: 3)
+                // grey, not the accent: on these screens the accent is the one wide button
+                Capsule().fill(k <= n ? Theme.muted : Theme.line).frame(width: 18, height: 3)
             }
         }
         .animation(.easeOut(duration: 0.25), value: n)

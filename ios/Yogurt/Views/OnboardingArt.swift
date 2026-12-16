@@ -19,6 +19,31 @@ struct OnboardingArt: View {
     }
 }
 
+/// The recording screen's wash, for the first screen: the accent rising from the foot, breathing slowly as if someone
+/// were talking quietly. Still with Reduce Motion, and away from the screen (the wash itself sees to both).
+struct OnboardingWash: View {
+    @State private var level = SpeechWave.Sample()
+
+    var body: some View {
+        RecordingWash(level: { level }, still: false)
+            .task {
+                do {
+                    while !Task.isCancelled {
+                        for sample in OnboardingSpeechLevels.phrase() {
+                            try Task.checkCancellation()
+                            // quieter than a voice at the microphone: the wash only breathes
+                            level = .init(db: sample.level * 36 - 60, at: Date().timeIntervalSinceReferenceDate)
+                            try await Task.sleep(for: .milliseconds(sample.milliseconds))
+                        }
+                    }
+                } catch is CancellationError { return }
+                catch { level = .init() }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 private struct MicArt: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var level = SpeechWave.Sample()
