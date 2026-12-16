@@ -549,9 +549,11 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
    wait until their own text has faded, so it is never seen wrapping to the new width. */
 .app-toast:not(:has(>[data-behind])) { anchor-name:--toast-front; }
 .app-toast:has(>[data-behind]):not([data-expanded]) { animation:toast-deck 0s var(--dur-micro) forwards; }
-@keyframes toast-deck { to { width:anchor-size(--toast-front width); } }
-/* Every part is centred on the first line of text, which is as tall as the controls. Long text wraps under itself and
-   the controls keep that line. Text ends up 12px from the edges above and below it, the controls 8px. */
+@keyframes toast-deck { to { width:anchor-size(--toast-front width);min-width:0; } }
+/* Two lines of text get room to sit beside the controls. A title that wraps is already as wide as the stack. */
+.app-toast:has(.app-toast-description) { min-width:min(320px,100%); }
+/* One line of text is as tall as the controls, and every part is centred on it. Longer text wraps under itself. Text
+   ends up 12px from the edges above and below it, the controls on the first line 8px. */
 .app-toast-content { --toast-line:28px;display:flex;align-items:flex-start;padding:8px;padding-inline-start:14px;overflow:hidden; }
 .app-toast-content[data-behind]:not([data-expanded]) { opacity:0; }
 .app-toast-status { flex:none;margin-block:calc((var(--toast-line) - 16px) / 2);margin-inline-end:8px;color:var(--ink); }
@@ -561,6 +563,9 @@ button.workspace-search:active,.workspace-folder-toggle:active { background:var(
 .app-toast-content>.workspace-button { height:var(--toast-line);margin-inline-start:12px;padding-inline:10px; }
 .app-toast-content>.workspace-icon { width:var(--toast-line);height:var(--toast-line);margin-inline-start:4px; }
 .app-toast-message+.workspace-icon { margin-inline-start:8px; }
+/* Beside more than one line of text, the action and its close sit together at the middle of the notice. Close on its
+   own keeps the first line. */
+.app-toast-content>.workspace-button,.app-toast-content>.workspace-button+.workspace-icon { align-self:center; }
 .app-toast button:focus-visible { outline:2px solid var(--focus);outline-offset:2px; }
 
 /* The cited passage remains selectable text and keeps the same line boxes in every state. */
