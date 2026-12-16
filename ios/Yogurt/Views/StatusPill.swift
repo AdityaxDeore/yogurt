@@ -69,24 +69,20 @@ struct StatusPill: View {
     }
 }
 
-/// Home's one control for the computer this iPhone syncs with, always there. Not paired, it invites connecting one.
-/// Paired, it shows how the two stand: a tick when up to date, a spinner while syncing (a still glyph with Reduce
-/// Motion), and a marked glyph when the computer isn't in reach or something needs attention (red only for a problem,
-/// as elsewhere). Quick changes are held back (CalmStatus), so it never flickers. VoiceOver reads the state in words.
+/// Home's one control for the computer this iPhone syncs with: a round button drawn as search and settings are,
+/// always there. A computer in the circle, with a small badge on it for how the two stand: a green tick when
+/// connected, a grey dash when the computer isn't in reach, a red mark when something needs attention (the only red),
+/// and no badge before a computer is connected. While syncing, the loading indicator takes the computer's place (a
+/// still glyph with Reduce Motion). Quick changes are held back (CalmStatus), so it never flickers. VoiceOver reads
+/// the state in words.
 struct SyncedDevicesButton: View {
-    /// `pill`: the glyph and a word or two in a soft capsule. `glyph`: the glyph alone, when there is no room for
-    /// the word. `line`: the glyph and the whole sentence, as a quiet line under Home's title.
-    enum Form { case pill, glyph, line }
-
     let status: ConnectionStatus
-    let form: Form
     let action: () -> Void
     @State private var calm: CalmStatus
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(status: ConnectionStatus, form: Form, action: @escaping () -> Void) {
+    init(status: ConnectionStatus, action: @escaping () -> Void) {
         self.status = status
-        self.form = form
         self.action = action
         _calm = State(initialValue: CalmStatus(status, at: .now))
     }
@@ -95,47 +91,29 @@ struct SyncedDevicesButton: View {
 
     var body: some View {
         Button(action: action) {
-            switch form {
-            case .glyph:
-                // the size and weight of the symbols in the round buttons beside it, at every text size, in a frame
-                // as wide as a round button with the same place to tap
-                mark(size: 18, spinner: .small)
+            if shown.isBusy && !reduceMotion {
+                // the same disc, shadow and place to tap as a round button, with the loading indicator in it
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(Theme.accent)
                     .frame(width: Theme.Size.roundButton, height: Theme.Size.roundButton)
+                    .background(Theme.float, in: Circle())
+                    .softShadow()
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
-            case .pill:
-                HStack(spacing: 5) {
-                    mark(size: 14, spinner: .mini)
-                    // one line, never cut and never broken inside a word: with no room, the glyph alone is used
-                    Text(word)
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(isError ? Theme.danger : Theme.ink)
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-                .padding(.horizontal, 9)
-                .frame(minHeight: 34)
-                .background(Theme.control, in: Capsule())
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            case .line:
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    mark(size: 12, spinner: .mini)
-                    // refreshed every minute so "last synced 2 h ago" stays true
-                    TimelineView(.periodic(from: .now, by: 60)) { context in
-                        Text(sentence(now: context.date))
-                            .font(.footnote)
-                            .foregroundStyle(isError ? Theme.danger : Theme.muted)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
+            } else {
+                RoundIcon(symbol: shown.isBusy ? "arrow.triangle.2.circlepath" : "laptopcomputer")
+                    .overlay(alignment: .bottomTrailing) {
+                        if let badge {
+                            // small, on the disc's own colour so it stands clear of the computer under it
+                            Image(systemName: badge.symbol)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(badge.color)
+                                .background(Theme.float, in: Circle())
+                                .padding(7)
+                                .accessibilityHidden(true)
+                        }
                     }
-                    Image(systemName: "chevron.right")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Theme.faint)
-                        .accessibilityHidden(true)
-                }
-                .frame(minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
             }
         }
         .buttonStyle(.plain)
@@ -147,59 +125,20 @@ struct SyncedDevicesButton: View {
             guard !Task.isCancelled else { return }
             calm.settle(at: max(at, .now))
         }
-        .accessibilityLabel(sentence(now: .now))
+        .accessibilityLabel(shown == .notPaired ? S.connectComputer : shown.label)
         .accessibilityHint(S.computer)
         .accessibilityIdentifier("home-sync")
     }
 
-    private func mark(size: CGFloat, spinner: ControlSize) -> some View {
-        ZStack {
-            if shown.isBusy && !reduceMotion {
-                ProgressView().controlSize(spinner).tint(Theme.accent)
-            } else {
-                Image(systemName: symbol)
-                    .font(.system(size: size, weight: .medium))
-                    .foregroundStyle(tone)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private var isError: Bool {
-        if case .error = shown { return true }
-        return false
-    }
-
-    private var symbol: String {
-        if shown == .notPaired { return "laptopcomputer" }
-        if shown.isBusy { return "arrow.triangle.2.circlepath" }
-        if case .connected = shown { return "checkmark.circle" }
-        return "exclamationmark.arrow.triangle.2.circlepath"
-    }
-
-    private var tone: Color {
-        if shown.isBusy { return Theme.accent }
+    /// The small mark on the computer; none while syncing (a still glyph then) and none before one is connected.
+    private var badge: (symbol: String, color: Color)? {
+        if shown.isBusy { return nil }
         switch shown {
-        case .connected: return Theme.muted
-        case .error: return Theme.danger
-        default: return Theme.ink
+        case .notPaired: return nil
+        case .connected: return ("checkmark.circle.fill", Theme.live)
+        case .error: return ("exclamationmark.circle.fill", Theme.danger)
+        default: return ("minus.circle.fill", Theme.muted)
         }
-    }
-
-    /// A word or two for the capsule, all words the app already has.
-    private var word: String {
-        switch shown {
-        case .notPaired: return S.connect
-        case .searching, .connecting: return shown.shortLabel(now: .now)
-        case .connected(_, nil): return S.connected
-        case .connected: return shown.label
-        case .offline, .error: return S.askNotConnected
-        }
-    }
-
-    /// The whole of it in words: the invitation when not paired, else the status sentence used everywhere.
-    private func sentence(now: Date) -> String {
-        shown == .notPaired ? S.connectComputer : shown.label(now: now)
     }
 }
 

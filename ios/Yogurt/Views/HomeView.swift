@@ -214,18 +214,6 @@ struct HomeView: View {
         .animation(nil, value: shown)
     }
 
-    /// Where Home's computer button sits. `header`: a capsule beside search and settings. `underTitle`: a quiet line
-    /// under the title.
-    enum SyncSpot { case header, underTitle }
-
-    /// Release builds use `header`. In DEBUG, `-syncPlacePreview B` shows `underTitle`, so both can be seen from one build.
-    private var syncSpot: SyncSpot {
-        #if DEBUG
-        if UserDefaults.standard.string(forKey: "syncPlacePreview")?.uppercased() == "B" { return .underTitle }
-        #endif
-        return .header
-    }
-
     /// Not paired: the pairing screen. Paired: the computer's sheet (its name, how things stand, Sync now, Settings).
     private func openDevices() {
         if model.engine.status.isPaired { showSync = true } else { showConnect = true }
@@ -235,39 +223,21 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 0) {
             if folderTitle != nil {
                 // a folder's name is one line beside the buttons, however long: the header keeps the height it has
-                // for "Meetings", so picking a folder moves nothing under it. The computer button keeps its word
-                // while the whole name fits beside it, and is the glyph alone when it doesn't.
-                ViewThatFits(in: .horizontal) {
-                    HStack {
-                        title.fixedSize()
-                        Spacer(minLength: 4)
-                        tools(worded: true).fixedSize()
-                    }
-                    HStack {
-                        title
-                        Spacer(minLength: 8)
-                        tools(worded: false).fixedSize()
-                    }
+                // for "Meetings", so picking a folder moves nothing under it
+                HStack {
+                    title
+                    Spacer(minLength: 8)
+                    tools.fixedSize()
                 }
             } else {
                 ViewThatFits(in: .horizontal) {
                     HStack {
                         title.fixedSize()
-                        Spacer(minLength: 4)
-                        tools(worded: true).fixedSize()
-                    }
-                    HStack {
-                        title.fixedSize()
                         Spacer(minLength: 8)
-                        tools(worded: false).fixedSize()
+                        tools.fixedSize()
                     }
-                    VStack(alignment: .leading, spacing: 0) { title; tools(worded: true) }
+                    VStack(alignment: .leading, spacing: 0) { title; tools }
                 }
-            }
-            if syncSpot == .underTitle {
-                SyncedDevicesButton(status: model.engine.status, form: .line, action: openDevices)
-                    // a full-height place to tap, without pushing the title and the list apart
-                    .padding(.vertical, typeSize.isAccessibilitySize ? 0 : -8)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -296,20 +266,10 @@ struct HomeView: View {
         filter = picked
     }
 
-    /// The computer button, search and settings. `worded`: the computer button with its word when that fits the room
-    /// it is given, else the glyph alone.
-    private func tools(worded: Bool) -> some View {
+    /// Three round buttons alike: the computer, search and settings.
+    private var tools: some View {
         HStack(spacing: 4) {
-            if syncSpot == .header {
-                if worded {
-                    ViewThatFits(in: .horizontal) {
-                        SyncedDevicesButton(status: model.engine.status, form: .pill, action: openDevices)
-                        SyncedDevicesButton(status: model.engine.status, form: .glyph, action: openDevices)
-                    }
-                } else {
-                    SyncedDevicesButton(status: model.engine.status, form: .glyph, action: openDevices)
-                }
-            }
+            SyncedDevicesButton(status: model.engine.status, action: openDevices)
             RoundIconButton(symbol: "magnifyingglass", label: S.search) { path.append(.search) }
             RoundIconButton(symbol: "gearshape", label: S.settings) { showSettings = true }
         }
