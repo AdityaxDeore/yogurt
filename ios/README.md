@@ -81,7 +81,8 @@ xcrun simctl delete $UDID                    # when done (shut it down first)
 
 Useful launch arguments (DEBUG builds only):
 
-- `-onboarded YES|NO`, `-onboardingStep welcome|microphone|speech|computer|ready`
+- `-onboarded YES|NO`, `-onboardingStep welcome|microphone|speech|computer|ready`, `-onboardingScrolled YES` (the
+  step starts at the end of its words: at very large text, what is below the first screenful)
 - `-sample YES`: sample meetings, acting as if connected to a computer. They stay on that install from one launch to
   the next; `-sample NO` puts them away again, for the screens before a computer is connected
 - `-previewStatus offline|syncing|searching|error`

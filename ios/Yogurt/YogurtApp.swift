@@ -118,6 +118,16 @@ final class AppModel {
         return sync
     }
 
+    /// The paired computer's name, also while the status can't say it (looking for it, or a problem); nil before
+    /// one is paired.
+    var pairedComputerName: String? {
+        if let name = engine.status.computerName { return name }
+        #if DEBUG
+        if previewing { return preview.showingSamples ? PreviewSyncEngine.computerName : nil }
+        #endif
+        return sync.pairedComputerName
+    }
+
     /// The meetings the screens show: the sample file while samples are on.
     var store: Store { current.store }
     var reader: StoreReader { current.reader }

@@ -411,6 +411,12 @@ public final class SyncEngine: SyncEngineProtocol {
 
     private var name: String { pairing?.desktopName ?? "" }
 
+    /// The paired computer's name, also while the status has no room for it (looking for it, or a problem).
+    public var pairedComputerName: String? {
+        guard let name = pairing?.desktopName, !name.isEmpty else { return nil }
+        return name
+    }
+
     // MARK: - Pairing
 
     public func pair(with desktop: DiscoveredDesktop, code: String) async throws {

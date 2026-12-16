@@ -23,7 +23,8 @@ struct SettingsView: View {
     var body: some View {
         let revision = model.revision
         let status = model.engine.status
-        let name = status.computerName
+        // the name also when the status is a sentence about a problem, which has no name in it
+        let name = status.computerName ?? model.pairedComputerName
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {

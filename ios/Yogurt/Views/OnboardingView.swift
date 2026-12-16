@@ -7,6 +7,7 @@ import YogurtKit
 /// It is set like a note: one bold title, a line or two of plain words under it, small print in grey, and one wide
 /// button. The first screen has the recording screen's wash rising behind its button; each later one has a picture
 /// made of the app's own parts in the middle (hidden at very large text, where the words fill the screen).
+/// The words scroll; the button stays at the foot.
 struct OnboardingView: View {
     enum Step: String, CaseIterable { case welcome, microphone, speech, computer, ready }
 
@@ -45,15 +46,23 @@ struct OnboardingView: View {
                     } else {
                         Spacer(minLength: 32)
                     }
-                    note(step)
-                        .padding(.top, 12)
-                        .font(.footnote)
-                        .foregroundStyle(Theme.muted)
+                    // at very large text the small print follows the words: kept at the foot with the button it
+                    // would take the room the words scroll in
+                    if typeSize.isAccessibilitySize {
+                        note(step)
+                            .font(.footnote)
+                            .foregroundStyle(Theme.muted)
+                            .padding(.top, 12)
+                            .padding(.bottom, 24)
+                    }
                 }
                 .frame(minHeight: viewport.size.height, alignment: .topLeading)
                 .padding(.horizontal, 24)
             }
             .scrollBounceBehavior(.basedOnSize)
+            // when a step's words are longer than the screen, the scroll bar shows for a moment as the step arrives
+            .scrollIndicatorsFlash(trigger: step)
+            .startingAtEnd(Self.capturesEnd)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             HStack {
@@ -70,12 +79,32 @@ struct OnboardingView: View {
             .padding(.bottom, 20)
             .background(Theme.bg)
         }
+        // The foot stays where it is on every step: the small print (at ordinary text sizes) and the one wide button.
+        // Everything above it scrolls, and goes out softly under it when there is more than the screen holds.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            actions(step)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 12)
-                // on the first screen the wash shows behind the button
-                .background(step == .welcome ? Color.clear : Theme.bg)
+            VStack(alignment: .leading, spacing: 12) {
+                if !typeSize.isAccessibilitySize {
+                    note(step)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                actions(step)
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 12)
+            // on the first screen the wash shows behind the button
+            .background(step == .welcome ? Color.clear : Theme.bg)
+            .overlay(alignment: .top) {
+                if step != .welcome {
+                    LinearGradient(colors: [Theme.bg.opacity(0), Theme.bg], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 24)
+                        .offset(y: -24)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
         }
         .background {
             // the recording screen's wash, on the first screen only: it leaves with it
@@ -93,6 +122,15 @@ struct OnboardingView: View {
             // the system prompt itself makes the app inactive and active again; its button moves on in that case
             if now == .active, !asking, let p = permission(step), p.access == .on { next(from: step) }
         }
+    }
+
+    /// Screenshots: `-onboardingScrolled YES` starts each step at the end of what scrolls.
+    private static var capturesEnd: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "onboardingScrolled")
+        #else
+        return false
+        #endif
     }
 
     // MARK: - Plan
@@ -253,6 +291,13 @@ struct OnboardingView: View {
         .buttonStyle(PrimaryButtonStyle())
         .disabled(busy)
         .accessibilityIdentifier(id)
+    }
+}
+
+private extension View {
+    /// Start at the end of what scrolls, to see what lies below the first screenful without a gesture.
+    @ViewBuilder func startingAtEnd(_ on: Bool) -> some View {
+        if on { defaultScrollAnchor(.bottom) } else { self }
     }
 }
 
