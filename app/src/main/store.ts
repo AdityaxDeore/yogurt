@@ -829,18 +829,20 @@ export class Store {
       preview: previewOf(r.n_enhanced == null ? null : String(r.n_enhanced)),
     }))
   }
-  /** The same order and summary source as the cards, without attendees, folders or personal notes. */
+  /** The rail groups these titles in card order. The list also needs a short excerpt for unloaded rows. */
   meetingRail(): RailRow[] {
     const query = this.db.prepare(`SELECT m.id, ${LIST_TIME} AS list_time, m.title,
-        substr(m.gist, 1, 160) AS gist, substr(n.enhanced, 1, 160) AS preview
+        substr(m.gist, 1, 160), substr(n.enhanced, 1, 160)
       FROM meetings m LEFT JOIN notes n ON m.gist IS NULL AND n.meeting_id = m.id
       WHERE m.trashed_at IS NULL ORDER BY list_time DESC, m.id DESC`)
+    // Skip mapping column names for every row in the full history.
+    query.setReturnArrays(true)
     const rows: RailRow[] = []
-    for (const r of query.iterate()) {
-      const line = r.gist == null ? previewBody(String(r.preview ?? '')) : String(r.gist)
+    for (const [id, at, title, gist, preview] of query.iterate() as Iterable<unknown[]>) {
+      const line = gist == null ? previewBody(String(preview ?? '')) : String(gist)
       const first = line.trim().split(/[\r\n]/, 1)[0]
-      const summary = first && r.gist == null ? plain(first) : first
-      rows.push({ id: String(r.id), at: Number(r.list_time), title: String(r.title), summary })
+      const summary = first && gist == null ? plain(first) : first
+      rows.push({ id: String(id), at: Number(at), title: String(title), summary })
     }
     return rows
   }

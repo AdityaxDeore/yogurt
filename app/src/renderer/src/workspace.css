@@ -1150,13 +1150,14 @@ pre.answer-word { display:block; }
 .meeting-rail-card>div[data-open=true] { opacity:1; }
 .meeting-rail-card>div {
   opacity:0;padding:13px 10px 13px;border:1px solid var(--floating-edge);border-radius:11px;
-  background:var(--float);color:var(--ink);box-shadow:var(--shadow-soft),0 4px 12px color-mix(in srgb,black 8%,transparent);font-size:12px;line-height:20px;
+  background:var(--float);color:var(--muted);box-shadow:var(--shadow-soft),0 4px 12px color-mix(in srgb,black 8%,transparent);font-size:12px;line-height:20px;
 }
 .meeting-rail-card p { display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:3px; }
-.meeting-rail-card :is(strong,p>span,div>div) { overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
-.meeting-rail-card strong { min-width:0;font-weight:500; }
-.meeting-rail-card p>span { flex:none;color:var(--muted);font-variant-numeric:tabular-nums; }
-.meeting-rail-card>div>div { color:var(--muted); }
+.meeting-rail-card :is(strong,p>span,div>div,small) { overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+.meeting-rail-card strong { min-width:0;font-size:13px;font-weight:600;color:var(--ink); }
+.meeting-rail-card :is(p>span,small) { flex:none;font-size:11px;color:color-mix(in srgb,var(--muted) 88%,var(--float));font-variant-numeric:tabular-nums; }
+/* Each extra line grows the centred card by one tick on either side. */
+.meeting-rail-card>div>:is(div,small) { display:block;line-height:calc(2 * var(--rail-pitch)); }
 @media (prefers-reduced-motion:no-preference) {
   .meeting-dates[data-visible] { transition:opacity var(--rail-fade) ease-in-out; }
   .meeting-dates[data-visible=true] { transition-timing-function:ease-out; }

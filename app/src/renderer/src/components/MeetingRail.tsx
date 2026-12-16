@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import { meetingAt, type MeetingLayout } from '../meetingLayout'
 import { t } from '../../../shared/i18n'
@@ -118,7 +118,6 @@ function MeetingRail({ rail, weekStart, days, root, day, failed, onJump, activit
   const list = useRef<HTMLDivElement>(null)
   const intent = useRef<ReturnType<typeof setTimeout>>(undefined)
   const quietUntil = useRef(0)
-  const cardId = useId()
   const focused = buckets.findIndex(b => b.id === focus)
   const stop = Math.min(end, Math.max(start, focused < 0 ? first : focused))
   const held = pressed == null ? -1 : buckets.findIndex(b => b.id === pressed)
@@ -252,7 +251,6 @@ function MeetingRail({ rail, weekStart, days, root, day, failed, onJump, activit
           return <span role="listitem" key={b.id} style={{ opacity }} inert={(i < start || i > end) && i !== focused}>
             <button type="button" className="meeting-rail-tick" tabIndex={i === stop ? 0 : -1}
               aria-label={marks[i].label} aria-current={i >= first && i <= last ? 'true' : undefined}
-              aria-describedby={expanded && active ? cardId : undefined}
               data-active={active} data-start={marks[i].start} data-pressed={i === held}
               onFocus={e => { if (e.currentTarget.matches(visibleFocus)) keyboard(i) }}
               onClick={e => { if (!e.detail) jump(i) }}>
@@ -263,10 +261,10 @@ function MeetingRail({ rail, weekStart, days, root, day, failed, onJump, activit
       </div>
     </div>
     <div className="meeting-rail-card" style={{ transform: `translateY(calc(${shown.current.y}px - 50%))` }}>
-      <div id={cardId} role="tooltip" aria-hidden={!expanded} data-open={expanded}>
+      <div role="tooltip" aria-hidden={!expanded} data-open={expanded}>
         <p><strong><bdi>{card.heading}</bdi></strong>{card.count && <span>{card.count}</span>}</p>
-        <div><bdi>{card.detail}</bdi></div>
-        {card.summary && <div><bdi>{card.summary}</bdi></div>}
+        {card.lines.map((line, i) => <div key={i}><bdi>{line}</bdi></div>)}
+        {card.more && <small>{card.more}</small>}
       </div>
     </div>
   </nav>
