@@ -247,7 +247,14 @@ struct HomeView: View {
                         Spacer(minLength: 8)
                         tools.fixedSize()
                     }
-                    VStack(alignment: .leading, spacing: 0) { title; tools }
+                    // the title has the line to itself: whole, at the largest text size it fits, never hyphenated
+                    VStack(alignment: .leading, spacing: 0) {
+                        WholeWords(text: S.meetings)
+                            .font(Theme.Typo.screenTitle)
+                            .foregroundStyle(Theme.heading)
+                            .accessibilityAddTraits(.isHeader)
+                        tools
+                    }
                 }
             }
         }

@@ -190,11 +190,11 @@ struct OnboardingView: View {
         return VStack(alignment: step == .welcome ? .center : .leading, spacing: 8) {
             if let title {
                 // the note's title
-                Text(title)
+                // wraps between words; a word wider than the line makes the title a step smaller, never a hyphen
+                WholeWords(text: title)
                     .font(Theme.Typo.noteTitle)
                     .foregroundStyle(Theme.heading)
                     .accessibilityAddTraits(.isHeader)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             // under a title, the note's body; on the first screen, with no title, the sentence stands alone in the
             // type the live words have on the recording screen

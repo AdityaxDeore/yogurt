@@ -179,6 +179,25 @@ struct WholeWords: View {
     }
 }
 
+/// How things stand, as a sentence whose parts are joined by a middle dot ("Connected to MacBook · Synced just now"):
+/// on one line when it fits; else each part on a line of its own with no dot, wrapping between words and never inside
+/// one. For very large text; at ordinary sizes the sentence is set as plain text.
+struct StatusLines: View {
+    let text: String
+
+    var body: some View {
+        let parts = text.components(separatedBy: " · ")
+        ViewThatFits(in: .horizontal) {
+            Text(text).lineLimit(1).fixedSize()
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(parts.indices, id: \.self) { k in
+                    WholeWords(text: parts[k])
+                }
+            }
+        }
+    }
+}
+
 /// One symbol on a round floating surface: the look of the search, settings and Ask buttons.
 struct RoundIcon: View {
     let symbol: String
@@ -262,33 +281,65 @@ struct UnderlineTabStyle: ButtonStyle {
     }
 }
 
-/// An inline sheet heading that can wrap at larger text sizes.
+/// An inline sheet heading that can wrap at larger text sizes. At very large text a title that does not fit on one
+/// line beside the button gets a line of its own under it, across the sheet, with every word whole.
 struct SheetHeader: View {
     let title: String
     var dismissLabel = S.done
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 12) {
-            Text(title)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(Theme.heading)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-            Button { dismiss() } label: {
-                Text(dismissLabel)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(Theme.accent)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+        Group {
+            if typeSize.isAccessibilitySize {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        Text(title)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Theme.heading)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 0)
+                        done
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 0) {
+                            Spacer(minLength: 0)
+                            done
+                        }
+                        WholeWords(text: title)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Theme.heading)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                }
+            } else {
+                HStack(spacing: 12) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Theme.heading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityAddTraits(.isHeader)
+                    done.layoutPriority(1)
+                }
             }
-            .buttonStyle(.plain)
-            .layoutPriority(1)
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)
         .padding(.bottom, 4)
         .background(Theme.bg)
+    }
+
+    private var done: some View {
+        Button { dismiss() } label: {
+            Text(dismissLabel)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Theme.accent)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

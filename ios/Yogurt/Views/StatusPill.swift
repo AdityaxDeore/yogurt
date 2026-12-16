@@ -160,12 +160,9 @@ struct SyncSheet: View {
                 if large {
                     // very large text: the title has a line of its own across the sheet (Done is over it), so it
                     // breaks between words and not inside one
-                    Text(S.computer)
+                    WholeWords(text: S.computer)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Theme.heading)
-                        .lineLimit(3)
-                        .minimumScaleFactor(0.8)
-                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                 }
                 Group {
@@ -262,10 +259,17 @@ struct SyncSheet: View {
             }
             // refreshed every minute so "last synced 2 h ago" stays true
             TimelineView(.periodic(from: .now, by: 60)) { context in
-                Text(status.label(now: context.date))
-                    .font(.subheadline)
-                    .foregroundStyle(isError(status) ? Theme.danger : Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                Group {
+                    if large {
+                        // each part on its own line with no dot leading it, every word whole
+                        StatusLines(text: status.label(now: context.date))
+                    } else {
+                        Text(status.label(now: context.date))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(isError(status) ? Theme.danger : Theme.muted)
             }
         }
         .multilineTextAlignment(.leading)

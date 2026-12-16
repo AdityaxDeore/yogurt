@@ -132,9 +132,16 @@ struct SettingsView: View {
                             .font(.headline)
                             .foregroundStyle(Theme.ink)
                         TimelineView(.periodic(from: .now, by: 60)) { context in
-                            Text(status.label(now: context.date))
-                                .font(.footnote)
-                                .foregroundStyle(isError(status) ? Theme.danger : Theme.muted)
+                            Group {
+                                if typeSize.isAccessibilitySize {
+                                    // each part on its own line, every word whole
+                                    StatusLines(text: status.label(now: context.date))
+                                } else {
+                                    Text(status.label(now: context.date))
+                                }
+                            }
+                            .font(.footnote)
+                            .foregroundStyle(isError(status) ? Theme.danger : Theme.muted)
                         }
                     }
                 }
