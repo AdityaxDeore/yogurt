@@ -43,6 +43,42 @@ test('a new short line replaces the Meetings preview without a reload and keeps 
   } finally { await app.close() }
 })
 
+test('the date rail previews the newest titles and jumps to the selected day', async () => {
+  const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-dates-'))
+  const store = openStore(join(userData, 'yogurt.db'))
+  try {
+    for (let day = 1; day <= 30; day++) {
+      const titles = day === 1 ? ['Roadmap', 'Budget', 'Hiring', 'Design', 'Kickoff'] : [`Standup ${day}`]
+      titles.forEach((title, i) => {
+        const startedAt = new Date(2024, 10, day, 16 - i).getTime()
+        const meeting = store.createMeeting({ title, startedAt, endedAt: startedAt + 30 * 60_000, state: 'done', attendees: [], app: null, eventId: null })
+        if (title === 'Roadmap') store.setGist(meeting.id, 'Release moved to May')
+      })
+    }
+  } finally { store.close() }
+  const { app, page } = await launch({}, userData)
+  try {
+    await page.setViewportSize({ width: 1800, height: 800 })
+    await page.mouse.move(0, 0)
+    const dates = page.getByRole('navigation', { name: 'Meeting dates' })
+    const preview = dates.getByRole('tooltip')
+    const busyDay = dates.getByRole('button', { name: /Nov 1, 2024, 5 meetings/ })
+    await expect(busyDay).toBeAttached()
+    await expect(preview).toBeHidden()
+    await page.locator('.native-library').press('Tab')
+    await expect(dates.getByRole('button', { name: /Nov 30, 2024, 1 meeting/ })).toBeFocused()
+    await expect(preview).toContainText('Standup 30')
+    await busyDay.hover()
+    await expect(preview).toHaveText('Fri, Nov 1, 2024 5 meetings Roadmap Budget Hiring Design +1 more', { useInnerText: true })
+    await busyDay.click()
+    await expect(preview).toBeHidden()
+    await expect(page.getByRole('heading', { name: 'Fri, Nov 1, 2024' })).toBeFocused()
+    const row = page.getByTestId('past-note').filter({ hasText: 'Roadmap' })
+    await expect(row).toBeInViewport()
+    await expect(row.getByTestId('past-note-preview')).toHaveText('Release moved to May')
+  } finally { await app.close() }
+})
+
 // Seed a prepared note without recording from the title bar.
 async function prepareCalendarNote(page: Page, title: string) {
   const id = await page.evaluate(async (title) => {
