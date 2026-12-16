@@ -141,11 +141,16 @@ struct WholeWords: View {
     let text: String
     var alignment: Alignment = .leading
     var paragraph = false
+    /// one of several labels that should all be the same size (rows of a list): it keeps the size it is given, and
+    /// a word wider than the line ends in an ellipsis
+    var steady = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if WholeWords.breaksAnywhere(text) {
             words
+        } else if steady && typeSize.isAccessibilitySize {
+            flowed(cut: true)
         } else {
             ViewThatFits(in: .horizontal) {
                 sized
@@ -169,7 +174,7 @@ struct WholeWords: View {
     /// which is what decides whether that size can be used.
     @ViewBuilder private var sized: some View {
         if typeSize.isAccessibilitySize && !paragraph {
-            flowed
+            flowed(cut: false)
         } else {
             measured
         }
@@ -179,8 +184,9 @@ struct WholeWords: View {
         text.split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init)
     }
 
-    /// The words set one by one in lines. VoiceOver reads them as the one label they are.
-    private var flowed: some View {
+    /// The words set one by one in lines. VoiceOver reads them as the one label they are. `cut`: a word wider than
+    /// the line stays on one line and ends in an ellipsis; otherwise it breaks inside.
+    private func flowed(cut: Bool) -> some View {
         let list = parts
         return WordFlow(centered: alignment == .center) {
             // never seen: the difference in their widths is the space between two words
@@ -188,6 +194,7 @@ struct WholeWords: View {
             Text(verbatim: "nn").hidden()
             ForEach(list.indices, id: \.self) { k in
                 Text(verbatim: list[k])
+                    .lineLimit(cut ? 1 : nil)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -996,6 +1003,7 @@ struct ChipRow<Chips: View>: View {
         }
         .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
         .scrollIndicators(.hidden)
+        .chipRowAtStop(CardLayout.chipStops(widths: widths, spacing: spacing, row: room, rest: rest))
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { width in
@@ -1023,6 +1031,75 @@ struct ChipRow<Chips: View>: View {
         .environment(\.layoutDirection, .leftToRight)
     }
 }
+
+extension View {
+    /// For captures (see `ChipRowAtStop`); in any other build, nothing.
+    @ViewBuilder fileprivate func chipRowAtStop(_ stops: [CGFloat]) -> some View {
+        #if DEBUG
+        modifier(ChipRowAtStop(stops: stops))
+        #else
+        self
+        #endif
+    }
+}
+
+#if DEBUG
+/// For captures, where nothing can drag the row: `-chipsAtStop <n>` moves a row of chips to its nth resting place
+/// (0 is its start) and `-chipsAtEnd YES` to its last, shortly after its chips are measured. The row is moved as a
+/// scroll view is moved, to where a drag would have let it settle; nothing about how it is set out changes.
+private struct ChipRowAtStop: ViewModifier {
+    /// where the row can rest, as how far it has moved from its start
+    let stops: [CGFloat]
+    @State private var position = ScrollPosition(edge: .leading)
+    /// how far along the scroll view says it is
+    @State private var offset: CGFloat = 0
+    /// which move is the latest, so an earlier one gives way
+    @State private var moves = 0
+
+    /// the resting place asked for, if one was
+    private var wanted: Int? {
+        let d = UserDefaults.standard
+        if d.bool(forKey: "chipsAtEnd") { return Int.max }
+        return d.object(forKey: "chipsAtStop") == nil ? nil : d.integer(forKey: "chipsAtStop")
+    }
+
+    func body(content: Content) -> some View {
+        if let wanted, wanted > 0 {
+            content
+                .scrollPosition($position)
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.contentOffset.x
+                } action: { _, now in
+                    offset = now
+                }
+                .onChange(of: stops, initial: true) { move(to: wanted) }
+        } else {
+            content
+        }
+    }
+
+    private func move(to wanted: Int) {
+        guard stops.count > 1 else { return }
+        moves += 1
+        let mine = moves
+        let stop = stops[min(wanted, stops.count - 1)]
+        Task {
+            // once the row has settled as it was set out
+            try? await Task.sleep(for: .milliseconds(500))
+            guard mine == moves else { return }
+            position.scrollTo(edge: .leading)
+            try? await Task.sleep(for: .milliseconds(150))
+            let home = offset
+            // to the end and back to the stop: which way the scroll view counts (it may count down where text
+            // runs right to left) is read off the first move
+            position.scrollTo(edge: .trailing)
+            try? await Task.sleep(for: .milliseconds(250))
+            guard mine == moves else { return }
+            position.scrollTo(x: offset >= home ? home + stop : home - stop)
+        }
+    }
+}
+#endif
 
 /// How wide each chip in a row is, in the order they stand.
 private struct ChipWidths: PreferenceKey {

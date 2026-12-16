@@ -196,6 +196,10 @@ struct CodeEntry: View {
         .onAppear {
             #if DEBUG
             if let c = UserDefaults.standard.string(forKey: "pairCode") { code = c; return }
+            // `-pairDigits <digits>`: typed and left as they are, the field still the one being typed in
+            if let typed = UserDefaults.standard.string(forKey: "pairDigits") {
+                code = String(typed.filter(\.isASCII).filter(\.isNumber).prefix(6))
+            }
             #endif
             focused = true
         }
@@ -215,6 +219,10 @@ struct CodeEntry: View {
                     let digits = String(new.filter(\.isASCII).filter(\.isNumber).prefix(6))
                     if digits != new { code = digits; return }
                     if !digits.isEmpty { failed = nil }
+                    #if DEBUG
+                    // digits put there for a capture are never sent
+                    if UserDefaults.standard.object(forKey: "pairDigits") != nil { return }
+                    #endif
                     if digits.count == 6 { submit() }
                 }
             // a wider gap in the middle, so the code reads as 123 456

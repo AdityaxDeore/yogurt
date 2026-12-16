@@ -96,12 +96,13 @@ struct FoldersCard: View {
         return Group {
             if large {
                 // very large text: still one row. The icon's tile stops growing, the count and the menu keep their
-                // places at the end, and only the name wraps, between words and never inside one
+                // places at the end, and only the name wraps, between words and never inside one. Every name is the
+                // same size: a word too wide for the room it has ends in an ellipsis
                 HStack(spacing: 0) {
                     Button(action: tap) {
                         HStack(spacing: 12) {
                             glyph(folder)
-                            WholeWords(text: folder.name)
+                            WholeWords(text: folder.name, steady: true)
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(Theme.ink)
                                 .multilineTextAlignment(.leading)

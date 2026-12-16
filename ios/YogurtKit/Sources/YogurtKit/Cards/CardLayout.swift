@@ -107,6 +107,24 @@ public enum CardLayout {
         return ChipRest(spread: start.spread, fade: start.fade, tail: max(0, room - gap))
     }
 
+    /// The places a row of chips can come to rest, as how far it has moved from its start: the start, then each
+    /// chip at the row's leading edge for as far as there is row to move. The last of them is the row's end.
+    public static func chipStops(widths: [CGFloat], spacing: CGFloat, row: CGFloat, rest: ChipRest) -> [CGFloat] {
+        guard !widths.isEmpty else { return [] }
+        // everything fits: the row does not move
+        guard rest.fade > 0, row.isFinite else { return [0] }
+        let gap = spacing + rest.spread
+        var starts: [CGFloat] = []
+        var next: CGFloat = 0
+        for width in widths {
+            starts.append(next)
+            next += width + gap
+        }
+        // what moves in the row is the chips, then the usual space and the room kept after them
+        let furthest = next + rest.tail - row
+        return starts.filter { $0 <= furthest }
+    }
+
     /// The part of `chipRest` that is about the row's start: what is added between chips, and how far the end fades.
     private static func chipStart(widths: [CGFloat], spacing: CGFloat, row: CGFloat, need: CGFloat) -> (spread: CGFloat, fade: CGFloat) {
         guard row.isFinite, row > 0 else { return (0, 0) }

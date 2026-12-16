@@ -135,17 +135,33 @@ extension AppModel {
     }
 
     #if DEBUG
-    /// For captures (`-seedPhoneFolders YES`), made once: "Ideas" with the newest meeting in it, and "Later", empty.
+    /// For captures, made once. `-seedPhoneFolders YES`: "Ideas" with the newest meeting in it, and "Later", empty.
+    /// `-seedPhoneFolders <n>` (2 or more): those and then others, their names of mixed length and one of them
+    /// long, until there are n folders in all, the ones already there counted.
     func seedPhoneFolders() {
-        guard FolderFeature.isOn, UserDefaults.standard.bool(forKey: "seedPhoneFolders"),
-              !phoneFolders().contains(where: { $0.name == "Ideas" }) else { return }
-        guard let ideas = try? store.createFolder(name: "Ideas", appearance: FolderAppearance(icon: .lightbulb, color: .rose))
-        else { return }
-        if let newest = store.meetings().first {
-            try? store.enqueue(PendingOp(Op(kind: .addToFolder, meetingId: newest.id, folderId: ideas.id)))
+        let d = UserDefaults.standard
+        guard FolderFeature.isOn, d.bool(forKey: "seedPhoneFolders") else { return }
+        let asked = d.integer(forKey: "seedPhoneFolders")
+        let seeds: [(name: String, icon: FolderIcon, color: FolderColor)] = [
+            ("Ideas", .lightbulb, .rose), ("Later", .clock, .teal), ("Customer interviews", .message, .blue),
+            ("Ops", .flag, .amber), ("Reading list", .book, .green), ("Q3", .target, .orange), ("Offsite", .plane, .violet),
+        ]
+        let there = phoneFolders()
+        var count = there.count
+        var made = false
+        for (index, seed) in seeds.enumerated() {
+            // a number asks for that many folders in all; YES, for the first two
+            guard asked > 1 ? count < asked : index < 2 else { break }
+            if there.contains(where: { $0.name == seed.name }) { continue }
+            guard let folder = try? store.createFolder(name: seed.name, appearance: FolderAppearance(icon: seed.icon, color: seed.color))
+            else { continue }
+            count += 1
+            made = true
+            if index == 0, let newest = store.meetings().first {
+                try? store.enqueue(PendingOp(Op(kind: .addToFolder, meetingId: newest.id, folderId: folder.id)))
+            }
         }
-        _ = try? store.createFolder(name: "Later", appearance: FolderAppearance(icon: .clock, color: .teal))
-        folderChanged()
+        if made { folderChanged() }
     }
     #endif
 }

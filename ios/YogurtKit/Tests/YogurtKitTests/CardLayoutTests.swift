@@ -36,10 +36,12 @@ import Testing
 
     /// Where each chip starts and ends once the row has spread them.
     private func spans(_ widths: [CGFloat], spacing: CGFloat, rest: ChipRest) -> [(start: CGFloat, end: CGFloat)] {
+        // summed as the row sums them, so a chip's start here is the very number the row rests at
+        let gap = spacing + rest.spread
         var start: CGFloat = 0
         return widths.map { width in
             let span = (start: start, end: start + width)
-            start += width + spacing + rest.spread
+            start += width + gap
             return span
         }
     }
@@ -136,13 +138,24 @@ import Testing
     private let seven: [CGFloat] = [99, 56, 71, 67, 68, 80, 74]
     private let eight: [CGFloat] = [99, 56, 71, 67, 68, 80, 74, 62]
 
-    /// The places a row can come to rest: a chip at its leading edge, and no further than there is row to move.
+    /// The places a row can come to rest, as the row itself works them out.
     private func stops(_ widths: [CGFloat], spacing: CGFloat, row: CGFloat, rest: ChipRest) -> [CGFloat] {
-        let placed = spans(widths, spacing: spacing, rest: rest)
-        guard let last = placed.last else { return [] }
-        // what moves in the row: the chips, then the usual space and the room kept after them
-        let furthest = last.end + spacing + rest.spread + rest.tail - row
-        return placed.map { $0.start }.filter { $0 <= furthest }
+        CardLayout.chipStops(widths: widths, spacing: spacing, row: row, rest: rest)
+    }
+
+    @Test func aRowThatHoldsAllItsChipsRestsOnlyAtItsStart() {
+        let rest = CardLayout.chipRest(widths: [99, 56, 71], spacing: 2, row: 321, need: need)
+        #expect(CardLayout.chipStops(widths: [99, 56, 71], spacing: 2, row: 321, rest: rest) == [0])
+        #expect(CardLayout.chipStops(widths: [], spacing: 2, row: 321, rest: rest).isEmpty)
+    }
+
+    @Test func everyRestingPlaceHasAChipAtTheLeadingEdge() {
+        let rest = CardLayout.chipRest(widths: eight, spacing: 2, row: 321, need: need)
+        let starts = spans(eight, spacing: 2, rest: rest).map { $0.start }
+        let places = stops(eight, spacing: 2, row: 321, rest: rest)
+        #expect(places.first == 0)
+        #expect(places.allSatisfy { place in starts.contains { abs($0 - place) < 0.001 } })
+        #expect(places == places.sorted())
     }
 
     @Test func theRowCanRestAtItsEndWithItsLastChipWhole() {

@@ -89,7 +89,8 @@ Useful launch arguments (DEBUG builds only):
   the next; `-sample NO` puts them away again, for the screens before a computer is connected
 - `-previewStatus offline|syncing|searching|error`
 - `-previewComputer YES` (a computer showing a code and one that isn't: with `-openConnect YES` this goes straight to
-  typing the code), `-previewComputers 2` (two showing a code: the list to pick from)
+  typing the code), `-previewComputers 2` (two showing a code: the list to pick from), `-pairDigits <digits>` (on
+  the screen for typing the code: those digits typed and not sent, however many)
 - `-openMeeting <id>` (with `-openAtMs <ms>`: the transcript at that moment), `-openTab summary|mine|transcript`
 - `-openSearch <words>`, `-openAsk <question>` (empty: just the Ask screen), `-previewNoAppleIntelligence YES` (or `-previewAppleIntelligence YES`:
   Ask's screen as if this iPhone can answer, for captures on a simulator without the model)
@@ -120,7 +121,10 @@ Useful launch arguments (DEBUG builds only):
   `-homeEditFolder <name> -confirmDeleteFolder YES` is the same question asked from inside the folder's card),
   `-sampleFolders NO` (with `-sample YES` on an install that has no samples yet: the sample meetings without their
   folders), `-seedPhoneFolders YES` (two folders made on the phone and sent to the computer when it is in reach:
-  Ideas with the newest meeting, and Later, empty)
+  Ideas with the newest meeting, and Later, empty), `-seedPhoneFolders <n>` (those and then others, one with a long
+  name, until there are n folders in all; they stay on that install), `-chipsAtStop <n>` (Home's row of folders
+  moved to its nth resting place, 0 being its start) and `-chipsAtEnd YES` (to its last), for captures of the row
+  where nothing can drag it
 
 ### Launch, lock and unlock
 
