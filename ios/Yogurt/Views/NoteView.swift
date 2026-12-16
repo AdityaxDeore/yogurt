@@ -14,6 +14,8 @@ struct NoteView: View {
     /// where the transcript says the claim; looked up before the note shows, so it opens there without a flash
     @State private var found: Int?
     var trashed: (String) -> Void = { _ in }
+    /// Ask about this meeting: opens the Ask sheet over the note
+    var ask: (String) -> Void = { _ in }
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var tab: Tab?
@@ -131,12 +133,8 @@ struct NoteView: View {
         HStack(alignment: .center, spacing: 10) {
             PlayerBar(player: player) { player.load(meetingId: meetingId, model: model) }
                 .frame(maxWidth: .infinity)
-            NavigationLink(value: Route.ask(meetingId)) {
-                RoundIcon(symbol: "bubble.left", size: Theme.Size.largeRoundButton)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(S.ask)
-            .accessibilityIdentifier("note-ask")
+            RoundIconButton(symbol: "bubble.left", label: S.ask, size: Theme.Size.largeRoundButton) { ask(meetingId) }
+                .accessibilityIdentifier("note-ask")
         }
         .padding(.horizontal, 16)
         .padding(.top, 12)

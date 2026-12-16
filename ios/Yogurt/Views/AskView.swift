@@ -1,12 +1,16 @@
 import SwiftUI
 import YogurtKit
 
-/// Ask across meetings, like desktop's Ask: a question box with scope chips, and answers whose numbered sources open
-/// the meeting at the moment they come from. The computer answers when it's on the same Wi-Fi, else Apple's model here.
+/// Ask across meetings, like desktop's Ask, as a sheet over wherever you are: a question box with scope chips, and the
+/// answer as plain text with its sources folded into one quiet line. A source opens the meeting at the moment it comes
+/// from. The computer answers when it's on the same Wi-Fi, else Apple's model here.
 struct AskView: View {
     /// opened from a note: asks about that meeting first
     let meetingId: String?
     var searchQuestion: String?
+    /// a source, or Search: closes the sheet and opens it underneath
+    let open: (Route) -> Void
+    @Environment(\.dismiss) private var dismiss
     @State private var receivedQuestion = false
     @Environment(AppModel.self) private var model
     @State private var session = AskSession.shared
@@ -29,7 +33,7 @@ struct AskView: View {
                         intro(answerer)
                     }
                     ForEach(turns) { turn in
-                        TurnView(turn: turn) { session.retry(turn.id, key: key, model: model) }
+                        TurnView(turn: turn, open: open) { session.retry(turn.id, key: key, model: model) }
                             .padding(.top, 24)
                             .id(turn.id)
                     }
@@ -43,21 +47,10 @@ struct AskView: View {
             }
         }
         .background(Theme.bg)
-        .navigationTitle(turns.isEmpty ? "" : S.ask)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if !turns.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { withAnimation(.easeOut(duration: 0.2)) { session.newChat(key) }; text = "" } label: {
-                        Label(S.newChat, systemImage: "square.and.pencil")
-                    }
-                    .accessibilityIdentifier("ask-new-chat")
-                }
-            }
-        }
+        .safeAreaInset(edge: .top, spacing: 0) { header(hasTurns: !turns.isEmpty) }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if answerer == .nowhere {
-                NavigationLink(value: Route.search) { Label(S.searchMeetings, systemImage: "magnifyingglass") }
+                Button { open(.search) } label: { Label(S.searchMeetings, systemImage: "magnifyingglass") }
                     .buttonStyle(PrimaryButtonStyle())
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
@@ -70,11 +63,36 @@ struct AskView: View {
         .onAppear(perform: launch)
     }
 
+    // MARK: - The sheet's top: Ask, New chat and Close
+
+    private func header(hasTurns: Bool) -> some View {
+        HStack(spacing: 4) {
+            Text(S.ask)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(Theme.heading)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            if hasTurns {
+                RoundIconButton(symbol: "square.and.pencil", label: S.newChat) {
+                    withAnimation(.easeOut(duration: 0.2)) { session.newChat(key) }
+                    text = ""
+                }
+                .accessibilityIdentifier("ask-new-chat")
+            }
+            RoundIconButton(symbol: "xmark", label: S.close) { dismiss() }
+                .accessibilityIdentifier("ask-close")
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+        .padding(.bottom, 4)
+        .background(Theme.bg)
+    }
+
     // MARK: - Before the first question
 
     @ViewBuilder private func intro(_ answerer: AskSession.Where) -> some View {
         Text(S.askTitle)
-            .font(.largeTitle.weight(.semibold))
+            .font(.title2.weight(.bold))
             .accessibilityAddTraits(.isHeader)
             .foregroundStyle(Theme.heading)
             .padding(.top, 12)
@@ -228,23 +246,22 @@ struct AskView: View {
             return
         }
         #endif
-        if session.turns(key).isEmpty && AskSession.whereAnswered(model) != .nowhere { focused = true }
     }
 }
 
 /// One question and its answer.
 private struct TurnView: View {
     let turn: AskSession.Turn
+    let open: (Route) -> Void
     let retry: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
+            // the question, quiet above its answer
             Text(turn.question)
-                .font(.body.weight(.medium)).foregroundStyle(Theme.ink)
-                .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.leading, 40)
+                .font(.subheadline.weight(.medium)).foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             switch turn.state {
             case .answering:
                 HStack(spacing: 8) {
@@ -264,7 +281,7 @@ private struct TurnView: View {
                 }
                 .font(.caption).foregroundStyle(Theme.muted)
                 .accessibilityElement(children: .combine)
-                if !a.sources.isEmpty { SourcesView(sources: a.sources, answer: a.text) }
+                if !a.sources.isEmpty { SourcesView(sources: a.sources, answer: a.text, open: open) }
             }
         }
     }
@@ -290,7 +307,7 @@ private struct AnswerBody: View {
         }
         .font(.body)
         .foregroundStyle(Theme.ink)
-        .lineSpacing(3)
+        .lineSpacing(4)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -314,26 +331,55 @@ private struct AnswerBody: View {
     }
 }
 
-/// The numbered sources; each opens its meeting's transcript at the moment. The notes have no moment of their own:
-/// they open the transcript where it says what the answer took from them, else the notes.
+/// The sources as one quiet line naming the meetings; tapped, it unfolds into the numbered sources. Each opens its
+/// meeting's transcript at the moment. The notes have no moment of their own: they open the transcript where it says
+/// what the answer took from them, else the notes.
 private struct SourcesView: View {
     let sources: [AskSource]
     let answer: String
+    let open: (Route) -> Void
+    @State private var expanded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(S.askSources).font(.footnote.weight(.medium)).foregroundStyle(Theme.muted).padding(.bottom, 4)
-            ForEach(sources) { s in
-                NavigationLink(value: s.atMs.map { Route.transcript(s.meetingId, $0) }
-                               ?? Route.cited(s.meetingId, CitedMoment.claim(for: s.n, in: answer))) {
-                    row(s)
+            Button { withAnimation(.easeOut(duration: 0.18)) { expanded.toggle() } } label: {
+                HStack(spacing: 8) {
+                    Text(S.askSources).font(.footnote.weight(.semibold))
+                    Text(titles).font(.footnote).lineLimit(1)
+                    Image(systemName: expanded ? "chevron.down" : "chevron.forward")
+                        .font(.caption2.weight(.semibold))
+                        .accessibilityHidden(true)
                 }
-                .buttonStyle(RowButtonStyle())
-                .padding(.horizontal, -8)
-                .accessibilityHint(S.openInTranscript)
+                .foregroundStyle(Theme.muted)
+                .frame(minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("ask-sources")
+            if expanded {
+                ForEach(sources) { s in
+                    Button { open(route(s)) } label: { row(s) }
+                        .buttonStyle(RowButtonStyle())
+                        .padding(.horizontal, -8)
+                        .accessibilityHint(S.openInTranscript)
+                }
             }
         }
-        .padding(.top, 4)
+    }
+
+    /// each meeting once, in the order the answer cites them
+    private var titles: String {
+        var seen: [String] = []
+        for s in sources {
+            let title = s.title.isEmpty ? S.untitled : s.title
+            if !seen.contains(title) { seen.append(title) }
+        }
+        return seen.joined(separator: ", ")
+    }
+
+    private func route(_ s: AskSource) -> Route {
+        if let atMs = s.atMs { return .transcript(s.meetingId, atMs) }
+        return .cited(s.meetingId, CitedMoment.claim(for: s.n, in: answer))
     }
 
     /// the excerpt as one line of plain words: no headings, bullets or bold marks

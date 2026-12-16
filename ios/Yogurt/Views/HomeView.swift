@@ -12,6 +12,13 @@ enum Route: Hashable {
     case ask(String?, question: String? = nil)
 }
 
+/// What the Ask sheet opens with: the meeting it is about (from a note), and a question to ask right away (from Search).
+struct AskRequest: Identifiable {
+    let id = UUID()
+    var meetingId: String? = nil
+    var question: String? = nil
+}
+
 /// Meetings by day, newest first, with Record and Ask at the thumb.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
@@ -21,6 +28,8 @@ struct HomeView: View {
     @State private var trashNotice: (id: UUID, text: String)?
     @State private var showSettings = false
     @State private var showConnect = false
+    /// Ask, as a sheet over wherever you are
+    @State private var asking: AskRequest?
     @AccessibilityFocusState private var recordFocused: Bool
     @State private var showRecord = false
     @Environment(\.scenePhase) private var phase
@@ -31,13 +40,13 @@ struct HomeView: View {
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Route.self) { route in
                     switch route {
-                    case .meeting(let id): NoteView(meetingId: id, trashed: didTrash)
-                    case .transcript(let id, let atMs): NoteView(meetingId: id, atMs: atMs, trashed: didTrash)
-                    case .cited(let id, let claim): NoteView(meetingId: id, claim: claim, trashed: didTrash)
+                    case .meeting(let id): NoteView(meetingId: id, trashed: didTrash, ask: askAbout)
+                    case .transcript(let id, let atMs): NoteView(meetingId: id, atMs: atMs, trashed: didTrash, ask: askAbout)
+                    case .cited(let id, let claim): NoteView(meetingId: id, claim: claim, trashed: didTrash, ask: askAbout)
                     case .search:
-                        SearchView(open: { path.append(.meeting($0)) }, ask: { path.append(.ask(nil, question: $0)) })
+                        SearchView(open: { path.append(.meeting($0)) }, ask: { asking = AskRequest(question: $0) })
                             .id(model.storeFolder)
-                    case .ask(let id, let question): AskView(meetingId: id, searchQuestion: question)
+                    case .ask(let id, let question): AskView(meetingId: id, searchQuestion: question, open: openFromAsk)
                     }
                 }
         }
@@ -51,6 +60,11 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .sheet(isPresented: $showConnect) { ConnectSheet() }
+        .sheet(item: $asking) { request in
+            AskView(meetingId: request.meetingId, searchQuestion: request.question, open: openFromAsk)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
         .fullScreenCover(isPresented: $showRecord) {
             RecordView(saved: { path.append(.meeting($0)) },
                        preview: RecordingController.active == nil && UserDefaults.standard.bool(forKey: "previewRecording"), trashed: didTrash)
@@ -74,6 +88,7 @@ struct HomeView: View {
         guard let destination = await RecordingNavigation.shared.destination(model: model) else { return }
         showSettings = false
         showConnect = false
+        asking = nil
         switch destination {
         case .live: showRecord = true
         case .saved(let id): path = [.meeting(id)]
@@ -205,11 +220,22 @@ struct HomeView: View {
             }
             .accessibilityFocused($recordFocused)
             .accessibilityIdentifier("record")
-            RoundIconButton(symbol: "bubble.left", label: S.ask, size: Theme.Size.largeRoundButton) { path.append(.ask(nil)) }
+            RoundIconButton(symbol: "bubble.left", label: S.ask, size: Theme.Size.largeRoundButton) { asking = AskRequest() }
                 .accessibilityIdentifier("ask")
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
+    }
+
+    /// Ask from a note: about that meeting first.
+    private func askAbout(_ meetingId: String) {
+        asking = AskRequest(meetingId: meetingId)
+    }
+
+    /// A source or Search tapped in the Ask sheet: the sheet goes, and it opens on the stack underneath.
+    private func openFromAsk(_ route: Route) {
+        asking = nil
+        path.append(route)
     }
 
     /// In place of who was there, for a recording made on this iPhone or Apple Watch that names nobody: "Voice note",
@@ -261,7 +287,7 @@ struct HomeView: View {
             path = [d.object(forKey: "openAtMs") != nil ? .transcript(id, d.integer(forKey: "openAtMs")) : .meeting(id)]
         }
         if d.string(forKey: "openSearch") != nil, path.isEmpty { path = [.search] }
-        if d.object(forKey: "openAsk") != nil, path.count <= 1 { path.append(.ask(path.isEmpty ? nil : d.string(forKey: "openMeeting"))) }
+        if d.object(forKey: "openAsk") != nil, path.count <= 1 { asking = AskRequest(meetingId: path.isEmpty ? nil : d.string(forKey: "openMeeting")) }
         if d.bool(forKey: "openSettings") { showSettings = true }
         if d.bool(forKey: "openConnect") { showConnect = true }
         if d.bool(forKey: "openRecord") { showRecord = true }
