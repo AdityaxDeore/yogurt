@@ -88,70 +88,80 @@ private struct MicArt: View {
     }
 }
 
-/// The speech step: a voice becoming words, on the page itself. A quiet trace of the sound moves along, and under it
-/// two lines arrive word by word, set as the live words are on the recording screen (the newest in full ink, the one
-/// before it stepped back). Nothing here is a control. With Reduce Motion the trace is still and both lines are there.
+/// The speech step: words arriving as they are heard, on the page itself, in the manner of the recording screen. Two
+/// lines come in word by word, set as the live words are there (the newest in full ink, the one before it stepped
+/// back), over the recording screen's soft wash, which moves as if someone were speaking. Then they fade and begin
+/// again. Nothing here is a control and nothing has an edge: no card, no button shape, no meter. With Reduce Motion
+/// both lines are simply there and nothing moves.
 private struct SpeechArt: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var text = ["", ""]
-    /// the last moments of sound, oldest first, each from 0 to 1
-    @State private var trace: [Double] = SpeechArt.resting
-
-    /// a phrase just said, for when nothing moves
-    private static let resting: [Double] = (0..<44).map { (k: Int) -> Double in
-        if k % 6 == 5 { return 0.05 }
-        return 0.2 + 0.7 * abs(sin(Double(k) * 1.3))
-    }
+    @State private var faded = false
+    @State private var level = SpeechWave.Sample()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            HStack(alignment: .center, spacing: 3) {
-                ForEach(0..<trace.count, id: \.self) { k in
-                    Capsule()
-                        .fill(Theme.faint)
-                        .frame(width: 3, height: 4 + 26 * trace[k])
-                }
-            }
-            .frame(height: 30, alignment: .center)
-            .animation(still ? nil : .easeOut(duration: 0.12), value: trace)
-            VStack(alignment: .leading, spacing: 14) {
-                line(example: S.artLine1, text: text[0], newest: !still && text[1].isEmpty)
-                line(example: S.artLine2, text: text[1], newest: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .animation(still ? nil : .easeOut(duration: 0.5), value: text[1].isEmpty)
+        VStack(alignment: .leading, spacing: 14) {
+            line(example: S.artLine1, text: text[0], newest: !still && text[1].isEmpty)
+            line(example: S.artLine2, text: text[1], newest: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .opacity(faded ? 0 : 1)
+        .animation(still ? nil : .easeOut(duration: 0.5), value: text[1].isEmpty)
+        .animation(still ? nil : .easeInOut(duration: 0.45), value: faded)
+        .padding(.top, 8)
+        .padding(.bottom, 72)
+        .background {
+            // the wash from the recording screen, rising under the words and reaching the edges of the screen; it
+            // fades out upwards and downwards, so it has no edge of its own
+            RecordingWash(level: { level }, still: still)
+                .padding(.horizontal, -24)
+                .mask {
+                    LinearGradient(stops: [.init(color: Color.black.opacity(0), location: 0),
+                                           .init(color: Color.black, location: 0.45),
+                                           .init(color: Color.black, location: 0.7),
+                                           .init(color: Color.black.opacity(0), location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .padding(.horizontal, -24)
+                }
+        }
         .task(id: still) {
             text = ["", ""]
+            faded = false
             guard !still else { return }
             do {
-                try await Task.sleep(for: .milliseconds(600))
-                for (row, example) in [S.artLine1, S.artLine2].enumerated() {
-                    for prefix in OnboardingTranscript.prefixes(example) {
-                        try Task.checkCancellation()
-                        text[row] = prefix
-                        try await Task.sleep(for: .milliseconds(320))
+                while !Task.isCancelled {
+                    try await Task.sleep(for: .milliseconds(600))
+                    for (row, example) in [S.artLine1, S.artLine2].enumerated() {
+                        for prefix in OnboardingTranscript.prefixes(example) {
+                            try Task.checkCancellation()
+                            text[row] = prefix
+                            try await Task.sleep(for: .milliseconds(320))
+                        }
+                        try await Task.sleep(for: .milliseconds(800))
                     }
-                    try await Task.sleep(for: .milliseconds(800))
+                    // both lines stay a while, then go, and it begins again
+                    try await Task.sleep(for: .milliseconds(2600))
+                    faded = true
+                    try await Task.sleep(for: .milliseconds(500))
+                    text = ["", ""]
+                    faded = false
                 }
             } catch is CancellationError { return }
             catch { text = [S.artLine1, S.artLine2] }
         }
         .task(id: still) {
-            trace = SpeechArt.resting
+            level = .init()
             guard !still else { return }
             do {
                 while !Task.isCancelled {
                     for sample in OnboardingSpeechLevels.phrase() {
                         try Task.checkCancellation()
-                        // the trace moves along by one: the oldest moment leaves, the newest arrives
-                        trace.removeFirst()
-                        trace.append(sample.level)
-                        try await Task.sleep(for: .milliseconds(max(sample.milliseconds, 60)))
+                        level = .init(db: sample.level * 60 - 60, at: Date().timeIntervalSinceReferenceDate)
+                        try await Task.sleep(for: .milliseconds(sample.milliseconds))
                     }
                 }
-            } catch { return }
+            } catch is CancellationError { return }
+            catch { level = .init() }
         }
     }
 

@@ -54,7 +54,9 @@ struct FolderPickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
+                    // closing the sheet, not committing anything (each tap above is already saved): plain ink
                     Button(S.done) { dismiss() }
+                        .tint(Theme.ink)
                 }
             }
             .sheet(item: $creating) { draft in

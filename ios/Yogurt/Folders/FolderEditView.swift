@@ -52,13 +52,35 @@ struct FolderEditView: View {
             .navigationTitle(draft.folder == nil ? S.newFolder : S.folder)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // The system's own two places for a sheet's buttons, with the system's roles, so each iOS draws them
+                // as it draws its own: from iOS 26 a close mark and a tinted tick, before that the words "Cancel" and
+                // "Save". Cancel is plain ink; the tick is the screen's one accent and is dimmed until there is a name.
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(S.cancel) { dismiss() }
+                    if #available(iOS 26.0, *) {
+                        Button(role: .close) { dismiss() } label: {
+                            Label(S.cancel, systemImage: "xmark")
+                        }
+                        .tint(Theme.ink)
+                        .accessibilityIdentifier("folder-cancel")
+                    } else {
+                        Button(S.cancel, role: .cancel) { dismiss() }
+                            .tint(Theme.ink)
+                            .accessibilityIdentifier("folder-cancel")
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(draft.folder == nil ? S.createFolder : S.save) { save() }
+                    if #available(iOS 26.0, *) {
+                        Button(role: .confirm) { save() } label: {
+                            Label(draft.folder == nil ? S.createFolder : S.save, systemImage: "checkmark")
+                        }
                         .disabled(blank)
                         .accessibilityIdentifier("folder-save")
+                    } else {
+                        Button(S.save) { save() }
+                            .fontWeight(.semibold)
+                            .disabled(blank)
+                            .accessibilityIdentifier("folder-save")
+                    }
                 }
             }
         }

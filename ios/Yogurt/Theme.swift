@@ -469,11 +469,12 @@ struct SheetHeader: View {
         .background(Theme.bg)
     }
 
+    /// The way out of a sheet, in plain ink: closing is never the screen's one thing to do, so it is not the accent.
     private var done: some View {
         Button { dismiss() } label: {
             Text(dismissLabel)
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.ink)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }

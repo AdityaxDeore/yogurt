@@ -2,8 +2,9 @@ import SwiftUI
 import YogurtKit
 
 /// Home's quiet filter row with folders on the phone, and the place folders are made and looked after: All meetings,
-/// each folder with its dot, the Trash when it holds something, then "New folder" and one small button that opens the
-/// folders list. Pressing and holding a folder offers Change icon, Rename and Delete, as its menu on the computer does.
+/// each folder with its dot and the Trash when it holds something scroll sideways; at the end of the row, always in
+/// reach and never scrolled away, one small button opens the list of folders, where each can be changed and a new one
+/// made. Pressing and holding a folder is the shortcut: Change icon, Rename and Delete, as its menu on the computer.
 /// Before the first folder exists the row is only "New folder" (with the Trash and All meetings when there is a Trash).
 struct HomeFolderRow: View {
     let folders: [PhoneFolder]
@@ -21,6 +22,16 @@ struct HomeFolderRow: View {
     let delete: (PhoneFolder) -> Void
 
     var body: some View {
+        HStack(spacing: 0) {
+            chips
+            // outside the scrolling part, so it is there however many folders there are
+            if !folders.isEmpty { manageButton }
+        }
+        .padding(.leading, -20)
+        .padding(.trailing, folders.isEmpty ? -20 : -12)
+    }
+
+    private var chips: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 2) {
                 // with nothing to choose between, "All meetings" would be a filter of one
@@ -41,13 +52,13 @@ struct HomeFolderRow: View {
                     chip(S.trash, on: trashSelected, action: pickTrash)
                         .accessibilityIdentifier("home-filter-trash")
                 }
-                newButton
-                if !folders.isEmpty { manageButton }
+                // the way to the first folder; after that, folders are made in the list the end button opens
+                if folders.isEmpty { newButton }
             }
-            .padding(.horizontal, 20)
+            .padding(.leading, 20)
+            .padding(.trailing, folders.isEmpty ? 20 : 8)
         }
         .scrollIndicators(.hidden)
-        .padding(.horizontal, -20)
     }
 
     private func chip(_ name: String, dot: FolderColor? = nil, on: Bool, action: @escaping () -> Void) -> some View {
@@ -90,10 +101,12 @@ struct HomeFolderRow: View {
 
     private var manageButton: some View {
         Button(action: manage) {
-            Image(systemName: "folder")
-                .font(.footnote.weight(.medium))
+            // "more about folders": the list, where each can be changed and a new one made
+            Image(systemName: "ellipsis")
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.muted)
                 .frame(minWidth: 44, minHeight: 44)
+                .background(Theme.bg)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -226,7 +226,7 @@ struct SyncSheet: View {
                     Button { dismiss() } label: {
                         Text(S.done)
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(Theme.accent)
+                            .foregroundStyle(Theme.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .frame(minWidth: 44, minHeight: 44)
