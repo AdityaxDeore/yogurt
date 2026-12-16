@@ -91,12 +91,11 @@ struct RecordView: View {
 
     // MARK: - Time, language and what is being recorded
 
-    /// The page, with a little of the accent rising from where Stop is.
+    /// The page, with a wash of the accent rising from where Stop is, a little higher and deeper while someone speaks.
     private var backdrop: some View {
         ZStack {
             Theme.bg
-            RadialGradient(colors: [Theme.accent.opacity(0.12), Theme.accent.opacity(0)],
-                           center: .bottom, startRadius: 0, endRadius: 460)
+            RecordingWash(level: { recording.level }, still: recording.state.phase != .recording)
         }
         .ignoresSafeArea()
     }
@@ -229,9 +228,10 @@ struct RecordView: View {
     private var compact: Bool { typing || typeSize.isAccessibilitySize }
 
     private var controls: some View {
+        // Pause and My notes sit in toward Stop, with air above the row; full width when the row is small
         buttons
-            .padding(.horizontal, 20)
-            .padding(.top, 10)
+            .padding(.horizontal, compact ? 20 : 40)
+            .padding(.top, compact ? 10 : 22)
             .padding(.bottom, 8)
             .animation(.easeOut(duration: 0.18), value: recording.state.phase)
     }
@@ -287,7 +287,8 @@ struct RecordView: View {
         .accessibilityIdentifier(identifier)
     }
 
-    /// Stop, the main control: purple, with a soft glow that follows the voice.
+    /// Stop, the main control: a soft purple shape, lit from the top left, with a halo of the same shape that
+    /// follows the voice.
     private var stopControl: some View {
         let size: CGFloat = compact ? 56 : Theme.Size.stop
         return Button { Task { await stop() } } label: {
@@ -296,14 +297,13 @@ struct RecordView: View {
                     .fill(Theme.onAccent)
                     .frame(width: size * 0.29, height: size * 0.29)
                     .frame(width: size, height: size)
-                    .background(Theme.accentFill, in: Circle())
+                    .background { StopFace(size: size) }
                     .background {
                         RecordRevealAnchor(available: !pickingLanguage) { stopFocused = true }
                     }
                     .background {
                         StopGlow(level: { recording.level }, still: recording.state.phase != .recording)
                             .frame(width: size * 1.4, height: size * 1.4)
-                            .blur(radius: 5)
                     }
                 if !compact {
                     Text(S.stop)
@@ -384,7 +384,7 @@ struct LiveTranscriptView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 16).padding(.bottom, 24)
+            .padding(.top, 16).padding(.bottom, 20)
         }
         .scrollPosition($position)
         .defaultScrollAnchor(.bottom, for: .alignment)
@@ -407,10 +407,10 @@ struct LiveTranscriptView: View {
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, _ in
             if following { position.scrollTo(edge: .bottom) }
         }
-        // while following, lines leave through a soft fade at the top
+        // while following, lines leave through a long soft fade at the top
         .mask {
-            LinearGradient(stops: [.init(color: Color.black.opacity(following ? 0 : 1), location: 0),
-                                   .init(color: Color.black, location: 0.28)],
+            LinearGradient(stops: [.init(color: Color.black.opacity(following ? 0 : 1), location: 0.02),
+                                   .init(color: Color.black, location: 0.34)],
                            startPoint: .top, endPoint: .bottom)
         }
         .overlay(alignment: .bottomTrailing) {
@@ -467,8 +467,106 @@ struct LevelMeter: View {
     }
 }
 
-/// A soft halo behind Stop that swells a little with the voice, read from the same level as the meter. Still while
-/// paused, away from the screen, or with Reduce Motion.
+/// Stop's outline: a circle pulled a little out of true, so it reads as a soft drop and not a badge.
+struct StopBlob: Shape {
+    func path(in rect: CGRect) -> Path { StopOutline.path(in: rect) }
+}
+
+/// The outline itself, apart from the shape so the halo's canvas can draw it too.
+enum StopOutline {
+    /// Four quarter curves that meet off-centre: the top at 58% across, the right side at 56% down, the bottom at 45%
+    /// across and the left side at 48% down.
+    static func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        let top = CGPoint(x: rect.minX + 0.58 * w, y: rect.minY)
+        let right = CGPoint(x: rect.maxX, y: rect.minY + 0.56 * h)
+        let bottom = CGPoint(x: rect.minX + 0.45 * w, y: rect.maxY)
+        let left = CGPoint(x: rect.minX, y: rect.minY + 0.48 * h)
+        // how far a control point sits from its end of a quarter curve, for a round corner
+        let k: CGFloat = 0.5523
+        var path = Path()
+        path.move(to: left)
+        path.addCurve(to: top,
+                      control1: CGPoint(x: left.x, y: left.y - k * (left.y - rect.minY)),
+                      control2: CGPoint(x: top.x - k * (top.x - rect.minX), y: top.y))
+        path.addCurve(to: right,
+                      control1: CGPoint(x: top.x + k * (rect.maxX - top.x), y: top.y),
+                      control2: CGPoint(x: right.x, y: right.y - k * (right.y - rect.minY)))
+        path.addCurve(to: bottom,
+                      control1: CGPoint(x: right.x, y: right.y + k * (rect.maxY - right.y)),
+                      control2: CGPoint(x: bottom.x + k * (rect.maxX - bottom.x), y: bottom.y))
+        path.addCurve(to: left,
+                      control1: CGPoint(x: bottom.x - k * (bottom.x - rect.minX), y: bottom.y),
+                      control2: CGPoint(x: left.x, y: left.y + k * (rect.maxY - left.y)))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Stop's face: the accent, lighter where the light falls at the top left and a little deeper at the foot, with a thin
+/// bright rim along the top and its own colour in the shadow under it.
+struct StopFace: View {
+    let size: CGFloat
+
+    var body: some View {
+        StopBlob()
+            .fill(RadialGradient(colors: [Theme.accentHi, Theme.accent],
+                                 center: UnitPoint(x: 0.3, y: 0.18), startRadius: 0, endRadius: size * 0.68))
+            .overlay {
+                StopBlob()
+                    .fill(LinearGradient(stops: [.init(color: Color.black.opacity(0), location: 0.62),
+                                                 .init(color: Color.black.opacity(0.16), location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+            }
+            .overlay {
+                StopBlob()
+                    .stroke(LinearGradient(stops: [.init(color: Color.white.opacity(0.34), location: 0),
+                                                   .init(color: Color.white.opacity(0), location: 0.42)],
+                                           startPoint: .top, endPoint: .bottom),
+                            lineWidth: 1.5)
+            }
+            .frame(width: size, height: size)
+            .shadow(color: Theme.accent.opacity(0.34), radius: 9, x: 0, y: 9)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The wash behind the recording screen: the accent rising from the foot in a wide, low dome. It reaches a little
+/// higher and deepens a little while someone speaks, read from the same level as Stop's halo. Still while paused, away
+/// from the screen, or with Reduce Motion.
+struct RecordingWash: View {
+    /// read each frame, so the level never goes through the view's state
+    let level: () -> SpeechWave.Sample
+    let still: Bool
+    @State private var wave = WaveBox()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        let resting = still || reduceMotion || phase != .active
+        TimelineView(.animation(paused: resting)) { context in
+            Canvas { ctx, size in
+                let state = wave.step(to: level(), at: context.date, still: resting)
+                let energy = reduceMotion ? 0.3 : state.energy
+                // a circle wider than the screen, squashed to the height the wash reaches
+                let radius = max(size.width * 0.8, 1)
+                let rise = size.height * CGFloat(0.42 + 0.07 * energy)
+                let shade = GraphicsContext.Shading.radialGradient(
+                    Gradient(colors: [Theme.accent.opacity(0.11 + 0.07 * energy), Theme.accent.opacity(0)]),
+                    center: CGPoint(x: 0, y: 0), startRadius: 0, endRadius: radius)
+                var dome = ctx
+                dome.translateBy(x: size.width / 2, y: size.height)
+                dome.scaleBy(x: 1, y: rise / radius)
+                dome.fill(Path(ellipseIn: CGRect(x: -radius, y: -radius, width: radius * 2, height: radius * 2)), with: shade)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A halo behind Stop, in Stop's own shape, that swells a little with the voice, read from the same level as the
+/// meter. Still while paused, away from the screen, or with Reduce Motion.
 struct StopGlow: View {
     /// read each frame, so the level never goes through the view's state
     let level: () -> SpeechWave.Sample
@@ -487,7 +585,10 @@ struct StopGlow: View {
                 let base = min(size.width, size.height) / 1.4
                 let diameter = base * CGFloat(1.1 + 0.2 * energy)
                 let halo = CGRect(x: (size.width - diameter) / 2, y: (size.height - diameter) / 2, width: diameter, height: diameter)
-                ctx.fill(Path(ellipseIn: halo), with: .color(Theme.accent.opacity(0.14 + 0.16 * energy)))
+                ctx.fill(StopOutline.path(in: halo), with: .color(Theme.accent.opacity(0.12 + 0.14 * energy)))
+                // a second, wider and fainter ring, so the halo falls away softly instead of ending at an edge
+                let outer = halo.insetBy(dx: -diameter * 0.03, dy: -diameter * 0.03)
+                ctx.fill(StopOutline.path(in: outer), with: .color(Theme.accent.opacity(0.05 + 0.07 * energy)))
             }
         }
         .allowsHitTesting(false)

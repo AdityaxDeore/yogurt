@@ -72,6 +72,7 @@ struct LiveTranscriptLine: View {
             }
         }
         .font(Theme.Typo.liveLine)
+        .tracking(-0.4)
         .foregroundStyle(Theme.ink)
         .lineSpacing(3)
         .fixedSize(horizontal: false, vertical: true)
@@ -119,11 +120,16 @@ private struct LiveBubbleText: View {
 private struct Arrival: TextAttribute { let date: Date }
 private struct Dots: TextAttribute {}
 
-/// The inline symbol reserves space for all three dots, including when the words wrap.
+/// The inline symbol reserves space for all three dots, including when the words wrap. A word being heard fades in
+/// and rises a few points into its place.
 private struct LiveInk: TextRenderer {
     let date: Date
     let still: Bool
     private let fade = UnitCurve.bezier(startControlPoint: .init(x: 0.23, y: 1), endControlPoint: .init(x: 0.32, y: 1))
+    /// how far below its place a word starts
+    private static let rise: CGFloat = 4
+    /// room under the last line for a word that is still rising
+    var displayPadding: EdgeInsets { EdgeInsets(top: 0, leading: 0, bottom: LiveInk.rise, trailing: 0) }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
         for line in layout {
@@ -143,7 +149,9 @@ private struct LiveInk: TextRenderer {
                     var ink = context
                     if !still, let arrival = run[Arrival.self] {
                         let progress = min(1, max(0, date.timeIntervalSince(arrival.date) / 0.18))
-                        ink.opacity = fade.value(at: progress)
+                        let landed = fade.value(at: progress)
+                        ink.opacity = landed
+                        ink.translateBy(x: 0, y: LiveInk.rise * CGFloat(1 - landed))
                     }
                     ink.draw(run)
                 }

@@ -34,12 +34,14 @@ enum Theme {
         LinearGradient(colors: [accentHi, accent], startPoint: .top, endPoint: .bottom)
     }
 
-    /// How far a line of the live transcript steps back as newer ones arrive: the newest is 0.
+    /// How far a line of the live transcript steps back as newer ones arrive: the newest is 0. After three steps a
+    /// line is gone, so the newest words stand in clear space (scrolling up shows every line in full ink again).
     static func liveLineOpacity(age: Int) -> Double {
         if age <= 0 { return 1 }
         if age == 1 { return 0.5 }
         if age == 2 { return 0.28 }
-        return 0.14
+        if age == 3 { return 0.14 }
+        return 0
     }
 
     enum Radius {
