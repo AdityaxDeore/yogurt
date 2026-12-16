@@ -1088,7 +1088,7 @@ pre.answer-word { display:block; }
   --month-band:34px;--month-cover:calc(var(--month-band) + 20px);
   scroll-padding-block-start:var(--month-cover);
 }
-@media (forced-colors:none) {
+@media (forced-colors:none) and (not (prefers-contrast:more)) {
   .main-window .native-home>.native-library:not([data-scrolling]) { scrollbar-color:transparent transparent; }
 }
 .native-library>.meeting-dates {
