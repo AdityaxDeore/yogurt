@@ -559,6 +559,8 @@ struct NextStepsBox: View {
 }
 
 /// My notes, saved a second after typing stops (and on leaving or switching apps), as one queued edit for the computer.
+/// Saving is silent, like everything else in a note: nothing is said while it works. One quiet line shows only when it
+/// matters: the notes are waiting for the computer to be in reach, or they could not be saved.
 struct MyNotesPane: View {
     let meetingId: String
     /// My notes as the Store has them now; a sync can change it while this is open
@@ -582,6 +584,9 @@ struct MyNotesPane: View {
     }
 
     var body: some View {
+        // read again when sync lands or the computer comes into reach, so the waiting line goes by itself
+        let _ = model.revision
+        let note = stateLabel
         VStack(alignment: .leading, spacing: 10) {
             TextField(S.myNotesPlaceholder, text: $text, axis: .vertical)
                 .textFieldStyle(.plain)
@@ -594,10 +599,13 @@ struct MyNotesPane: View {
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
                 .accessibilityLabel(S.myNotes)
                 .accessibilityIdentifier("my-notes")
-            Text(stateLabel)
-                .font(.caption)
-                .foregroundStyle(state == .failed ? Theme.danger : Theme.muted)
-                .contentTransition(.opacity)
+            if let note {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(state == .failed ? Theme.danger : Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("my-notes-state")
+            }
         }
         .onChange(of: text) { _, new in if new != base { schedule() } }
         .onDisappear { if state == .saving { save() } }
@@ -611,11 +619,17 @@ struct MyNotesPane: View {
         }
     }
 
-    private var stateLabel: String {
+    /// Nothing while saving or saved. Paired with a computer that isn't in reach, and with notes typed here that it
+    /// doesn't have yet: they go over when the two next connect. A phone on its own keeps everything here and says
+    /// nothing about it.
+    private var stateLabel: String? {
         switch state {
-        case .saved: S.savedHere
-        case .saving: S.saving
-        case .failed: S.notSaved
+        case .failed: return S.notSaved
+        case .saving: return nil
+        case .saved:
+            guard model.waitsToSync(meetingId) else { return nil }
+            let waiting = model.store.pendingOps().contains { $0.op.meetingId == meetingId && $0.op.kind == .setMine }
+            return waiting ? S.changeQueued : nil
         }
     }
 

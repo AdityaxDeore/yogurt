@@ -89,7 +89,6 @@ enum S {
     static let draftSummary = String(localized: "Draft from this iPhone. Your computer will write the final summary.")
     static let writtenHere = String(localized: "Written on this iPhone")
     static let myNotesPlaceholder = String(localized: "Type your notes here.")
-    static let savedHere = String(localized: "Saved on this iPhone")
     static let saving = String(localized: "Saving…")
     static let notSaved = String(localized: "Couldn't save your notes. Try again.")
     static let noTranscript = String(localized: "There's no transcript for this meeting.")
