@@ -1,7 +1,7 @@
 import { createElement, useSyncExternalStore } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
-import { APP_ICON_ALTERNATES, type AppIcon as Choice } from '../src/shared/appIcon'
+import { APP_ICON_ALTERNATES, colouredAppIcon, type AppIcon as Choice } from '../src/shared/appIcon'
 import { appIconImage, applyAppIcon, appTile } from '../src/renderer/src/appIcon'
 import { AppIcon } from '../src/renderer/src/components/Logo'
 import { PromptCard } from '../src/renderer/src/windows/Prompt'
@@ -63,4 +63,15 @@ it('an open card hears a change once, and nothing for the same icon, an unknown 
   expect(changed).toHaveBeenCalledTimes(2)
   off(); applyAppIcon('frost')
   expect(changed).toHaveBeenCalledTimes(2)
+})
+
+// A green or red icon next to the purple countdown and time looks like two brands: with those the card's accents go neutral
+it('the card drops its purple accents beside a coloured icon, and keeps them with purple, black and white ones', () => {
+  expect((['dynamic', ...alternates] as Choice[]).filter(colouredAppIcon)).toEqual(['sprout', 'ribbon'])
+  const card = () => renderToStaticMarkup(createElement(PromptCard, { view: cards[0], onAction() {} }))
+  expect(card()).not.toContain('data-plain')
+  applyAppIcon('tiers')
+  expect(card()).not.toContain('data-plain')
+  applyAppIcon('ribbon')
+  expect(card()).toContain('data-plain="true"')
 })
