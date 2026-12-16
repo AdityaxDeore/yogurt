@@ -99,6 +99,11 @@ Useful launch arguments (DEBUG builds only):
 - `-phoneFolders NO`: the app without folders made and edited on the phone (they are on in every build; only a
   DEBUG build can turn them off), `-previewOldComputer YES` (with `-sample YES`: the sample computer runs a Yogurt
   that can't take folders made or changed on the phone, so that isn't offered)
+- `-rowFolders none|dot|inline`: what a meeting's row on Home says about its folders. `none` (every build, and what a
+  DEBUG build does without the argument): nothing, the filters above the list are where folders are. `dot`: a quiet
+  dot per folder (two at most, no names) in one column at the row's trailing edge; not at the accessibility text
+  sizes. `inline`: each folder by name, after its dot, at the end of the quiet line. A list showing one folder never
+  shows that folder in its rows
 - `-openFolder <id>` or `-openFolderNamed <name>` (a folder's meetings), `-openFolders YES` (the folders list; with it
   `-newFolder YES`, or `-editFolder <id>` and `-confirmDeleteFolder YES`), `-openFolderPicker <meeting id>`,
   `-homeNewFolder YES`, `-homeEditFolder <name>`, `-homeDeleteFolder <name>` (what Home's folder row opens: the editor

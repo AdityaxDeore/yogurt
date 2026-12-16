@@ -2,7 +2,8 @@ import SwiftUI
 import YogurtKit
 
 /// One meeting in the list: the title, then one quiet line with the time, how long it ran and who was there. No rule
-/// between meetings: the space between days does the grouping.
+/// between meetings: the space between days does the grouping. The row says nothing about folders unless it is handed
+/// some to name or to mark with a dot.
 struct MeetingRow: View {
     let meeting: Meeting
     var folders: [Folder] = []
@@ -10,8 +11,10 @@ struct MeetingRow: View {
     var detail: String? = nil
     /// at the right while the note is still being written: "Writing notes…"
     var status: String? = nil
-    /// folders on the phone: the folders it is in, at the end of the quiet line
+    /// folders on the phone: folders to name at the end of the quiet line
     var metaFolders: [Folder] = []
+    /// folders on the phone: folders to mark with a quiet dot each, in one column at the row's trailing edge
+    var dotFolders: [Folder] = []
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -36,6 +39,8 @@ struct MeetingRow: View {
             if !typeSize.isAccessibilitySize, let status {
                 statusLabel(status).frame(maxWidth: 150, alignment: .trailing)
             }
+            // at very large text the words have the whole row: no dots
+            if !typeSize.isAccessibilitySize, !dotFolders.isEmpty { folderDots }
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 8)
@@ -53,6 +58,17 @@ struct MeetingRow: View {
             parts.append(Format.people(meeting.attendees))
         }
         return parts.joined(separator: " · ")
+    }
+
+    /// The folders as dots only, centred on the row and ending at its trailing edge, so the dots of every row stand in
+    /// one column. As wide for one dot as for two, so titles wrap at the same place. VoiceOver reads the names.
+    private var folderDots: some View {
+        HStack(spacing: 4) {
+            ForEach(dotFolders) { FolderDot(color: $0.appearance.color, quiet: true) }
+        }
+        .frame(minWidth: 16, alignment: .trailing)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(dotFolders.map(\.name).joined(separator: ", "))
     }
 
     private func statusLabel(_ text: String) -> some View {

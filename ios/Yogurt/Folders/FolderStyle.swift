@@ -24,6 +24,9 @@ enum FolderStyle {
         color == .default ? Theme.control : ink(color).opacity(0.12)
     }
 
+    /// how much of its ink a quiet dot keeps
+    static let quietStrength = 0.5
+
     /// An icon as the phone draws it: the computer's own rocket and handshake (Assets.xcassets, from Icons.tsx),
     /// as iOS has no symbol for either, and the nearest system symbol for the rest.
     static func image(_ icon: FolderIcon) -> Image {
@@ -84,10 +87,13 @@ struct FolderGlyph: View {
 /// The small dot that stands for a folder beside its name.
 struct FolderDot: View {
     let color: FolderColor
+    /// beside words that should be read first (a filter that isn't the one showing, a meeting's row): the same dot
+    /// with its colour at reduced strength
+    var quiet = false
 
     var body: some View {
         Circle()
-            .fill(FolderStyle.ink(color))
+            .fill(FolderStyle.ink(color).opacity(quiet ? FolderStyle.quietStrength : 1))
             .frame(width: 6, height: 6)
             .accessibilityHidden(true)
     }

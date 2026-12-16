@@ -135,6 +135,8 @@ struct HomeView: View {
         // folders on the phone: with them off both lists are empty and `known` is the computer's folders, as before
         let phoneFolders = model.phoneFolders()
         let inFolders = model.phoneFoldersByMeeting()
+        // what a row says about them: nothing, as the filter row is where folders are (a debug launch can ask for more)
+        let rowFolders = FolderFeature.rowFolders
         let known = FolderFeature.isOn ? phoneFolders.map(\.id) : folders.map(\.id)
         // false with an older Yogurt on the computer: folders are shown, and none can be made or changed from here
         let canEditFolders = model.canEditFolders
@@ -191,7 +193,8 @@ struct HomeView: View {
                             Button { path.append(.meeting(m.id)) } label: {
                                 MeetingRow(meeting: m, folders: filed[m.id] ?? [],
                                            detail: recordedDetail(m, recordings), status: recordedStatus(m, recordings),
-                                           metaFolders: (inFolders[m.id] ?? []).filter { $0.id != shown.folderID })
+                                           metaFolders: rowFolders.named(inFolders[m.id] ?? [], listFolder: shown.folderID),
+                                           dotFolders: rowFolders.dots(inFolders[m.id] ?? [], listFolder: shown.folderID))
                             }
                             .buttonStyle(RowButtonStyle())
                             // folders on the phone: a long press offers Add to folder

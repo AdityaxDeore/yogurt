@@ -14,6 +14,17 @@ enum FolderFeature {
         return true
     }()
 
+    /// What a meeting's row on Home says about its folders: nothing, in every build, as the filters above the list
+    /// are where folders are. A debug build can be launched with `-rowFolders dot` (a quiet dot per folder at the
+    /// row's trailing edge) or `-rowFolders inline` (each folder by name at the end of the quiet line) to compare.
+    static let rowFolders: RowFolders = {
+        #if DEBUG
+        return RowFolders(setting: UserDefaults.standard.string(forKey: "rowFolders"))
+        #else
+        return RowFolders.standard
+        #endif
+    }()
+
     /// Earlier builds kept the folders made on the phone in this file beside the meetings. What it holds joins the
     /// queue for the computer once, and the file goes.
     @MainActor static func moveOldFile(in library: Library) {

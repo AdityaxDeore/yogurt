@@ -63,7 +63,8 @@ struct HomeFolderRow: View {
     private func chip(_ name: String, dot: FolderColor? = nil, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                if let dot { FolderDot(color: dot) }
+                // the name is read first: the dot is quiet, and has its full colour only on the filter showing
+                if let dot { FolderDot(color: dot, quiet: !on) }
                 Text(name).lineLimit(1)
             }
             // quiet words in a row: only the one showing has a soft neutral fill, and the accent stays with Record
@@ -136,6 +137,7 @@ struct FolderEditMenu: ViewModifier {
 }
 
 /// A meeting row's quiet line with its folders at the end: "9:05 AM · 3 min · ● Team", each dot in the folder's colour.
+/// Only for a row that names its folders (`RowFolders.inline`); with none to name it is the plain line.
 @MainActor
 enum FolderMeta {
     static func text(_ meta: String, folders: [Folder]) -> Text {
