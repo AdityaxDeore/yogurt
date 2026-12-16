@@ -127,6 +127,40 @@ struct MeetingFolderLabel: View {
     }
 }
 
+/// A folder's name as a small pill under a note's title, as on the computer.
+struct MeetingFolderPill: View {
+    let name: String
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle().fill(Theme.accent).frame(width: 6, height: 6)
+            Text(name).lineLimit(2)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(Theme.accent)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 3)
+        .frame(minHeight: 24)
+        .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.pill, style: .continuous))
+    }
+}
+
+/// Who was there, as a small pill beside the folder's.
+struct MeetingPeoplePill: View {
+    let names: String
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "person.2").font(.caption2).accessibilityHidden(true)
+            Text(names).lineLimit(2)
+        }
+        .font(.caption.weight(.medium))
+        .foregroundStyle(Theme.written)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 3)
+        .frame(minHeight: 24)
+        .background(Theme.control, in: RoundedRectangle(cornerRadius: Theme.Radius.pill, style: .continuous))
+    }
+}
+
 #Preview {
     let start = Date().addingTimeInterval(-3600)
     VStack(spacing: 0) {

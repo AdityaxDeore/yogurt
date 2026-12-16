@@ -91,20 +91,14 @@ struct NoteView: View {
                                                      atMs: tab == nil ? moment : nil, proxy: proxy, player: player)
                     }
                 }
-                .padding(.top, 24)
+                .padding(.top, 18)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 40)
         } }
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) {
-            PlayerBar(player: player) { player.load(meetingId: meetingId, model: model) }
-        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { dock }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(S.ask, value: Route.ask(meetingId))
-                    .accessibilityIdentifier("note-ask")
-            }
             ToolbarItem(placement: .topBarTrailing) { menu(meeting, folders: folders, inFolders: inFolders) }
         }
         .alert(S.deleteAudioQuestion, isPresented: $confirmDeleteAudio) {
@@ -132,10 +126,34 @@ struct NoteView: View {
         }
     }
 
+    /// The audio, when this note has any, with Ask beside it at the thumb.
+    private var dock: some View {
+        HStack(alignment: .center, spacing: 10) {
+            PlayerBar(player: player) { player.load(meetingId: meetingId, model: model) }
+                .frame(maxWidth: .infinity)
+            NavigationLink(value: Route.ask(meetingId)) {
+                RoundIcon(symbol: "bubble.left", size: Theme.Size.largeRoundButton)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(S.ask)
+            .accessibilityIdentifier("note-ask")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background {
+            LinearGradient(stops: [.init(color: Theme.bg.opacity(0), location: 0),
+                                   .init(color: Theme.bg, location: 0.45)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+        }
+    }
+
     private func header(_ m: Meeting, folders: [Folder]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(m.title.isEmpty ? S.personalNotes : m.title)
-                .font(.largeTitle.weight(.semibold))
+                .font(Theme.Typo.noteTitle)
                 .accessibilityAddTraits(.isHeader)
                 .foregroundStyle(Theme.heading)
                 .onTapGesture { newTitle = m.title; renaming = true }
@@ -143,18 +161,25 @@ struct NoteView: View {
                 .accessibilityHint(S.rename)
             Text([Format.day(m.startedAt), Format.time(m.startedAt), Format.duration(m)]
                 .compactMap { $0 }.joined(separator: " · "))
-                .font(.subheadline)
+                .font(.footnote)
                 .foregroundStyle(Theme.muted)
-            if !m.attendees.isEmpty {
-                Label(Format.people(m.attendees), systemImage: "person.2")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.muted)
-            }
-            if !folders.isEmpty {
-                HStack(spacing: 6) { ForEach(folders) { MeetingFolderLabel(name: $0.name) } }.padding(.top, 2)
+                .padding(.top, 5)
+            if !folders.isEmpty || !m.attendees.isEmpty {
+                // side by side when they fit, else one under the other
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) { pills(m, folders: folders) }
+                    VStack(alignment: .leading, spacing: 6) { pills(m, folders: folders) }
+                }
+                .padding(.top, 12)
             }
         }
         .padding(.top, 4)
+    }
+
+    /// the folders this note is in, then who was there
+    @ViewBuilder private func pills(_ m: Meeting, folders: [Folder]) -> some View {
+        ForEach(folders) { MeetingFolderPill(name: $0.name) }
+        if !m.attendees.isEmpty { MeetingPeoplePill(names: Format.people(m.attendees)) }
     }
 
     private var trashBanner: some View {
@@ -171,19 +196,21 @@ struct NoteView: View {
     }
 
     private func tabs(_ shown: Tab) -> some View {
-        HStack(spacing: 2) {
-            ForEach(Tab.allCases, id: \.self) { t in
+        HStack(spacing: 20) {
+            ForEach([Tab.summary, Tab.transcript, Tab.mine], id: \.self) { t in
                 Button(label(t)) {
                     withAnimation(.easeOut(duration: 0.18)) { tab = t }
                 }
-                .buttonStyle(MeetingTabStyle(selected: shown == t))
+                .buttonStyle(UnderlineTabStyle(selected: shown == t))
                 .accessibilityAddTraits(shown == t ? .isSelected : [])
                 .accessibilityIdentifier("tab-\(t.rawValue)")
             }
+            Spacer(minLength: 0)
         }
-        .padding(3)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
-        .padding(.top, 20)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Theme.line.opacity(0.7)).frame(height: 1)
+        }
+        .padding(.top, 12)
     }
 
     private func label(_ t: Tab) -> String {
@@ -381,6 +408,7 @@ struct SummaryPane: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         if let summary = notes?.summary, !summary.isEmpty {
+            let next = NextSteps.find(in: markdownBlocks(summary))
             VStack(alignment: .leading, spacing: 14) {
                 if let notes, notes.summarySource == .phoneDraft {
                     let localOnly = model.store.staysOnPhone(notes.meetingId)
@@ -388,8 +416,16 @@ struct SummaryPane: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
                 }
-                MarkdownView(markdown: summary, color: Theme.written)
-                    .lineSpacing(3)
+                if let next {
+                    NextStepsBox(title: next.title, steps: next.steps)
+                    if !next.rest.isEmpty {
+                        MarkdownView(markdown: "", color: Theme.written, blocks: next.rest)
+                            .lineSpacing(3)
+                    }
+                } else {
+                    MarkdownView(markdown: summary, color: Theme.written)
+                        .lineSpacing(3)
+                }
             }
         } else if let notes, notes.summarySource == .phoneDraft {
             PhoneDraftNotice(meetingId: notes.meetingId)
@@ -399,6 +435,103 @@ struct SummaryPane: View {
                 if model.engine.status.isPaired { Text(S.noSummaryBody).font(.subheadline).foregroundStyle(Theme.muted) }
             }
         }
+    }
+}
+
+/// The summary's Next steps section, lifted out so it can be drawn in a box of its own: the section so named, or (in
+/// any language) the last section when every line of it starts with a bold name, the way summaries write them.
+struct NextSteps {
+    let title: String
+    let steps: [String]
+    /// the summary without that section
+    let rest: [MarkdownBlock]
+
+    static func find(in blocks: [MarkdownBlock]) -> NextSteps? {
+        var headings: [(at: Int, text: String)] = []
+        for (i, block) in blocks.enumerated() {
+            if case .heading(_, let text) = block { headings.append((i, text)) }
+        }
+        for (n, heading) in headings.enumerated() {
+            let end = n + 1 < headings.count ? headings[n + 1].at : blocks.count
+            let body = Array(blocks[(heading.at + 1)..<end])
+            let steps = body.compactMap { step($0) }
+            // a section with anything but list lines in it stays as it was written
+            guard !steps.isEmpty, steps.count == body.count else { continue }
+            let named = heading.text.trimmingCharacters(in: .whitespaces).lowercased() == "next steps"
+            let lastAndOwned = n == headings.count - 1 && steps.allSatisfy { ownerAndAction($0) != nil }
+            guard named || lastAndOwned else { continue }
+            var rest = blocks
+            rest.removeSubrange(heading.at..<end)
+            return NextSteps(title: heading.text, steps: steps, rest: rest)
+        }
+        return nil
+    }
+
+    private static func step(_ block: MarkdownBlock) -> String? {
+        switch block {
+        case .bullet(_, let text): return text
+        case .numbered(_, _, let text): return text
+        case .task(_, _, let text): return text
+        case .heading, .paragraph, .rule: return nil
+        }
+    }
+
+    /// "**Leo:** share the numbers" as who and what; nil for a line written another way
+    static func ownerAndAction(_ step: String) -> (owner: String, action: String)? {
+        guard step.hasPrefix("**"), let close = step.range(of: ":**") ?? step.range(of: "**:") else { return nil }
+        let nameStart = step.index(step.startIndex, offsetBy: 2)
+        guard nameStart <= close.lowerBound else { return nil }
+        let owner = String(step[nameStart..<close.lowerBound]).trimmingCharacters(in: .whitespaces)
+        let action = String(step[close.upperBound...]).trimmingCharacters(in: .whitespaces)
+        guard !owner.isEmpty, !owner.contains("**"), !action.isEmpty else { return nil }
+        return (owner, action)
+    }
+}
+
+/// Next steps as text in a soft box: an arrow, what is to be done, and who does it, quiet at the end. Nothing to tick:
+/// the note doesn't keep track of them.
+struct NextStepsBox: View {
+    let title: String
+    let steps: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(Theme.Typo.sectionTitle)
+                .foregroundStyle(Theme.heading)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(steps.enumerated()), id: \.offset) { _, step in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "arrow.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityHidden(true)
+                    Text(line(step))
+                        .font(.body)
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.box, style: .continuous))
+        .textSelection(.enabled)
+    }
+
+    private func line(_ step: String) -> AttributedString {
+        guard let parts = NextSteps.ownerAndAction(step) else { return inline(step) }
+        var out = inline(String(parts.action.prefix(1)).uppercased() + String(parts.action.dropFirst()))
+        var owner = AttributedString(" · " + parts.owner)
+        owner.foregroundColor = Theme.muted
+        out += owner
+        return out
+    }
+
+    private func inline(_ text: String) -> AttributedString {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
     }
 }
 
@@ -625,10 +758,12 @@ struct TranscriptRow: View {
 struct MarkdownView: View {
     let markdown: String
     var color: Color = Theme.ink
+    /// already read into blocks (a summary with its Next steps lifted out); else `markdown` is read
+    var blocks: [MarkdownBlock]? = nil
 
     var body: some View {
-        let blocks = markdownBlocks(markdown)
-        VStack(alignment: .leading, spacing: 8) {
+        let blocks = self.blocks ?? markdownBlocks(markdown)
+        VStack(alignment: .leading, spacing: 7) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { i, block in
                 view(block).padding(.top, topSpace(block, first: i == 0))
             }
@@ -640,7 +775,7 @@ struct MarkdownView: View {
     @ViewBuilder private func view(_ block: MarkdownBlock) -> some View {
         switch block {
         case .heading(let level, let text):
-            inline(text, font: level == 1 ? .title2.weight(.semibold) : level == 2 ? .title3.weight(.semibold) : .body.weight(.semibold), color: Theme.heading)
+            inline(text, font: level == 1 ? Font.title3.weight(.bold) : Theme.Typo.sectionTitle, color: Theme.heading)
                 .accessibilityAddTraits(.isHeader)
         case .bullet(let level, let text):
             item(level == 0 ? "•" : "–", level: level, text: text)
@@ -661,7 +796,7 @@ struct MarkdownView: View {
 
     private func item(_ marker: String, level: Int, text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(marker).foregroundStyle(Theme.muted).frame(minWidth: 12, alignment: .leading)
+            Text(marker).foregroundStyle(Theme.faint).frame(minWidth: 12, alignment: .leading)
             inline(text)
         }
         .padding(.leading, indent(level))
@@ -682,13 +817,16 @@ struct MarkdownView: View {
 
     private func topSpace(_ block: MarkdownBlock, first: Bool) -> CGFloat {
         guard !first, case .heading(let level, _) = block else { return 0 }
-        return level == 1 ? 18 : 16
+        return level == 1 ? 18 : 14
     }
 }
 
 #Preview("Markdown") {
     ScrollView {
-        MarkdownView(markdown: "## Decisions\n- Ship on **Thursday**\n  - after review\n1. Write the post\n- [x] Done thing\n\nA closing line.", color: Theme.written)
-            .padding()
+        VStack(alignment: .leading, spacing: 14) {
+            NextStepsBox(title: "Next steps", steps: ["**Leo:** share the beta numbers by Wednesday", "Book a design review"])
+            MarkdownView(markdown: "## Decisions\n- Ship on **Thursday**\n  - after review\n1. Write the post\n- [x] Done thing\n\nA closing line.", color: Theme.written)
+        }
+        .padding()
     }
 }

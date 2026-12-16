@@ -183,6 +183,24 @@ struct MeetingTabStyle: ButtonStyle {
     }
 }
 
+/// One choice in a note's Summary, Transcript and My notes switch: plain words, with a line under the one showing.
+struct UnderlineTabStyle: ButtonStyle {
+    let selected: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(selected ? Theme.ink : Theme.muted)
+            .multilineTextAlignment(.leading)
+            .frame(minHeight: 44)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(selected ? Theme.ink : Color.clear).frame(height: 2)
+            }
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
 /// An inline sheet heading that can wrap at larger text sizes.
 struct SheetHeader: View {
     let title: String
