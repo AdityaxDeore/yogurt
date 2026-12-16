@@ -102,6 +102,31 @@ public struct AskScope: Sendable, Hashable, Codable {
     public init(folderId: String? = nil, meetingIds: [String]? = nil) { self.folderId = folderId; self.meetingIds = meetingIds }
 }
 
+/// What the Ask sheet is set to cover: one meeting (opened from its note), a folder, or every meeting.
+public enum AskChoice: Sendable, Hashable {
+    case meeting(String), folder(String), all
+
+    /// What Ask covers right now. Until a chip is tapped: the meeting whose note it was opened from, else every
+    /// meeting, whichever list was showing behind the sheet (a folder picked on Home never narrows a question
+    /// unseen). A tapped chip wins, unless it is a folder that no longer exists.
+    public static func current(picked: AskChoice?, meetingId: String?, folderIds: [String]) -> AskChoice {
+        switch picked {
+        case .some(.folder(let id)) where !folderIds.contains(id): return .all
+        case .some(let choice): return choice
+        case .none: return meetingId.map(AskChoice.meeting) ?? .all
+        }
+    }
+
+    /// What goes with the question; nil asks across everything.
+    public var scope: AskScope? {
+        switch self {
+        case .meeting(let id): return AskScope(meetingIds: [id])
+        case .folder(let id): return AskScope(folderId: id)
+        case .all: return nil
+        }
+    }
+}
+
 /// The computer's answer to `ask`, with the passages it was drawn from.
 public struct RemoteAnswer: Sendable, Hashable, Codable {
     public struct Source: Sendable, Hashable, Codable {

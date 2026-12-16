@@ -28,5 +28,6 @@ extension S {
     static let notesSource = String(localized: "The meeting notes")
     static let untitled = String(localized: "Untitled")
     static func askIn(_ scope: String) -> String { String(localized: "In \(scope)") }
+    static let askAllMeetings = String(localized: "Search all meetings")
     static func sourceAt(_ title: String, _ moment: String) -> String { String(localized: "\(title) · \(moment)") }
 }

@@ -98,6 +98,31 @@ import Testing
         #expect(ConnectionStatus.error("x").computerName == nil)
     }
 
+    @Test func askOpenedFromAListCoversEveryMeeting() {
+        // from Home or Search, whatever folder is showing behind the sheet: nothing narrows the question unseen
+        #expect(AskChoice.current(picked: nil, meetingId: nil, folderIds: ["customers", "team"]) == .all)
+        #expect(AskChoice.current(picked: nil, meetingId: nil, folderIds: []) == .all)
+        #expect(AskChoice.all.scope == nil)
+    }
+
+    @Test func askOpenedFromANoteStartsOnThatMeeting() {
+        #expect(AskChoice.current(picked: nil, meetingId: "m1", folderIds: ["customers"]) == .meeting("m1"))
+        #expect(AskChoice.meeting("m1").scope == AskScope(meetingIds: ["m1"]))
+    }
+
+    @Test func aTappedChipSetsWhatAskCovers() {
+        #expect(AskChoice.current(picked: .folder("customers"), meetingId: nil, folderIds: ["customers"]) == .folder("customers"))
+        #expect(AskChoice.folder("customers").scope == AskScope(folderId: "customers"))
+        // from a note, All meetings can be picked instead of the meeting
+        #expect(AskChoice.current(picked: .all, meetingId: "m1", folderIds: []) == .all)
+        #expect(AskChoice.current(picked: .meeting("m1"), meetingId: "m1", folderIds: []) == .meeting("m1"))
+    }
+
+    @Test func aFolderThatIsGoneFallsBackToEveryMeeting() {
+        #expect(AskChoice.current(picked: .folder("gone"), meetingId: nil, folderIds: ["customers"]) == .all)
+        #expect(AskChoice.current(picked: .folder("gone"), meetingId: "m1", folderIds: []) == .all)
+    }
+
     @Test func remoteAnswerDecodesTheAskReply() throws {
         let json = #"{"answer":"Bananas.","sources":[{"meetingId":"m1","title":"Fruit","atMs":1200,"text":"we chose bananas"},{"meetingId":"m2","title":"Plan","text":"more"}]}"#
         let a = try JSONDecoder().decode(RemoteAnswer.self, from: Data(json.utf8))

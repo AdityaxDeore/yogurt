@@ -18,7 +18,8 @@ struct AskView: View {
     @State private var scope: Choice?
     @FocusState private var focused: Bool
 
-    enum Choice: Hashable { case meeting(String), folder(String), all }
+    /// what Ask covers; the rule for where it starts is YogurtKit's AskChoice
+    typealias Choice = AskChoice
 
     private var key: String { meetingId ?? "home" }
 
@@ -33,9 +34,11 @@ struct AskView: View {
                         intro(answerer)
                     }
                     ForEach(turns) { turn in
-                        TurnView(turn: turn, open: open) { session.retry(turn.id, key: key, model: model) }
-                            .padding(.top, 24)
-                            .id(turn.id)
+                        TurnView(turn: turn, open: open, askAll: askAll(after: turn, last: turns.last)) {
+                            session.retry(turn.id, key: key, model: model)
+                        }
+                        .padding(.top, 24)
+                        .id(turn.id)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -67,10 +70,18 @@ struct AskView: View {
 
     private func header(hasTurns: Bool) -> some View {
         HStack(spacing: 4) {
-            Text(S.ask)
-                .font(.headline.weight(.bold))
-                .foregroundStyle(Theme.heading)
-                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(S.ask)
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(Theme.heading)
+                    .accessibilityAddTraits(.isHeader)
+                // what the next question covers, always in sight: the chips can scroll out of view
+                Text(S.askIn(chosenName))
+                    .font(.caption)
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("ask-scope")
+            }
             Spacer(minLength: 8)
             if hasTurns {
                 RoundIconButton(symbol: "square.and.pencil", label: S.newChat) {
@@ -146,11 +157,15 @@ struct AskView: View {
     // MARK: - The question box
 
     private var chosen: Choice {
-        let folders = model.store.folders()
-        switch scope {
-        case .folder(let id) where !folders.contains { $0.id == id }: return .all
-        case let s?: return s
-        case nil: return meetingId.map(Choice.meeting) ?? .all
+        AskChoice.current(picked: scope, meetingId: meetingId, folderIds: model.store.folders().map(\.id))
+    }
+
+    /// "This meeting", the folder's name, "All meetings"
+    private var chosenName: String {
+        switch chosen {
+        case .meeting: return S.askThisMeeting
+        case .folder(let id): return model.store.folders().first { $0.id == id }?.name ?? S.allMeetings
+        case .all: return S.allMeetings
         }
     }
 
@@ -221,14 +236,20 @@ struct AskView: View {
     private func send(_ question: String) {
         let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !session.busy else { return }
-        let (scope, name): (AskScope?, String) = switch chosen {
-        case .meeting(let id): (AskScope(meetingIds: [id]), S.askThisMeeting)
-        case .folder(let id): (AskScope(folderId: id), model.store.folders().first { $0.id == id }?.name ?? S.allMeetings)
-        case .all: (nil, S.allMeetings)
-        }
-        session.ask(q, scope: scope, scopeName: name, key: key, model: model)
+        session.ask(q, scope: chosen.scope, scopeName: chosenName, key: key, model: model)
         text = ""
         focused = false
+    }
+
+    /// Under the newest answer, when it was asked of one folder and names no source: the same question, of every
+    /// meeting. How answers are produced is untouched; this only asks again.
+    private func askAll(after turn: AskSession.Turn, last: AskSession.Turn?) -> (() -> Void)? {
+        guard turn.id == last?.id, turn.scope?.folderId != nil else { return nil }
+        let question = turn.question
+        return {
+            guard !session.busy else { return }
+            session.ask(question, scope: nil, scopeName: S.allMeetings, key: key, model: model)
+        }
     }
 
     private func launch() {
@@ -253,6 +274,8 @@ struct AskView: View {
 private struct TurnView: View {
     let turn: AskSession.Turn
     let open: (Route) -> Void
+    /// asks the same question of every meeting; nil unless this answer was asked of one folder
+    let askAll: (() -> Void)?
     let retry: () -> Void
 
     var body: some View {
@@ -282,6 +305,13 @@ private struct TurnView: View {
                 .font(.caption).foregroundStyle(Theme.muted)
                 .accessibilityElement(children: .combine)
                 if !a.sources.isEmpty { SourcesView(sources: a.sources, answer: a.text, open: open) }
+                // one folder was asked and the answer names no source: one tap asks every meeting
+                if a.sources.isEmpty, let askAll {
+                    Button(S.askAllMeetings, action: askAll)
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("ask-all-meetings")
+                }
             }
         }
     }
