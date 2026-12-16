@@ -1121,9 +1121,9 @@ pre.answer-word { display:block; }
   background:var(--bg);box-shadow:0 -20px var(--bg);
 }
 .meeting-rail {
-  --rail-rest:.3;--rail-seen:.69;
+  --rail-rest:.3;--rail-seen:.69;--rail-gap:calc((var(--pane-height) - var(--rail-height)) / 2);
   position:absolute;inset-inline:calc(-1 * var(--column-box-inset) - var(--rail-outset));
-  top:calc((var(--pane-height) - var(--rail-height)) / 2);block-size:var(--rail-height);pointer-events:none;
+  top:var(--rail-gap);block-size:var(--rail-height);pointer-events:none;
 }
 .native-library:has([data-selecting=true]) .meeting-rail { display:none; }
 @media (prefers-color-scheme:dark) { .meeting-rail { --rail-rest:.21;--rail-seen:.62; } }
@@ -1146,24 +1146,35 @@ pre.answer-word { display:block; }
   /* Row text passes directly behind the preview during a scrub. Keep the surface opaque. */
   --floating-fill:var(--float);--floating-edge:color-mix(in srgb,var(--line) 70%,transparent);--floating-blur:0px;
   position:absolute;top:0;inset-inline-end:32px;inline-size:min(289px,100% - 48px);
+  /* Align the middle of the heading with the tick unless the card would leave the pane. */
+  transform:translateY(clamp(0px - var(--rail-gap),var(--rail-y) - 24px,var(--rail-height) + var(--rail-gap) - 100%));
 }
 .meeting-rail-card>div[data-open=true] { opacity:1; }
 .meeting-rail-card>div {
   opacity:0;padding:13px 10px 13px;border:1px solid var(--floating-edge);border-radius:11px;
   background:var(--float);color:var(--muted);box-shadow:var(--shadow-soft),0 4px 12px color-mix(in srgb,black 8%,transparent);font-size:12px;line-height:20px;
 }
-.meeting-rail-card p { display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:3px; }
-.meeting-rail-card :is(strong,p>span,div>div,small) { overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+.meeting-rail-card p { display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px; }
+.meeting-rail-card :is(strong,p>span,.meeting-rail-lines>div) { overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
 .meeting-rail-card strong { min-width:0;font-size:13px;font-weight:600;color:var(--ink); }
 .meeting-rail-card :is(p>span,small) { flex:none;font-size:11px;color:color-mix(in srgb,var(--muted) 88%,var(--float));font-variant-numeric:tabular-nums; }
-/* Each extra line grows the centred card by one tick on either side. */
-.meeting-rail-card>div>:is(div,small) { display:block;line-height:calc(2 * var(--rail-pitch)); }
+.meeting-rail-card small { display:block; }
+.meeting-rail-lines {
+  --line-height:calc(2 * var(--rail-pitch));line-height:var(--line-height);
+  block-size:calc(var(--lines) * var(--line-height));contain:strict;overflow:clip;
+}
 @media (prefers-reduced-motion:no-preference) {
   .meeting-dates[data-visible] { transition:opacity var(--rail-fade) ease-in-out; }
   .meeting-dates[data-visible=true] { transition-timing-function:ease-out; }
   .meeting-rail-tick>i { transition:transform var(--dur-micro) var(--ease-out),opacity var(--dur-micro) var(--ease-out); }
   .meeting-rail-ticks[data-scrubbing=true] i,.meeting-rail-tick[data-pressed=true]>i { transition:none; }
   .meeting-rail-card>div { transition:opacity var(--dur-micro) var(--ease-out); }
+  .meeting-rail-lines[data-resize=true] { transition:block-size var(--rail-card-ms) ease-out; }
+  .meeting-rail-lines>div { transition:opacity var(--rail-card-ms) ease-out; }
+  /* Dim the outgoing rows immediately so they don't read as part of the new date. */
+  .meeting-rail-lines>div[aria-hidden=true] { opacity:0;transition-delay:calc(var(--rail-card-ms) / -2); }
+  /* Keep some contrast as titles change in place. New rows start behind the clip. */
+  @starting-style { .meeting-rail-lines>div { opacity:.4; } }
   .meeting-rail-card>div[data-open=true],.meeting-dates:not([data-visible]) .meeting-month[data-shown=true]>span { transition:opacity var(--dur-base) var(--ease-out); }
   .native-library[data-scrolling] .meeting-rail-card>div[data-open=false] { transition:none; }
   .native-meeting-day>h2[tabindex]:not([data-landed])::before { transition:opacity var(--dur-surface) var(--ease-out); }

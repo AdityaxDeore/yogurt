@@ -58,12 +58,13 @@ test('the date rail previews the newest titles and jumps to the selected day', a
   } finally { store.close() }
   const { app, page } = await launch({}, userData)
   try {
-    await page.setViewportSize({ width: 1800, height: 800 })
+    const win = await app.browserWindow(page)
+    await win.evaluate(w => w.setContentSize(1800, 800))
     await page.mouse.move(0, 0)
     const dates = page.getByRole('navigation', { name: 'Meeting dates' })
     const preview = dates.getByRole('tooltip')
     const busyDay = dates.getByRole('button', { name: /Nov 1, 2024, 5 meetings/ })
-    await expect(busyDay).toBeAttached()
+    await expect(busyDay).toBeInViewport()
     await expect(preview).toBeHidden()
     await page.locator('.native-library').press('Tab')
     await expect(dates.getByRole('button', { name: /Nov 30, 2024, 1 meeting/ })).toBeFocused()

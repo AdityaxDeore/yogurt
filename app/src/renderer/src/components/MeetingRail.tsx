@@ -6,7 +6,7 @@ import { railBuckets, railStart, type MeetingRail as Rail } from '../../../share
 import { visibleFocus } from '../focusNavigation'
 import { useLanguage } from '../i18n'
 import { useReducedMotion } from '../motion'
-import { fullTicks, monthLabel, RAIL_TIMING, railActivity, railCard, railKey, railVisible, railWindow, TICK_PITCH, tickName, ticksOnScreen, tickStep, railWeekStart } from '../meetingRail'
+import { fullTicks, monthLabel, RAIL_CARD_MS, RAIL_TIMING, railActivity, railCard, railKey, railVisible, railWindow, TICK_PITCH, tickName, ticksOnScreen, tickStep, railWeekStart } from '../meetingRail'
 
 type ListDays = { month: number; labelled: boolean; first: number; last: number; top: number; bottom: number; listHeight: number; screen: number; outset: number }
 type RailProps = {
@@ -260,12 +260,51 @@ function MeetingRail({ rail, weekStart, days, root, day, failed, onJump, activit
         })}
       </div>
     </div>
-    <div className="meeting-rail-card" style={{ transform: `translateY(calc(${shown.current.y}px - 50%))` }}>
-      <div role="tooltip" aria-hidden={!expanded} data-open={expanded}>
-        <p><strong><bdi>{card.heading}</bdi></strong>{card.count && <span>{card.count}</span>}</p>
-        {card.lines.map((line, i) => <div key={i}><bdi>{line}</bdi></div>)}
-        {card.more && <small>{card.more}</small>}
-      </div>
+    <div className="meeting-rail-card" style={{ '--rail-y': `${shown.current.y}px`, '--rail-card-ms': `${RAIL_CARD_MS}ms` } as CSSProperties}>
+      <RailPreview card={card} open={expanded} scrubbing={pointer != null && held < 0} reduced={reduced} />
     </div>
   </nav>
+}
+
+type Card = ReturnType<typeof railCard>
+type Line = { text: string; more: boolean }
+
+/** Keep only the trailing lines that the shrinking edge still has to cover. */
+function preview(card: Card, previous?: Line[]) {
+  const lines = card.lines.map(text => ({ text, more: false }))
+  if (card.more) lines.push({ text: card.more, more: true })
+  const size = lines.length
+  if (previous) lines.push(...previous.slice(size))
+  return { card, size, lines, resize: !!previous }
+}
+
+function RailPreview({ card, open, scrubbing, reduced }: { card: Card; open: boolean; scrubbing: boolean; reduced: boolean }) {
+  const [shown, setShown] = useState(() => preview(card))
+  const wasOpen = useRef(false)
+  useLayoutEffect(() => {
+    const resize = wasOpen.current && !reduced && RAIL_CARD_MS > 0
+    wasOpen.current = open
+    // Open at the correct height and keep the last preview intact during the exit fade.
+    if (!open) return
+    if (!resize) { setShown(preview(card)); return }
+    const update = () => setShown(current => current.card === card ? current : preview(card, current.lines))
+    // The tick and anchor follow every move. Skip dates the pointer only passes through.
+    if (!scrubbing) return update()
+    const timer = setTimeout(update, RAIL_CARD_MS / 3)
+    return () => clearTimeout(timer)
+  }, [card, open, scrubbing, reduced])
+
+  const { heading, count } = shown.card
+  return <div role="tooltip" aria-hidden={!open} data-open={open}>
+    <p><strong><bdi>{heading}</bdi></strong>{count && <span>{count}</span>}</p>
+    <div className="meeting-rail-lines" data-resize={shown.resize} style={{ '--lines': shown.size } as CSSProperties}
+      onTransitionEnd={e => {
+        if (e.target === e.currentTarget && shown.lines.length > shown.size) setShown(preview(shown.card))
+      }}>
+      {shown.lines.map(({ text, more }, i) =>
+        <div key={`${i}:${text}`} aria-hidden={i >= shown.size || undefined}>
+          {more ? <small>{text}</small> : <bdi>{text}</bdi>}
+        </div>)}
+    </div>
+  </div>
 }

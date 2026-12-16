@@ -4,6 +4,7 @@ import { weekStartsOn, type MeetingRail, type RailBucket, type RailUnit } from '
 
 /** Date rail fade and idle times in milliseconds. */
 export const RAIL_TIMING = { fadeIn: 140, hold: 1500, fadeOut: 350 } as const
+export const RAIL_CARD_MS = 120
 
 /** Start the idle delay after the last scroll or when the last interaction ends. */
 export function railActivity(show: (visible: boolean) => void) {

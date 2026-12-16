@@ -55,53 +55,60 @@ describe('date previews', () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(date(-35)) })
   afterEach(() => { vi.useRealTimers() })
 
-  it('shows just the title and the list date and time for an individual meeting', () => {
-    const meeting = railBuckets(rows(1), 1).buckets[0]
-    const detail = [dayLabel(date(0), { weekday: true }), timeOf(date(0))].join(' · ')
-    expect(railCard(meeting, 'meeting')).toEqual({ heading: 'Planning', lines: [detail] })
-    expect(tickName(meeting, 'meeting')).toBe(`${detail}, 1 meeting`)
-  })
+  const meetings = (titles: string[]) => titles.map((title, i) => ({
+    id: 'm' + i, title, at: date(0) - i * 60_000, summary: 'First line\nLater notes',
+  }))
+  const titles = ['Review', 'Planning', 'Review', 'Wrap-up', 'Check-in', 'Budget', 'Design', 'Hiring', 'Kickoff']
 
-  const day = (titles: string[]) => {
-    const meetings = titles.map((title, i) => ({ id: 'm' + i, title, at: date(0) - i * 60_000, summary: 'First line\nLater notes' }))
-    return railBuckets([...meetings, ...rows(31).slice(1)], 1).buckets[0]
-  }
-
-  it('shows one line for one meeting and one per title for two, even when there are notes', () => {
-    const single = day(['Planning'])
-    expect(railCard(single, 'day')).toEqual({ heading: 'Mon, Sep 14', lines: ['Planning'] })
-    expect(tickName(single, 'day')).toBe('Mon, Sep 14, 1 meeting')
-    expect(railCard(day(['Review', 'Planning']), 'day')).toEqual({
-      heading: 'Mon, Sep 14', count: '2 meetings', lines: ['Review', 'Planning'],
+  it.each([1, 2, 3, 4, 9])('shows a separate title, date and time for each meeting in a history of %i', count => {
+    const data = meetings(titles.slice(0, count))
+    const rail = railBuckets(data, 1)
+    expect(rail.buckets).toHaveLength(count)
+    rail.buckets.forEach((meeting, i) => {
+      const { title, at } = data[i]
+      const detail = [dayLabel(at, { weekday: true }), timeOf(at)].join(' · ')
+      expect(railCard(meeting, rail.unit)).toEqual({ heading: title, lines: [detail] })
+      expect(tickName(meeting, rail.unit)).toBe(`${detail}, 1 meeting`)
     })
   })
 
-  it('keeps the newest four titles in order, including repeats, and counts only the rest as more', () => {
-    const titles = ['Review', 'Planning', 'Review', 'Wrap-up']
-    const card = { heading: 'Mon, Sep 14', count: '4 meetings', lines: titles }
-    expect(railCard(day(titles), 'day')).toEqual(card)
-    expect(railCard(day([...titles, 'Check-in']), 'day')).toEqual({ ...card, count: '5 meetings', more: '+1 more' })
-    const busy = day([...titles, 'Check-in', ...titles])
-    expect(railCard(busy, 'day')).toEqual({ ...card, count: '9 meetings', more: '+5 more' })
-    expect(tickName(busy, 'day')).toBe('Mon, Sep 14, 9 meetings')
+  it.each([
+    ['day', 'Mon, Sep 14', 30],
+    ['week', 'Week of Sep 14', 95],
+    ['month', 'September 2026', 170],
+  ] as const)('shows the newest four titles for a %s, including repeats, and counts only the rest as more', (unit, heading, history) => {
+    // Start the older history in August so only the requested meetings fall in September.
+    const older = rows(history + 2, 7).slice(2)
+    const bucket = (count: number) => {
+      const rail = railBuckets([...meetings(titles.slice(0, count)), ...older], 1)
+      expect(rail.unit).toBe(unit)
+      return rail.buckets[0]
+    }
+    const preview = (count: number) => railCard(bucket(count), unit)
+    const lines = ['Review', 'Planning', 'Review', 'Wrap-up']
+    expect(preview(1)).toEqual({ heading, lines: ['Review'] })
+    expect(preview(2)).toEqual({ heading, count: '2 meetings', lines: ['Review', 'Planning'] })
+    expect(preview(3)).toEqual({ heading, count: '3 meetings', lines: lines.slice(0, 3) })
+    expect(preview(4)).toEqual({ heading, count: '4 meetings', lines })
+    expect(preview(5)).toEqual({ heading, count: '5 meetings', lines, more: '+1 more' })
+    expect(preview(9)).toEqual({ heading, count: '9 meetings', lines, more: '+5 more' })
+    expect(tickName(bucket(1), unit)).toBe(`${heading}, 1 meeting`)
+    expect(tickName(bucket(9), unit)).toBe(`${heading}, 9 meetings`)
   })
 
   it('keeps default titles and gives a blank title its own line', () => {
-    expect(railCard(day(['Meeting', '  ', 'Planning']), 'day').lines).toEqual(['Meeting', 'Untitled meeting', 'Planning'])
+    const day = railBuckets([...meetings(['Meeting', '  ', 'Planning']), ...rows(31).slice(1)], 1).buckets[0]
+    expect(railCard(day, 'day').lines).toEqual(['Meeting', 'Untitled meeting', 'Planning'])
     const meeting = railBuckets([{ ...rows(1)[0], title: '' }], 1).buckets[0]
     expect(railCard(meeting, 'meeting').heading).toBe('Untitled meeting')
   })
 
-  it('shows counts for weeks and months only when they cover multiple meetings', () => {
-    const week = railBuckets(rows(95, 7), 1)
-    expect(railCard(week.buckets[0], week.unit)).toEqual({ heading: 'Week of Sep 14', lines: ['Planning'] })
+  it('counts meetings across days in the same week or month', () => {
     const fullWeek = railBuckets(rows(95), 1)
     expect(railCard(fullWeek.buckets[1], fullWeek.unit)).toEqual({
       heading: 'Week of Sep 7', count: '7 meetings', lines: ['Planning', 'Planning', 'Planning', 'Planning'], more: '+3 more',
     })
     const month = railBuckets(rows(170, 7), 1)
     expect(railCard(month.buckets[0], month.unit)).toEqual({ heading: 'September 2026', count: '2 meetings', lines: ['Planning', 'Planning'] })
-    const partial = railBuckets(rows(170, 7).slice(1), 1)
-    expect(railCard(partial.buckets[0], partial.unit)).toEqual({ heading: 'September 2026', lines: ['Planning'] })
   })
 })
