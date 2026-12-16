@@ -19,6 +19,9 @@ struct AskView: View {
     @State private var scope: Choice?
     /// where questions go: the computer or this iPhone; remembered from one time to the next
     @State private var place = AskPlace.saved(in: .standard)
+    /// the card that asks where questions are answered is up
+    @State private var choosingPlace = false
+    @State private var launchedPlace = false
     @FocusState private var focused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -103,6 +106,9 @@ struct AskView: View {
             }
         }
         .background(Theme.bg)
+        .modalCard(isPresented: $choosingPlace) { close in
+            AskPlaceCard(used: picker, connected: connected, pick: pick, close: close)
+        }
         .onAppear(perform: launch)
     }
 
@@ -185,33 +191,13 @@ struct AskView: View {
         return false
     }
 
-    /// Where questions are answered, as a small menu inside the question box, beside Send: My computer (it has every
-    /// meeting and transcript) or This iPhone. The glyph is the one the next question will use (a laptop or a phone),
-    /// and VoiceOver reads its name; a place that can't answer now is greyed in the menu and says why.
+    /// Where questions are answered, as a small button inside the question box, beside Send. The glyph is the one the
+    /// next question will use (a laptop or a phone), and VoiceOver reads its name. It opens the card with the two
+    /// places: My computer (it has every meeting and transcript) or This iPhone.
     private func placeMenu(_ used: AskPlace, connected: Bool) -> some View {
-        let onPhone = AskSession.onThisPhone
-        let name = used == .computer ? S.askMyComputer : S.askThisPhone
-        return Menu {
-            Button { pick(.computer) } label: {
-                Label {
-                    Text(S.askMyComputer)
-                    Text(connected ? S.askComputerHasAll : S.askNotConnected)
-                } icon: {
-                    Image(systemName: used == .computer ? "checkmark" : "laptopcomputer")
-                }
-            }
-            .disabled(!connected)
-            .accessibilityIdentifier("ask-place-computer")
-            Button { pick(.phone) } label: {
-                Label {
-                    Text(S.askThisPhone)
-                    if !onPhone { Text(S.askNeedsModelAlone) }
-                } icon: {
-                    Image(systemName: used == .phone ? "checkmark" : "iphone")
-                }
-            }
-            .disabled(!onPhone)
-            .accessibilityIdentifier("ask-place-phone")
+        Button {
+            focused = false
+            choosingPlace = true
         } label: {
             HStack(spacing: 2) {
                 Image(systemName: used == .computer ? "laptopcomputer" : "iphone")
@@ -223,7 +209,8 @@ struct AskView: View {
             .frame(minWidth: 40, minHeight: 44)
             .contentShape(Rectangle())
         }
-        .accessibilityLabel(name)
+        .buttonStyle(.plain)
+        .accessibilityLabel(used == .computer ? S.askMyComputer : S.askThisPhone)
         .accessibilityIdentifier("ask-place")
     }
 
@@ -405,12 +392,67 @@ struct AskView: View {
             return
         }
         #if DEBUG
+        // screenshots: `-openAskPlace YES` opens the card that asks where questions are answered
+        if !launchedPlace, UserDefaults.standard.bool(forKey: "openAskPlace") {
+            launchedPlace = true
+            Task {
+                try? await Task.sleep(for: .milliseconds(900))
+                choosingPlace = true
+            }
+        }
         // screenshots: -openAsk "question" asks it once
         if let q = UserDefaults.standard.string(forKey: "openAsk") {
             if !q.isEmpty, session.turns(key).isEmpty { send(q) }
             return
         }
         #endif
+    }
+}
+
+/// Where questions are answered, in the card: My computer and This iPhone, the one in use ticked. A place that can't
+/// answer now is greyed and says why. A pick is kept for next time, and the card goes.
+private struct AskPlaceCard: View {
+    /// the place the next question will use
+    let used: AskPlace?
+    let connected: Bool
+    let pick: (AskPlace) -> Void
+    let close: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let onPhone = AskSession.onThisPhone
+        ModalCard(title: S.ask, close: close) {
+            VStack(alignment: .leading, spacing: CardLayout.buttonGap) {
+                CardOption(title: S.askMyComputer, detail: connected ? S.askComputerHasAll : S.askNotConnected,
+                           selected: used == .computer, action: { choose(.computer) }) {
+                    glyph("laptopcomputer")
+                }
+                .disabled(!connected)
+                .accessibilityIdentifier("ask-place-computer")
+                CardOption(title: S.askThisPhone, detail: onPhone ? nil : S.askNeedsModelAlone,
+                           selected: used == .phone, action: { choose(.phone) }) {
+                    glyph("iphone")
+                }
+                .disabled(!onPhone)
+                .accessibilityIdentifier("ask-place-phone")
+            }
+        }
+    }
+
+    /// at very large text the words have the row
+    @ViewBuilder private func glyph(_ symbol: String) -> some View {
+        if !typeSize.isAccessibilitySize {
+            Image(systemName: symbol)
+                .font(.body)
+                .foregroundStyle(Theme.muted)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func choose(_ place: AskPlace) {
+        pick(place)
+        close()
     }
 }
 

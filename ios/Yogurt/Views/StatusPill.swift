@@ -142,107 +142,61 @@ struct SyncedDevicesButton: View {
     }
 }
 
-/// What Home's computer button opens once paired: the computer this iPhone is paired with, how the two stand (connected or not, and when
-/// they last synced, in the same words as everywhere else), Sync now, and the way to Settings, where pairing lives.
+/// What Home's computer button opens once paired, in the card: the computer this iPhone is paired with and how the
+/// two stand (connected or not, and when they last synced, in the same words as everywhere else), and at the foot
+/// Settings, where pairing lives, beside Sync now.
 struct SyncSheet: View {
-    /// Settings was asked for: the sheet closes first
+    /// Settings was asked for: the card closes, and Settings opens under it
     let settings: () -> Void
+    let close: () -> Void
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var syncing = false
 
     var body: some View {
         let status = model.engine.status
         let large = typeSize.isAccessibilitySize
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
+        ModalCard(title: S.computer,
+                  primary: CardAction(title: S.syncNow, busy: syncing, identifier: "sync-now", action: sync),
+                  secondary: CardAction(title: S.settings, kind: .secondary, identifier: "sync-settings") {
+                      close()
+                      settings()
+                  },
+                  close: close) {
+            Group {
                 if large {
-                    // very large text: the title has a line of its own across the sheet (Done is over it), so it
-                    // breaks between words and not inside one
-                    WholeWords(text: S.computer)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Theme.heading)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                Group {
-                    if large {
-                        // the name, then how things stand, each across the whole box; the symbol sits over them
-                        VStack(alignment: .leading, spacing: 6) {
-                            Image(systemName: "laptopcomputer")
-                                .font(.body)
-                                .foregroundStyle(Theme.muted)
-                                .accessibilityHidden(true)
-                            details(status, large: true)
-                        }
-                    } else {
-                        HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: "laptopcomputer")
-                                .font(.body)
-                                .foregroundStyle(Theme.muted)
-                                .accessibilityHidden(true)
-                            details(status, large: false)
-                            Spacer(minLength: 0)
-                        }
+                    // the name, then how things stand, each across the whole box; the symbol sits over them
+                    VStack(alignment: .leading, spacing: 6) {
+                        Image(systemName: "laptopcomputer")
+                            .font(.body)
+                            .foregroundStyle(Theme.muted)
+                            .accessibilityHidden(true)
+                        details(status, large: true)
+                    }
+                } else {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "laptopcomputer")
+                            .font(.body)
+                            .foregroundStyle(Theme.muted)
+                            .accessibilityHidden(true)
+                        details(status, large: false)
+                        Spacer(minLength: 0)
                     }
                 }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("sync-status")
-
-                Button {
-                    syncing = true
-                    Task {
-                        await model.engine.syncNow()
-                        syncing = false
-                    }
-                } label: {
-                    row(S.syncNow, symbol: "arrow.triangle.2.circlepath", busy: syncing, large: large)
-                }
-                .buttonStyle(.plain)
-                .disabled(syncing)
-                .accessibilityIdentifier("sync-now")
-
-                Button {
-                    dismiss()
-                    settings()
-                } label: {
-                    row(S.settings, symbol: "gearshape", busy: false, large: large)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("sync-settings")
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .padding(.vertical, 12)
+            .cardField()
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("sync-status")
         }
-        .background(Theme.bg)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if large {
-                HStack {
-                    Spacer(minLength: 0)
-                    Button { dismiss() } label: {
-                        Text(S.done)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(Theme.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .background(Theme.bg)
-            } else {
-                SheetHeader(title: S.computer)
-            }
+    }
+
+    private func sync() {
+        syncing = true
+        Task {
+            await model.engine.syncNow()
+            syncing = false
         }
-        // at very large text the sheet is full height, and scrolls if it still needs to
-        .presentationDetents(large ? [.large] : [.medium])
     }
 
     /// The computer's name and how things stand. At very large text each has the whole width, breaks between words,
@@ -273,38 +227,6 @@ struct SyncSheet: View {
             }
         }
         .multilineTextAlignment(.leading)
-    }
-
-    private func row(_ title: String, symbol: String, busy: Bool, large: Bool) -> some View {
-        HStack(spacing: 12) {
-            // at very large text the words have the whole row
-            if !large {
-                Image(systemName: symbol)
-                    .font(.body)
-                    .foregroundStyle(Theme.accent)
-                    .accessibilityHidden(true)
-            }
-            if large {
-                // the words have the whole row: they wrap between words and never inside one
-                WholeWords(text: title)
-                    .font(.body)
-                    .foregroundStyle(Theme.accent)
-                    .multilineTextAlignment(.leading)
-                    .layoutPriority(1)
-            } else {
-                Text(title)
-                    .font(.body)
-                    .foregroundStyle(Theme.ink)
-                    .multilineTextAlignment(.leading)
-            }
-            Spacer(minLength: 8)
-            if busy { ProgressView().controlSize(.small) }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .contentShape(Rectangle())
     }
 
     private func computerName(_ status: ConnectionStatus) -> String? {

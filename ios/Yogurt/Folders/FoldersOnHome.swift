@@ -2,11 +2,12 @@ import SwiftUI
 import YogurtKit
 
 /// Home's quiet filter row with folders on the phone, and the place folders are made and looked after: All meetings,
-/// each folder with its dot and the Trash when it holds something scroll sideways; at the end of the row, always in
-/// reach and never scrolled away, one small button opens the list of folders, where each can be changed and a new one
-/// made. Pressing and holding a folder is the shortcut: Change icon, Rename and Delete, as its menu on the computer.
-/// Before the first folder exists the row is only "New folder" (with the Trash and All meetings when there is a Trash).
-/// With an older Yogurt on the computer, folders can't be made or changed from here, so neither is offered.
+/// each folder with its dot and the Trash when it holds something scroll sideways, whole chips only (a chip that is
+/// not wholly in the row is not drawn, so the row never ends in a folder's dot with no name); at the end of the row,
+/// always in reach and never scrolled away, one small button opens the list of folders, where each can be changed and
+/// a new one made. Pressing and holding a folder is the shortcut: Change icon, Rename and Delete, as its menu on the
+/// computer. Before the first folder exists the row is only "New folder" (with the Trash and All meetings when there
+/// is a Trash). With an older Yogurt on the computer, folders can't be made or changed from here, so neither is offered.
 struct HomeFolderRow: View {
     let folders: [Folder]
     /// folders can be made, changed and deleted from here
@@ -30,34 +31,31 @@ struct HomeFolderRow: View {
             // outside the scrolling part, so it is there however many folders there are
             if !folders.isEmpty { manageButton }
         }
-        .padding(.leading, -20)
-        .padding(.trailing, folders.isEmpty ? -20 : -12)
+        .padding(.trailing, folders.isEmpty ? 0 : -12)
     }
 
     private var chips: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 2) {
-                // with nothing to choose between, "All meetings" would be a filter of one
-                if !folders.isEmpty || hasTrash {
-                    chip(S.allMeetings, on: selected == nil && !trashSelected, action: pickAll)
-                        .accessibilityIdentifier("home-filter-all")
-                }
-                ForEach(folders) { folder in
-                    chip(folder.name, dot: folder.appearance.color, on: selected == folder.id) { pickFolder(folder.id) }
-                        .modifier(FolderEditMenu(on: canEdit, edit: { rename in edit(folder, rename) }, delete: { delete(folder) }))
-                        .accessibilityIdentifier("home-filter-\(folder.id)")
-                }
-                if hasTrash {
-                    chip(S.trash, on: trashSelected, action: pickTrash)
-                        .accessibilityIdentifier("home-filter-trash")
-                }
-                // the way to the first folder; after that, folders are made in the list the end button opens
-                if folders.isEmpty && canEdit { newButton }
+        ChipRow { room in
+            // with nothing to choose between, "All meetings" would be a filter of one
+            if !folders.isEmpty || hasTrash {
+                chip(S.allMeetings, on: selected == nil && !trashSelected, action: pickAll)
+                    .accessibilityIdentifier("home-filter-all")
+                    .wholeChip(in: room)
             }
-            .padding(.leading, 20)
-            .padding(.trailing, folders.isEmpty ? 20 : 8)
+            ForEach(folders) { folder in
+                chip(folder.name, dot: folder.appearance.color, on: selected == folder.id) { pickFolder(folder.id) }
+                    .modifier(FolderEditMenu(on: canEdit, edit: { rename in edit(folder, rename) }, delete: { delete(folder) }))
+                    .accessibilityIdentifier("home-filter-\(folder.id)")
+                    .wholeChip(in: room)
+            }
+            if hasTrash {
+                chip(S.trash, on: trashSelected, action: pickTrash)
+                    .accessibilityIdentifier("home-filter-trash")
+                    .wholeChip(in: room)
+            }
+            // the way to the first folder; after that, folders are made in the list the end button opens
+            if folders.isEmpty && canEdit { newButton.wholeChip(in: room) }
         }
-        .scrollIndicators(.hidden)
     }
 
     private func chip(_ name: String, dot: FolderColor? = nil, on: Bool, action: @escaping () -> Void) -> some View {
@@ -65,12 +63,14 @@ struct HomeFolderRow: View {
             HStack(spacing: 6) {
                 // the name is read first: the dot is quiet, and has its full colour only on the filter showing
                 if let dot { FolderDot(color: dot, quiet: !on) }
-                Text(name).lineLimit(1)
+                Text(name).lineLimit(1).truncationMode(.tail)
             }
             // quiet words in a row: only the one showing has a soft neutral fill, and the accent stays with Record
             .font(.footnote.weight(.medium))
             .foregroundStyle(on ? Theme.ink : Theme.muted)
             .padding(.horizontal, 11)
+            // room over and under the words at every text size, so the fill never crowds them
+            .padding(.vertical, 6)
             .frame(minHeight: 30)
             .background(on ? Theme.control : .clear, in: Capsule())
             .frame(minHeight: 44)
@@ -232,8 +232,9 @@ struct FolderPick: Identifiable {
     let meetingId: String
 }
 
-/// Home's folder sheets: the picker for one meeting, the folders list, the editor for a new folder or one the row's
-/// menu picked, and the question before a folder is deleted. None opens with folders off.
+/// What Home opens for folders: the card to pick one meeting's folders, the folders list (a sheet: it is a list),
+/// the card for a new folder or one the row's menu picked, and the question before a folder is deleted. None opens
+/// with folders off.
 struct HomeFolderSheets: ViewModifier {
     @Binding var picking: FolderPick?
     @Binding var showFolders: Bool
@@ -244,38 +245,19 @@ struct HomeFolderSheets: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: $picking) { pick in FolderPickerSheet(meetingId: pick.meetingId) }
+            .modalCard(item: $picking) { pick, close in FolderPickerSheet(meetingId: pick.meetingId, close: close) }
             .sheet(isPresented: $showFolders) { FoldersSheet(open: open) }
-            .sheet(item: $editing) { draft in FolderEditView(draft: draft) }
+            .modalCard(item: $editing) { draft, close in FolderEditView(draft: draft, close: close) }
             .modifier(FolderDeleteQuestion(folder: $deleting))
     }
 }
 
-/// Asks before a folder is deleted, in the edit screen's own words: it says the folder is deleted on the computer too
-/// (when one is paired) and that its meetings stay.
+/// Asks before a folder is deleted, in a card, in the edit card's own words: it says the folder is deleted on the
+/// computer too (when one is paired) and that its meetings stay.
 struct FolderDeleteQuestion: ViewModifier {
     @Binding var folder: Folder?
-    @Environment(AppModel.self) private var model
-    @State private var failed = false
-
-    /// up while there is a folder to ask about
-    private var asking: Binding<Bool> {
-        Binding(get: { folder != nil }, set: { on in if !on { folder = nil } })
-    }
 
     func body(content: Content) -> some View {
-        content
-            .confirmationDialog(folder.map { S.deleteFolderTitle($0.name) } ?? "", isPresented: asking,
-                                titleVisibility: .visible, presenting: folder) { picked in
-                Button(S.deleteFolder, role: .destructive) {
-                    do { try model.deleteFolder(picked) } catch { failed = true }
-                }
-                Button(S.cancel, role: .cancel) {}
-            } message: { _ in
-                Text(model.deleteFolderBody)
-            }
-            .alert(S.cantDeleteFolder, isPresented: $failed) {
-                Button(S.done, role: .cancel) {}
-            }
+        content.modalCard(item: $folder) { picked, close in FolderDeleteCard(folder: picked, close: close) }
     }
 }

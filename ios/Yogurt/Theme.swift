@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import YogurtKit
 
 /// Desktop Yogurt's tokens (app/src/renderer/src/styles.css, the main window's `:root:not(.widget)` palette and its dark
 /// twin), so the phone reads as the same app.
@@ -407,66 +408,490 @@ struct UnderlineTabStyle: ButtonStyle {
     }
 }
 
-/// An inline sheet heading that can wrap at larger text sizes. At very large text a title that does not fit on one
-/// line beside the button gets a line of its own under it, across the sheet, with every word whole.
+/// A sheet's heading, drawn as a card's title row is: the title, wrapping between words at larger text sizes, and the
+/// small round close mark after it.
 struct SheetHeader: View {
     let title: String
+    /// what VoiceOver calls the close mark
     var dismissLabel = S.done
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Group {
-            if typeSize.isAccessibilitySize {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        Text(title)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(Theme.heading)
-                            .lineLimit(1)
-                            .fixedSize()
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer(minLength: 0)
-                        done
-                    }
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 0) {
-                            Spacer(minLength: 0)
-                            done
-                        }
-                        WholeWords(text: title)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(Theme.heading)
-                            .accessibilityAddTraits(.isHeader)
-                    }
-                }
-            } else {
-                HStack(spacing: 12) {
-                    Text(title)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Theme.heading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityAddTraits(.isHeader)
-                    done.layoutPriority(1)
-                }
-            }
+        HStack(alignment: .center, spacing: 8) {
+            WholeWords(text: title)
+                .font(.headline)
+                .foregroundStyle(Theme.heading)
+                .accessibilityAddTraits(.isHeader)
+            CardCloseButton(label: dismissLabel) { dismiss() }
+                .layoutPriority(1)
         }
-        .padding(.horizontal, 20)
+        .padding(.leading, CardLayout.titleInset)
+        .padding(.trailing, CardLayout.titleInset - (44 - CardLayout.closeMark) / 2)
         .padding(.top, 8)
         .padding(.bottom, 4)
         .background(Theme.bg)
     }
+}
 
-    /// The way out of a sheet, in plain ink: closing is never the screen's one thing to do, so it is not the accent.
-    private var done: some View {
-        Button { dismiss() } label: {
-            Text(dismissLabel)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(Theme.ink)
-                .frame(minWidth: 44, minHeight: 44)
+// MARK: - The card
+
+/// The small round close mark at the end of a card's or a sheet's title row. The mark is small; its place to tap is
+/// the usual 44 points.
+struct CardCloseButton: View {
+    /// what VoiceOver calls it
+    var label = S.close
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(Theme.muted)
+                .frame(width: CardLayout.closeMark, height: CardLayout.closeMark)
+                .background(Theme.control, in: Circle())
+                .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+/// One button at the foot of a card.
+struct CardAction {
+    enum Kind { case primary, secondary, destructive }
+
+    let title: String
+    var kind: Kind = .primary
+    var disabled = false
+    /// at work: a spinner stands beside the words, and a second tap does nothing
+    var busy = false
+    var identifier = ""
+    let action: () -> Void
+}
+
+/// A card's button, a capsule as wide as it is given. The one thing to do is the app's violet, lit from the top as
+/// the Record bar is; the other is a quiet neutral; a thing that deletes is the red. Each gives a little under the
+/// thumb and springs back.
+struct CardButtonStyle: ButtonStyle {
+    var kind: CardAction.Kind = .primary
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(kind == .secondary ? .medium : .semibold))
+            .foregroundStyle(ink)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: CardLayout.control)
+            .background(fill, in: Capsule())
+            .overlay {
+                if kind == .secondary { Capsule().strokeBorder(Theme.line, lineWidth: 1) }
+            }
+            .shadow(color: kind == .primary && enabled ? Theme.accent.opacity(0.28) : Color.clear, radius: 7, x: 0, y: 4)
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.88 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+            .animation(.spring(response: 0.24, dampingFraction: 0.62), value: configuration.isPressed)
+    }
+
+    private var ink: Color {
+        switch kind {
+        case .secondary: Theme.ink
+        case .primary: enabled ? Theme.onAccent : Theme.accent
+        case .destructive: Theme.onAccent
+        }
+    }
+
+    private var fill: AnyShapeStyle {
+        switch kind {
+        case .secondary: AnyShapeStyle(Theme.control)
+        case .primary: enabled ? AnyShapeStyle(Theme.accentFill) : AnyShapeStyle(Theme.accentSoft)
+        case .destructive: AnyShapeStyle(Theme.danger)
+        }
+    }
+}
+
+/// The thin rule under a card's title and over its buttons.
+struct CardRule: View {
+    var body: some View {
+        Rectangle()
+            .fill(Theme.line)
+            .frame(height: 1)
+            .padding(.horizontal, CardLayout.titleInset)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A card's plain words: what a question is asking, or, in red, what went wrong.
+struct CardText: View {
+    let text: String
+    var problem = false
+
+    var body: some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(problem ? Theme.danger : Theme.written)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension View {
+    /// The look of a field or a row in a card: set in from the card's edge, rounded, on the floating surface's own
+    /// colour with a thin edge. The edge is the accent while the field is being typed in, or the row is the one chosen.
+    func cardField(lit: Bool = false) -> some View {
+        self
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: CardLayout.control, alignment: .leading)
+            .background(Theme.float, in: RoundedRectangle(cornerRadius: CardLayout.controlRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: CardLayout.controlRadius, style: .continuous)
+                    .strokeBorder(lit ? Theme.accent : Theme.line, lineWidth: lit ? 1.5 : 1)
+                    .allowsHitTesting(false)
+            }
+    }
+}
+
+/// One thing to choose in a card: a row drawn as a field is, with what it is at the front, its name, a quiet line
+/// under the name when there is more to say, and a tick at the end when it is the one chosen. `accent` is for a row
+/// that does something rather than being chosen, like New folder.
+struct CardOption<Icon: View>: View {
+    let title: String
+    var detail: String? = nil
+    var selected = false
+    var accent = false
+    let action: () -> Void
+    @ViewBuilder let icon: () -> Icon
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: 12) {
+                icon()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(accent ? Theme.accent : Theme.ink)
+                    if let detail {
+                        Text(detail)
+                            .font(.footnote)
+                            .foregroundStyle(Theme.muted)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Image(systemName: "checkmark")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Theme.accent)
+                    .opacity(selected ? 1 : 0)
+                    .scaleEffect(selected || reduceMotion ? 1 : 0.4)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 8)
+            .cardField(lit: selected)
+            .contentShape(Rectangle())
+            .opacity(enabled ? 1 : 0.5)
+        }
+        .buttonStyle(.plain)
+        .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.6), value: selected)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// The card itself: a compact title row with the small round close mark, a thin rule, what the card holds, and at
+/// its foot a quiet button and the one thing to do side by side as capsules (one above the other at very large text,
+/// the thing to do first). It is as tall as what it holds; when that is more than the screen has room for (very large
+/// text, a long list, a small iPhone with the keyboard up) the middle scrolls and the title and the buttons stay.
+/// On glass where the system has it, and on the system's material before that.
+struct ModalCard<Content: View>: View {
+    let title: String
+    var primary: CardAction? = nil
+    var secondary: CardAction? = nil
+    let close: () -> Void
+    @ViewBuilder let content: () -> Content
+    /// how tall what the card holds is, once measured: the card is no taller, and the middle scrolls when the
+    /// screen has less room than that
+    @State private var contentHeight: CGFloat = .infinity
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 8) {
+                WholeWords(text: title)
+                    .font(.headline)
+                    .foregroundStyle(Theme.heading)
+                    .accessibilityAddTraits(.isHeader)
+                CardCloseButton(action: close)
+                    .layoutPriority(1)
+                    .accessibilityIdentifier("card-close")
+            }
+            .padding(.leading, CardLayout.titleInset)
+            .padding(.trailing, CardLayout.titleInset - (44 - CardLayout.closeMark) / 2)
+            .padding(.vertical, 6)
+            .frame(minHeight: CardLayout.titleRow)
+            CardRule()
+            ScrollView {
+                content()
+                    .padding(.horizontal, CardLayout.padding)
+                    .padding(.top, CardLayout.gap)
+                    .padding(.bottom, CardLayout.padding)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.height
+                    } action: { height in
+                        // at once: the card is as tall as what it holds, never on its way there
+                        var still = Transaction()
+                        still.disablesAnimations = true
+                        withTransaction(still) { contentHeight = height }
+                    }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+            .frame(maxHeight: contentHeight)
+            if primary != nil || secondary != nil {
+                CardRule()
+                buttons
+                    .padding(.horizontal, CardLayout.padding)
+                    .padding(.top, CardLayout.gap)
+                    .padding(.bottom, CardLayout.padding)
+            }
+        }
+        .modifier(CardSurface())
+        .tint(Theme.accent)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        if typeSize.isAccessibilitySize {
+            // the words need the card's whole width: the thing to do, then the way out under it
+            VStack(spacing: CardLayout.buttonGap) {
+                if let primary { button(primary) }
+                if let secondary { button(secondary) }
+            }
+        } else {
+            HStack(spacing: CardLayout.buttonGap) {
+                if let secondary { button(secondary) }
+                if let primary { button(primary) }
+            }
+        }
+    }
+
+    private func button(_ act: CardAction) -> some View {
+        Button(action: act.action) {
+            HStack(spacing: 8) {
+                if act.busy { ProgressView().controlSize(.small) }
+                if typeSize.isAccessibilitySize {
+                    WholeWords(text: act.title, alignment: .center)
+                } else {
+                    Text(act.title)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.75)
+                }
+            }
+        }
+        .buttonStyle(CardButtonStyle(kind: act.kind))
+        .disabled(act.disabled || act.busy)
+        .accessibilityIdentifier(act.identifier)
+    }
+}
+
+/// What a card is made of: glass in the card's shape where the system has it, tinted toward the app's own floating
+/// surface so its words read the same over any screen; before that, the system's material with a thin edge and a
+/// soft shadow.
+private struct CardSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: CardLayout.radius, style: .continuous)
+        // what scrolls in the card stays inside its corners
+        let held = content.clipShape(shape)
+        if #available(iOS 26.0, *) {
+            held.glassEffect(.regular.tint(Theme.float.opacity(0.6)), in: shape)
+        } else {
+            held
+                .background {
+                    shape.fill(.regularMaterial)
+                        .shadow(color: Color.black.opacity(0.16), radius: 24, x: 0, y: 10)
+                }
+                .overlay {
+                    shape.strokeBorder(Theme.line.opacity(0.7), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+        }
+    }
+}
+
+extension View {
+    /// Opens a card over the screen while there is something for it to show. The card floats over what is behind,
+    /// which dims a little; it goes on its close mark, a tap beside it, a pull down, or VoiceOver's escape. `card`
+    /// is given the thing to show and the way to close, which it calls when its own work is done.
+    func modalCard<Item: Identifiable, Card: View>(item: Binding<Item?>, dims: Bool = true,
+                                                   @ViewBuilder card: @escaping (Item, @escaping () -> Void) -> Card) -> some View {
+        modifier(ModalCardPresenter(item: item, dims: dims, card: card))
+    }
+
+    /// The same, for a card that is simply up or not.
+    func modalCard<Card: View>(isPresented: Binding<Bool>, dims: Bool = true,
+                               @ViewBuilder card: @escaping (@escaping () -> Void) -> Card) -> some View {
+        let flag = Binding<CardFlag?>(get: { isPresented.wrappedValue ? CardFlag() : nil },
+                                      set: { if $0 == nil { isPresented.wrappedValue = false } })
+        return modifier(ModalCardPresenter(item: flag, dims: dims) { _, close in card(close) })
+    }
+}
+
+private struct CardFlag: Identifiable {
+    let id = 0
+}
+
+/// Puts the card up in a see-through cover over the whole screen, so it is over sheets and bars too and VoiceOver
+/// keeps to it. The cover itself comes and goes without the system's slide: the card and the dimming have their own
+/// way of arriving and leaving.
+private struct ModalCardPresenter<Item: Identifiable, Card: View>: ViewModifier {
+    @Binding var item: Item?
+    let dims: Bool
+    let card: (Item, @escaping () -> Void) -> Card
+    /// what the cover shows: it follows `item`
+    @State private var shown: Item?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: item?.id, initial: true) { _, _ in follow() }
+            .fullScreenCover(item: $shown, onDismiss: { item = nil }) { showing in
+                CardStage(dims: dims, done: { item = nil }) { close in card(showing, close) }
+                    .presentationBackground(.clear)
+            }
+    }
+
+    private func follow() {
+        guard shown?.id != item?.id else { return }
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { shown = item }
+    }
+}
+
+/// Where a card stands and how it moves: at the foot of the screen, held in from the edges, just above the keyboard
+/// when that is up. It rises a little as it arrives, with a soft spring, and sinks as it goes; with Reduce Motion it
+/// only fades. A pull down moves it with the finger and, far enough, puts it away.
+private struct CardStage<Card: View>: View {
+    let dims: Bool
+    /// the card has gone: the cover can go
+    let done: () -> Void
+    let card: (@escaping () -> Void) -> Card
+    @State private var up = false
+    @State private var leaving = false
+    @State private var pulled: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        GeometryReader { room in
+            ZStack(alignment: .bottom) {
+                Color.black.opacity(up && dims ? (scheme == .dark ? 0.5 : 0.26) : 0)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: close)
+                    .ignoresSafeArea()
+                    .accessibilityHidden(true)
+                card(close)
+                    .frame(maxWidth: 560)
+                    .padding(.horizontal, CardLayout.inset)
+                    .padding(.top, CardLayout.inset)
+                    .padding(.bottom, CardLayout.bottomGap(safeAreaBottom: room.safeAreaInsets.bottom))
+                    .offset(y: offset)
+                    .scaleEffect(up || reduceMotion ? 1 : 0.97, anchor: .bottom)
+                    .opacity(up ? 1 : 0)
+                    .gesture(pull)
+            }
+            .frame(width: room.size.width, height: room.size.height, alignment: .bottom)
+        }
+        .onAppear {
+            withAnimation(reduceMotion ? .easeOut(duration: 0.18) : .spring(response: 0.38, dampingFraction: 0.78)) { up = true }
+        }
+        .accessibilityAction(.escape, close)
+    }
+
+    private var offset: CGFloat {
+        if up || reduceMotion { return pulled }
+        return pulled + 36
+    }
+
+    private var pull: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { drag in
+                pulled = max(0, drag.translation.height)
+            }
+            .onEnded { drag in
+                if CardLayout.pullCloses(moved: drag.translation.height, heading: drag.predictedEndTranslation.height) {
+                    close()
+                } else {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { pulled = 0 }
+                }
+            }
+    }
+
+    private func close() {
+        guard !leaving else { return }
+        leaving = true
+        withAnimation(.easeIn(duration: CardLayout.leave)) { up = false }
+        Task {
+            try? await Task.sleep(for: .milliseconds(Int(CardLayout.leave * 1000)))
+            done()
+        }
+    }
+}
+
+// MARK: - Chips in a row
+
+/// A row of chips that scrolls sideways and only ever shows whole chips. It comes to rest with a chip at its leading
+/// edge, and a chip that is not wholly inside the row is not drawn at all, so the row never ends in a sliver of one
+/// (a folder's dot with no name). `chips` is given the row's width, to hand to each chip's `wholeChip(in:)`.
+struct ChipRow<Chips: View>: View {
+    var spacing: CGFloat = 2
+    @ViewBuilder let chips: (CGFloat) -> Chips
+    @State private var room: CGFloat = .infinity
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: spacing) { chips(room) }
+                .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
+        .scrollIndicators(.hidden)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { width in
+            room = width
+        }
+    }
+}
+
+extension View {
+    /// One chip in a `ChipRow`: never wider than the row (a name too long for it, at very large text, ends in an
+    /// ellipsis), and drawn only while the whole of it is inside the row.
+    func wholeChip(in room: CGFloat) -> some View {
+        WidthCap(cap: room) { self }
+            .scrollTransition(.animated(.easeOut(duration: 0.12)).threshold(.visible(0.98)), axis: .horizontal) { chip, phase in
+                chip.opacity(phase.isIdentity ? 1 : 0)
+            }
+    }
+}
+
+/// At most `cap` wide: what it holds keeps its own width up to that, and beyond it is given `cap` to fit into.
+private struct WidthCap: Layout {
+    let cap: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let view = subviews.first else { return .zero }
+        let own = view.sizeThatFits(ProposedViewSize(width: nil, height: proposal.height))
+        if own.width <= cap { return own }
+        return view.sizeThatFits(ProposedViewSize(width: cap, height: proposal.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading,
+                              proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
     }
 }

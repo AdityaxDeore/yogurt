@@ -1,201 +1,197 @@
 import SwiftUI
 import YogurtKit
 
-/// A new folder, or one being changed: its name, icon and colour (the computer's sets), and Delete for one that exists.
-/// Deleting asks first, and says the folder is deleted on the computer too and that its meetings stay.
+/// A new folder, or one being changed, in the card: its name in a field, its icon and colour (the computer's sets) on
+/// one grid of eight across, so the 24 icons are three rows and the eight colours the row under them, and at the foot
+/// Cancel beside the one thing to do. The name's field shows the icon in its colour as they are picked. A folder that
+/// exists has a quiet Delete under the colours; it asks first, in the same card, and says the folder is deleted on
+/// the computer too and that its meetings stay.
 struct FolderEditView: View {
     let draft: FolderDraft
     /// a new folder was made
     let made: (Folder) -> Void
+    let close: () -> Void
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @State private var name: String
     @State private var appearance: FolderAppearance
     @State private var confirmDelete = false
     @State private var problem: String?
+    /// the card has opened: coming back from the question about deleting is not opening it again
+    @State private var opened = false
     @FocusState private var nameFocused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(draft: FolderDraft, made: @escaping (Folder) -> Void = { _ in }) {
+    init(draft: FolderDraft, made: @escaping (Folder) -> Void = { _ in }, close: @escaping () -> Void) {
         self.draft = draft
         self.made = made
+        self.close = close
         _name = State(initialValue: draft.folder?.name ?? "")
         _appearance = State(initialValue: draft.folder?.appearance ?? FolderAppearance.standard)
     }
 
     var body: some View {
-        let blank = Folder.name(name).isEmpty
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    nameField
-                    heading(S.folderIcon)
-                    iconGrid
-                    heading(S.folderColor)
-                    colorGrid
-                    if let problem {
-                        Text(problem)
-                            .font(.footnote)
-                            .foregroundStyle(Theme.danger)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 16)
-                            .accessibilityIdentifier("folder-problem")
-                    }
-                    if draft.folder != nil { deleteButton }
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 32)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .background(Theme.bg)
-            .navigationTitle(draft.folder == nil ? S.newFolder : S.folder)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                // The system's own two places for a sheet's buttons, with the system's roles, so each iOS draws them
-                // as it draws its own: from iOS 26 a close mark and a tinted tick, before that the words "Cancel" and
-                // "Save". Cancel is plain ink; the tick is the screen's one accent and is dimmed until there is a name.
-                ToolbarItem(placement: .cancellationAction) {
-                    if #available(iOS 26.0, *) {
-                        Button(role: .cancel) { dismiss() } label: {
-                            Label(S.cancel, systemImage: "xmark")
-                        }
-                        .tint(Theme.ink)
-                        .accessibilityIdentifier("folder-cancel")
-                    } else {
-                        Button(S.cancel, role: .cancel) { dismiss() }
-                            .tint(Theme.ink)
-                            .accessibilityIdentifier("folder-cancel")
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    if #available(iOS 26.0, *) {
-                        Button(role: .confirm) { save() } label: {
-                            Label(draft.folder == nil ? S.createFolder : S.save, systemImage: "checkmark")
-                        }
-                        .disabled(blank)
-                        .accessibilityIdentifier("folder-save")
-                    } else {
-                        Button(S.save) { save() }
-                            .fontWeight(.semibold)
-                            .disabled(blank)
-                            .accessibilityIdentifier("folder-save")
-                    }
-                }
+        Group {
+            if confirmDelete, let folder = draft.folder {
+                // the question takes the editor's place in the card; Cancel brings the editor back
+                FolderDeleteCard(folder: folder, back: { withAnimation(.easeOut(duration: 0.18)) { confirmDelete = false } },
+                                 close: close)
+            } else {
+                editor
             }
         }
-        .tint(Theme.accent)
         .onAppear(perform: appeared)
+    }
+
+    private var editor: some View {
+        let blank = Folder.name(name).isEmpty
+        return ModalCard(title: draft.folder == nil ? S.newFolder : S.folder,
+                         primary: CardAction(title: draft.folder == nil ? S.createFolder : S.save, disabled: blank,
+                                             identifier: "folder-save", action: save),
+                         secondary: CardAction(title: S.cancel, kind: .secondary, identifier: "folder-cancel", action: close),
+                         close: close) {
+            VStack(alignment: .leading, spacing: CardLayout.gap) {
+                nameField
+                iconGrid
+                colorGrid
+                if let problem {
+                    CardText(text: problem, problem: true)
+                        .accessibilityIdentifier("folder-problem")
+                }
+                if draft.folder != nil { deleteButton }
+            }
+            .sensoryFeedback(.selection, trigger: appearance)
+        }
     }
 
     private var nameField: some View {
         HStack(spacing: 10) {
             FolderGlyph(appearance: appearance)
                 .font(.body)
+                .frame(minWidth: 24)
             TextField(S.folderName, text: $name)
                 .focused($nameFocused)
                 .submitLabel(.done)
-                .onSubmit { nameFocused = false }
+                // Return is the card's one thing to do once there is a name; before that it puts the keyboard away
+                .onSubmit {
+                    if Folder.name(name).isEmpty { nameFocused = false } else { save() }
+                }
                 .foregroundStyle(Theme.ink)
                 .accessibilityIdentifier("folder-name")
         }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 50)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .cardField(lit: nameFocused)
+        .animation(.easeOut(duration: 0.12), value: nameFocused)
     }
 
-    private func heading(_ title: String) -> some View {
-        Text(title)
-            .font(.caption.weight(.semibold))
-            .textCase(.uppercase)
-            .tracking(0.6)
-            .foregroundStyle(Theme.muted)
-            .padding(.top, 24)
-            .padding(.bottom, 10)
-            .accessibilityAddTraits(.isHeader)
+    /// How many stand in a row. The icons and the colours share it, so each colour stands under a column of icons.
+    private var across: Int { CardLayout.swatchColumns(largeText: typeSize.isAccessibilitySize) }
+
+    /// Rows of `across`, each cell as wide as the next: every row is full (24 icons, eight colours).
+    private func grid<Item: Hashable, Cell: View>(_ items: [Item], @ViewBuilder cell: @escaping (Item) -> Cell) -> some View {
+        let count = across
+        let rows = stride(from: 0, to: items.count, by: count).map { Array(items[$0..<min($0 + count, items.count)]) }
+        return VStack(spacing: 6) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 6) {
+                    ForEach(row, id: \.self) { item in
+                        cell(item).frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
     }
 
-    /// A fixed number across, so every row is full: the 24 icons are four rows of six (eight of three at very large
-    /// text, where six would not have room), and the eight colours one row (two of four at very large text).
-    private func columns(_ count: Int, spacing: CGFloat) -> [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: spacing), count: count)
+    /// How a pick settles in: with a small spring, or at once with Reduce Motion.
+    private var pick: Animation? {
+        reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.6)
     }
 
     private var iconGrid: some View {
-        LazyVGrid(columns: columns(typeSize.isAccessibilitySize ? 3 : 6, spacing: 8), spacing: 8) {
-            ForEach(FolderIcon.allCases, id: \.self) { icon in
-                let on = appearance.icon == icon
-                Button { appearance.icon = icon } label: {
+        grid(FolderIcon.allCases) { icon in iconTile(icon) }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(S.folderIcon)
+    }
+
+    /// One icon: plain on the card, and on a soft tile of the folder's colour with an edge when it is the one picked.
+    private func iconTile(_ icon: FolderIcon) -> some View {
+        let on = appearance.icon == icon
+        return Button { appearance.icon = icon } label: {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(on ? FolderStyle.tint(appearance.color) : Color.clear)
+                .aspectRatio(1, contentMode: .fit)
+                .overlay {
                     FolderStyle.image(icon)
-                        .font(.body)
+                        .font(.callout)
                         .foregroundStyle(on ? FolderStyle.ink(appearance.color) : Theme.muted)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(on ? FolderStyle.tint(appearance.color) : Theme.card,
-                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .overlay {
-                            if on {
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .strokeBorder(FolderStyle.ink(appearance.color), lineWidth: 1.5)
-                            }
-                        }
-                        .contentShape(Rectangle())
+                        .scaleEffect(on && !reduceMotion ? 1.12 : 1)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(icon.label)
-                .accessibilityAddTraits(on ? .isSelected : [])
-                .accessibilityIdentifier("folder-icon-\(icon.rawValue)")
-            }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(FolderStyle.ink(appearance.color), lineWidth: 1.5)
+                        .opacity(on ? 1 : 0)
+                }
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .animation(pick, value: on)
+        .accessibilityLabel(icon.label)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("folder-icon-\(icon.rawValue)")
     }
 
     private var colorGrid: some View {
-        LazyVGrid(columns: columns(typeSize.isAccessibilitySize ? 4 : 8, spacing: 0), spacing: 8) {
-            ForEach(FolderColor.allCases, id: \.self) { color in
-                let on = appearance.color == color
-                Button { appearance.color = color } label: {
+        grid(FolderColor.allCases) { color in colorDot(color) }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(S.folderColor)
+    }
+
+    /// One colour: a dot, with a ring of its own colour round it when it is the one picked. At very large text the
+    /// columns are wide, and the dot stops growing at the size of a place to tap.
+    private func colorDot(_ color: FolderColor) -> some View {
+        let on = appearance.color == color
+        return Button { appearance.color = color } label: {
+            Circle()
+                .fill(FolderStyle.ink(color))
+                .padding(on ? 5 : 6)
+                .overlay {
                     Circle()
-                        .fill(FolderStyle.ink(color))
-                        .frame(width: 26, height: 26)
-                        .padding(6)
-                        .overlay {
-                            if on { Circle().strokeBorder(FolderStyle.ink(color), lineWidth: 2) }
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
+                        .strokeBorder(FolderStyle.ink(color), lineWidth: 2)
+                        .opacity(on ? 1 : 0)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(color.label)
-                .accessibilityAddTraits(on ? .isSelected : [])
-                .accessibilityIdentifier("folder-color-\(color.rawValue)")
-            }
+                .aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: 44)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .animation(pick, value: on)
+        .accessibilityLabel(color.label)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("folder-color-\(color.rawValue)")
     }
 
     private var deleteButton: some View {
         Button(role: .destructive) {
             nameFocused = false
-            confirmDelete = true
+            problem = nil
+            withAnimation(.easeOut(duration: 0.18)) { confirmDelete = true }
         } label: {
-            Text(S.deleteFolder)
-                .font(.body.weight(.medium))
+            Label(S.deleteFolder, systemImage: "trash")
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(Theme.danger)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .multilineTextAlignment(.leading)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.top, 28)
+        // a full-height place to tap, without pushing the card's foot away
+        .padding(.vertical, -8)
         .accessibilityIdentifier("folder-delete")
-        // asked from the button itself, so the question comes up where the button is, at the foot
-        .confirmationDialog(S.deleteFolderTitle(draft.folder?.name ?? ""), isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button(S.deleteFolder, role: .destructive) { delete() }
-            Button(S.cancel, role: .cancel) {}
-        } message: {
-            Text(model.deleteFolderBody)
-        }
     }
 
     private func appeared() {
+        guard !opened else { return }
+        opened = true
         // a new folder, and one being renamed, start with the keyboard up, on the name
         if draft.folder == nil || draft.rename { nameFocused = true }
         #if DEBUG
@@ -217,7 +213,7 @@ struct FolderEditView: View {
                 let folder = try model.createFolder(name: name, appearance: appearance)
                 made(folder)
             }
-            dismiss()
+            close()
         } catch {
             if let folder = draft.folder {
                 problem = Folder.name(name) != folder.name ? S.cantRenameFolder : S.cantChangeFolderIcon
@@ -226,12 +222,38 @@ struct FolderEditView: View {
             }
         }
     }
+}
+
+/// The question before a folder is deleted, as a card: the folder's name in the title, what deleting does (with a
+/// computer paired, that the folder goes there too; either way, that its meetings stay), Cancel and the red Delete.
+/// When deleting fails the card stays and says so.
+struct FolderDeleteCard: View {
+    let folder: Folder
+    /// Cancel, when the question stands in another card's place: back to that card. Else Cancel closes.
+    var back: (() -> Void)? = nil
+    let close: () -> Void
+    @Environment(AppModel.self) private var model
+    @State private var problem: String?
+
+    var body: some View {
+        ModalCard(title: S.deleteFolderTitle(folder.name),
+                  primary: CardAction(title: S.deleteFolder, kind: .destructive, identifier: "folder-delete-confirm", action: delete),
+                  secondary: CardAction(title: S.cancel, kind: .secondary, identifier: "folder-delete-cancel", action: back ?? close),
+                  close: close) {
+            VStack(alignment: .leading, spacing: CardLayout.gap) {
+                CardText(text: model.deleteFolderBody)
+                if let problem {
+                    CardText(text: problem, problem: true)
+                        .accessibilityIdentifier("folder-problem")
+                }
+            }
+        }
+    }
 
     private func delete() {
-        guard let folder = draft.folder else { return }
         do {
             try model.deleteFolder(folder)
-            dismiss()
+            close()
         } catch {
             problem = S.cantDeleteFolder
         }

@@ -27,6 +27,8 @@ struct NoteView: View {
     /// folders on the phone: the folder picker, from the pills under the title or the menu
     @State private var pickingFolder = false
     @State private var newTitle = ""
+    /// the launch arguments that open a card have been read
+    @State private var launched = false
     @State private var toast: String?
     @State private var toastTask: Task<Void, Never>?
     /// read off the main thread, again each time sync lands something
@@ -111,28 +113,39 @@ struct NoteView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { menu(meeting, folders: folders, inFolders: inFolders) }
         }
-        .alert(S.deleteAudioQuestion, isPresented: $confirmDeleteAudio) {
-            Button(S.cancel, role: .cancel) {}
-            Button(S.deleteAudio, role: .destructive) {
-                do { try player.deleteAudio(meetingId: meetingId, model: model) }
-                catch { say(S.deleteAudioFailed) }
+        // the question before the audio is deleted, in the card
+        .modalCard(isPresented: $confirmDeleteAudio) { close in
+            ModalCard(title: S.deleteAudioQuestion,
+                      primary: CardAction(title: S.deleteAudio, kind: .destructive, identifier: "delete-audio-confirm") {
+                          do { try player.deleteAudio(meetingId: meetingId, model: model) }
+                          catch { say(S.deleteAudioFailed) }
+                          close()
+                      },
+                      secondary: CardAction(title: S.cancel, kind: .secondary, identifier: "delete-audio-cancel", action: close),
+                      close: close) {
+                VStack(alignment: .leading, spacing: CardLayout.gap) {
+                    CardText(text: S.deleteAudioBody)
+                    if model.store.awaitsFirstUpload(meetingId) { CardText(text: S.unsyncedAudioBody) }
+                }
             }
-        } message: {
-            let unsent = model.store.awaitsFirstUpload(meetingId)
-            Text(unsent ? S.deleteAudioBody + "\n\n" + S.unsyncedAudioBody : S.deleteAudioBody)
         }
-        .alert(S.renameTitle, isPresented: $renaming) {
-            TextField(S.title, text: $newTitle)
-            Button(S.save) {
-                let title = Op.title(newTitle)
+        // the meeting's title, in the card: the keyboard is up on it, and Return saves
+        .modalCard(isPresented: $renaming) { close in
+            RenameCard(title: newTitle, close: close) { typed in
+                let title = Op.title(typed)
                 if !title.isEmpty, title != meeting.title { change(Op(kind: .rename, meetingId: meetingId, title: title)) }
             }
-            Button(S.cancel, role: .cancel) {}
         }
-        .sheet(isPresented: $pickingFolder) { FolderPickerSheet(meetingId: meetingId) }
+        .modalCard(isPresented: $pickingFolder) { close in FolderPickerSheet(meetingId: meetingId, close: close) }
         .onAppear {
             #if DEBUG
             if tab == nil, let t = UserDefaults.standard.string(forKey: "openTab") { tab = Tab(rawValue: t) }
+            // for captures: `-renameMeeting YES` and `-confirmDeleteAudio YES` open those cards over the note
+            if !launched {
+                launched = true
+                if UserDefaults.standard.bool(forKey: "renameMeeting") { newTitle = meeting.title; renaming = true }
+                if UserDefaults.standard.bool(forKey: "confirmDeleteAudio") { confirmDeleteAudio = true }
+            }
             #endif
         }
     }
@@ -405,6 +418,45 @@ struct NoteView: View {
         } else if let toast {
             NoteToast(text: toast)
         }
+    }
+}
+
+/// A meeting's title being changed, in the card: one field with the title in it and the keyboard up, Cancel and Save.
+/// Return saves. A title of nothing but spaces can't be saved.
+private struct RenameCard: View {
+    let close: () -> Void
+    let save: (String) -> Void
+    @State private var text: String
+    @FocusState private var focused: Bool
+
+    init(title: String, close: @escaping () -> Void, save: @escaping (String) -> Void) {
+        self.close = close
+        self.save = save
+        _text = State(initialValue: title)
+    }
+
+    private var blank: Bool { Op.title(text).isEmpty }
+
+    var body: some View {
+        ModalCard(title: S.renameTitle,
+                  primary: CardAction(title: S.save, disabled: blank, identifier: "rename-save", action: done),
+                  secondary: CardAction(title: S.cancel, kind: .secondary, identifier: "rename-cancel", action: close),
+                  close: close) {
+            TextField(S.title, text: $text)
+                .focused($focused)
+                .submitLabel(.done)
+                .onSubmit { if blank { focused = false } else { done() } }
+                .foregroundStyle(Theme.ink)
+                .accessibilityIdentifier("rename-title")
+                .cardField(lit: focused)
+                .animation(.easeOut(duration: 0.12), value: focused)
+        }
+        .onAppear { focused = true }
+    }
+
+    private func done() {
+        save(text)
+        close()
     }
 }
 

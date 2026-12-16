@@ -56,12 +56,29 @@ private struct SearchScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: focused) { _, editing in if editing { submitted = false } }
             .onAppear(perform: launch)
-            .sheet(item: $sheet) { filter in
+            // the long lists (people, companies, folders) are a sheet; the short choices (when, where, order) a card
+            .sheet(item: listFilter) { filter in
                 SearchFilterSheet(filter: filter, catalog: catalog, query: query) { next in
                     query = next
                     submit()
                 }
             }
+            .modalCard(item: choiceFilter) { filter, close in
+                SearchChoiceCard(filter: filter, query: query, apply: { next in
+                    query = next
+                    submit()
+                }, close: close)
+            }
+    }
+
+    /// the filter being picked, when it is one of the long lists
+    private var listFilter: Binding<SearchFilter?> {
+        Binding(get: { sheet.flatMap { $0.kind == nil ? nil : $0 } }, set: { sheet = $0 })
+    }
+
+    /// the filter being picked, when it is one of the short choices
+    private var choiceFilter: Binding<SearchFilter?> {
+        Binding(get: { sheet.flatMap { $0.kind == nil ? $0 : nil } }, set: { sheet = $0 })
     }
 
     private var text: Binding<String> {

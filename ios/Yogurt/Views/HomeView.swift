@@ -8,6 +8,10 @@ enum Route: Hashable {
     /// a meeting's transcript where it says this (an Ask answer's claim from the notes); the notes when it doesn't
     case cited(String, String)
     case search
+    /// Settings, a screen of its own with the way back at the top
+    case settings
+    /// a page under Settings
+    case settingsPage(SettingsPage)
 }
 
 /// What the Ask sheet opens with: the meeting it is about (from a note), and a question to ask right away (from Search).
@@ -24,11 +28,9 @@ struct HomeView: View {
     @State private var path: [Route] = []
     @State private var filter = MeetingFilter.all
     @State private var trashNotice: (id: UUID, text: String)?
-    @State private var showSettings = false
     @State private var showConnect = false
-    /// the sync glyph's sheet, and Settings asked for from it (opened once that sheet has closed)
+    /// the computer's card, which the sync glyph opens
     @State private var showSync = false
-    @State private var settingsAfterSync = false
     /// Ask, as a sheet over wherever you are
     @State private var asking: AskRequest?
     /// folders on the phone: the picker a row's long press opens, and the folders list
@@ -54,6 +56,11 @@ struct HomeView: View {
                     case .search:
                         SearchView(open: { path.append(.meeting($0)) }, ask: { asking = AskRequest(question: $0) })
                             .id(model.storeFolder)
+                    case .settings:
+                        SettingsView(open: { path.append(.settingsPage($0)) })
+                    case .settingsPage(let page):
+                        // unpairing leaves Settings altogether, as it always has
+                        SettingsDetail(page: page, leave: { path = [] })
                     }
                 }
         }
@@ -65,15 +72,9 @@ struct HomeView: View {
             do { try await Task.sleep(for: .seconds(3)) } catch { return }
             withAnimation { trashNotice = nil }
         }
-        .sheet(isPresented: $showSettings) { SettingsView() }
         .sheet(isPresented: $showConnect) { ConnectSheet() }
-        .sheet(isPresented: $showSync, onDismiss: {
-            if settingsAfterSync {
-                settingsAfterSync = false
-                showSettings = true
-            }
-        }) {
-            SyncSheet { settingsAfterSync = true }
+        .modalCard(isPresented: $showSync) { close in
+            SyncSheet(settings: openSettings, close: close)
         }
         .sheet(item: $asking) { request in
             // at very large text half a screen can't hold the top, the questions and the question box: full height
@@ -113,9 +114,7 @@ struct HomeView: View {
     private func openRecording() async {
         guard phase == .active else { return }
         guard let destination = await RecordingNavigation.shared.destination(model: model) else { return }
-        showSettings = false
         showConnect = false
-        settingsAfterSync = false
         showSync = false
         asking = nil
         folderPick = nil
@@ -175,7 +174,7 @@ struct HomeView: View {
                     .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                 }
                 if stillComing {
-                    StatusPill(status: model.engine.status) { showSettings = true }
+                    StatusPill(status: model.engine.status, action: openSettings)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 120)
                         .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
@@ -237,9 +236,14 @@ struct HomeView: View {
         .animation(nil, value: shown)
     }
 
-    /// Not paired: the pairing screen. Paired: the computer's sheet (its name, how things stand, Sync now, Settings).
+    /// Not paired: the pairing screen. Paired: the computer's card (its name, how things stand, Sync now, Settings).
     private func openDevices() {
         if model.engine.status.isPaired { showSync = true } else { showConnect = true }
+    }
+
+    /// Settings is a screen of its own, pushed over Home with the way back at its top.
+    private func openSettings() {
+        if path.last != .settings { path.append(.settings) }
     }
 
     private var header: some View {
@@ -301,7 +305,8 @@ struct HomeView: View {
         HStack(spacing: 4) {
             SyncedDevicesButton(status: model.engine.status, action: openDevices)
             RoundIconButton(symbol: "magnifyingglass", label: S.search) { path.append(.search) }
-            RoundIconButton(symbol: "gearshape", label: S.settings) { showSettings = true }
+            RoundIconButton(symbol: "gearshape", label: S.settings, action: openSettings)
+                .accessibilityIdentifier("home-settings")
         }
     }
 
@@ -326,7 +331,7 @@ struct HomeView: View {
             .buttonStyle(RecordBarStyle())
             .accessibilityLabel(S.record)
             .background {
-                RecordRevealAnchor(available: path.isEmpty && !showSettings && !showConnect && !showRecord) {
+                RecordRevealAnchor(available: path.isEmpty && !showConnect && !showRecord) {
                     recordFocused = true
                 }
             }
@@ -415,7 +420,14 @@ struct HomeView: View {
         }
         if d.string(forKey: "openSearch") != nil, path.isEmpty { path = [.search] }
         if d.object(forKey: "openAsk") != nil, path.count <= 1 { asking = AskRequest(meetingId: path.isEmpty ? nil : d.string(forKey: "openMeeting")) }
-        if d.bool(forKey: "openSettings") { showSettings = true }
+        // `-openSettings YES`: the Settings screen; `-openSettingsPage computer|language`: that page under it
+        if path.isEmpty {
+            if let page = SettingsPage(setting: d.string(forKey: "openSettingsPage")) {
+                path = [.settings, .settingsPage(page)]
+            } else if d.bool(forKey: "openSettings") {
+                path = [.settings]
+            }
+        }
         if d.bool(forKey: "openConnect") { showConnect = true }
         if d.bool(forKey: "openSync") { showSync = true }
         if d.bool(forKey: "openRecord") { showRecord = true }
@@ -475,16 +487,12 @@ private struct FolderFilter: View {
     let pick: (MeetingFilter) -> Void
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 2) {
-                chip(S.allMeetings, id: .all)
-                ForEach(folders) { chip($0.name, id: .folder($0.id)) }
-                if hasTrash { chip(S.trash, id: .trash) }
-            }
-            .padding(.horizontal, 20)
+        // whole chips only, as with folders on the phone
+        ChipRow { room in
+            chip(S.allMeetings, id: .all).wholeChip(in: room)
+            ForEach(folders) { chip($0.name, id: .folder($0.id)).wholeChip(in: room) }
+            if hasTrash { chip(S.trash, id: .trash).wholeChip(in: room) }
         }
-        .scrollIndicators(.hidden)
-        .padding(.horizontal, -20)
     }
 
     private func chip(_ name: String, id: MeetingFilter) -> some View {
@@ -492,9 +500,12 @@ private struct FolderFilter: View {
         return Button { pick(id) } label: {
             // quiet words in a row: only the one showing has a soft neutral fill, and the accent stays with Record
             Text(name)
+            .lineLimit(1)
+            .truncationMode(.tail)
             .font(.footnote.weight(.medium))
             .foregroundStyle(on ? Theme.ink : Theme.muted)
             .padding(.horizontal, 11)
+            .padding(.vertical, 6)
             .frame(minHeight: 30)
             .background(on ? Theme.control : .clear, in: Capsule())
             .frame(minHeight: 44)

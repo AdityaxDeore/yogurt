@@ -2,16 +2,18 @@ import SwiftUI
 import YogurtKit
 
 /// Every folder with its icon, name and how many meetings it holds, and New folder at the end. Each can be changed
-/// ("…", or press and hold) and deleted (swipe, or press and hold). With an older Yogurt on the computer none of that
-/// is offered, and one quiet line at the foot says the computer needs updating. The same place says when a change
-/// made here is waiting for the computer.
+/// ("…", or press and hold) and deleted (swipe, or press and hold). The rows are set as the card's are: each icon on a
+/// small tile of its own colour, and the names in the card's medium weight. With an older Yogurt on the computer none
+/// of that is offered, and one quiet line at the foot says the computer needs updating. The same place says when a
+/// change made here is waiting for the computer.
 struct FoldersList: View {
     let open: (String) -> Void
     @Environment(AppModel.self) private var model
     @State private var editing: FolderDraft?
     @State private var deleting: Folder?
     @State private var launched = false
-    @ScaledMetric(relativeTo: .body) private var glyphWidth: CGFloat = 28
+    /// the small tile a folder's icon stands on
+    @ScaledMetric(relativeTo: .body) private var tile: CGFloat = 30
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -40,10 +42,16 @@ struct FoldersList: View {
                 if canEdit {
                     Button { editing = FolderDraft() } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "plus")
-                                .frame(width: glyphWidth)
-                                .accessibilityHidden(true)
+                            if !typeSize.isAccessibilitySize {
+                                Image(systemName: "plus")
+                                    .font(.subheadline.weight(.semibold))
+                                    .frame(width: tile, height: tile)
+                                    .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: tile * 0.3, style: .continuous))
+                                    .accessibilityHidden(true)
+                            }
                             Text(S.newFolder)
+                                .font(.body.weight(.medium))
+                                .multilineTextAlignment(.leading)
                             Spacer(minLength: 0)
                         }
                         .foregroundStyle(Theme.accent)
@@ -66,11 +74,11 @@ struct FoldersList: View {
             .listRowBackground(Theme.card)
         }
         .listStyle(.insetGrouped)
-        .environment(\.defaultMinListRowHeight, 50)
+        .environment(\.defaultMinListRowHeight, 52)
         .scrollContentBackground(.hidden)
         .background(Theme.bg)
         .tint(Theme.accent)
-        .sheet(item: $editing) { draft in FolderEditView(draft: draft) }
+        .modalCard(item: $editing) { draft, close in FolderEditView(draft: draft, close: close) }
         .modifier(FolderDeleteQuestion(folder: $deleting))
         .onAppear(perform: applyLaunch)
     }
@@ -87,6 +95,7 @@ struct FoldersList: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Button(action: tap) {
                         Text(folder.name)
+                            .font(.body.weight(.medium))
                             .foregroundStyle(Theme.ink)
                             .lineLimit(3)
                             .minimumScaleFactor(0.8)
@@ -100,7 +109,7 @@ struct FoldersList: View {
                     .accessibilityValue(spoken)
                     .accessibilityIdentifier("folder-row-\(folder.id)")
                     HStack(spacing: 12) {
-                        FolderGlyph(appearance: folder.appearance)
+                        glyph(folder)
                         Text(verbatim: unknown ? "" : "\(count)")
                             .font(.subheadline)
                             .monospacedDigit()
@@ -116,9 +125,9 @@ struct FoldersList: View {
                 HStack(spacing: 4) {
                     Button(action: tap) {
                         HStack(spacing: 12) {
-                            FolderGlyph(appearance: folder.appearance)
-                                .frame(width: glyphWidth)
+                            glyph(folder)
                             Text(folder.name)
+                                .font(.body.weight(.medium))
                                 .foregroundStyle(Theme.ink)
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -139,6 +148,15 @@ struct FoldersList: View {
                 }
             }
         }
+    }
+
+    /// A folder's icon on a small tile of its own colour, as the card shows the one picked.
+    private func glyph(_ folder: Folder) -> some View {
+        FolderGlyph(appearance: folder.appearance)
+            .font(.subheadline)
+            .frame(width: tile, height: tile)
+            .background(FolderStyle.tint(folder.appearance.color),
+                        in: RoundedRectangle(cornerRadius: tile * 0.3, style: .continuous))
     }
 
     /// "…" beside a folder that a tap opens: the way to its name, icon and colour.

@@ -93,9 +93,16 @@ Useful launch arguments (DEBUG builds only):
   Ask's screen as if this iPhone can answer, for captures on a simulator without the model)
 - `-typeMyNotes <words>` with `-openTab mine`: adds the words to My notes as if typed (with `-previewStatus offline`,
   the line about changes waiting for the computer shows a second later)
-- `-askPlace computer|phone` (where Ask sends questions), `-previewAskFails YES` (the sample computer doesn't answer)
-- `-openSync YES` (the sheet Home's computer button opens)
-- `-openSettings YES`, `-openConnect YES`, `-openRecord YES -previewRecording YES`
+- `-askPlace computer|phone` (where Ask sends questions), `-previewAskFails YES` (the sample computer doesn't answer),
+  `-openAskPlace YES` (with `-openAsk ""`: the card that asks where questions are answered)
+- `-openSync YES` (the card Home's computer button opens)
+- `-openSettings YES` (the Settings screen), `-openSettingsPage computer|language` (a page under Settings; with
+  `computer`, `-confirmUnpair YES` shows the question before unpairing)
+- `-openConnect YES`, `-openRecord YES -previewRecording YES`
+- with `-openMeeting <id>`: `-renameMeeting YES` (the card for the meeting's title, keyboard up),
+  `-confirmDeleteAudio YES` (the question before its audio is deleted)
+- with `-openSearch <words>` and `-sample YES`: `-searchState sheet-date|sheet-in|sheet-sort` (those choices, in the
+  card), `-searchState sheet-with|sheet-company|sheet-folder` (those lists, as sheets)
 - `-phoneFolders NO`: the app without folders made and edited on the phone (they are on in every build; only a
   DEBUG build can turn them off), `-previewOldComputer YES` (with `-sample YES`: the sample computer runs a Yogurt
   that can't take folders made or changed on the phone, so that isn't offered)
@@ -105,9 +112,11 @@ Useful launch arguments (DEBUG builds only):
   sizes. `inline`: each folder by name, after its dot, at the end of the quiet line. A list showing one folder never
   shows that folder in its rows
 - `-openFolder <id>` or `-openFolderNamed <name>` (a folder's meetings), `-openFolders YES` (the folders list; with it
-  `-newFolder YES`, or `-editFolder <id>` and `-confirmDeleteFolder YES`), `-openFolderPicker <meeting id>`,
-  `-homeNewFolder YES`, `-homeEditFolder <name>`, `-homeDeleteFolder <name>` (what Home's folder row opens: the editor
-  empty, the editor on that folder, the question before deleting it), `-sampleFolders NO` (with `-sample YES` on an
+  `-newFolder YES`, or `-editFolder <id>` and `-confirmDeleteFolder YES`), `-openFolderPicker <meeting id>` (the card
+  to pick a meeting's folders), `-homeNewFolder YES`, `-homeEditFolder <name>`, `-homeDeleteFolder <name>` (the cards
+  Home's folder row opens: a new folder with the keyboard up, that folder being changed, the question before deleting
+  it; `-homeEditFolder <name> -confirmDeleteFolder YES` is the same question asked from inside the folder's card),
+  `-sampleFolders NO` (with `-sample YES` on an
   install that has no samples yet: the sample meetings without their folders),
   `-seedPhoneFolders YES` (two folders made on the phone and sent to the computer when it is in reach: Ideas with the
   newest meeting, and Later, empty)

@@ -1,103 +1,77 @@
 import SwiftUI
 import YogurtKit
 
-/// Which folders a meeting is in: every folder, the ones it is in checked, and New folder at the end. A tap puts it
-/// in or takes it out; a meeting can be in more than one, as on the computer. With an older Yogurt on the computer
-/// there is no New folder, and one line says the computer needs updating.
+/// Which folders a meeting is in, in the card: every folder as a row, the ones it is in ticked, and New folder at the
+/// end. A tap puts it in or takes it out, and is saved as it is made; a meeting can be in more than one, as on the
+/// computer. With an older Yogurt on the computer there is no New folder, and one line says the computer needs
+/// updating. With many folders the rows scroll under the card's title.
 struct FolderPickerSheet: View {
     let meetingId: String
+    let close: () -> Void
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @State private var creating: FolderDraft?
     /// what the last tap needs said: the change waits for the computer, or it couldn't be saved
     @State private var note: String?
-    @ScaledMetric(relativeTo: .body) private var glyphWidth: CGFloat = 28
+    @ScaledMetric(relativeTo: .body) private var glyphWidth: CGFloat = 24
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let _ = model.revision
         let folders = model.phoneFolders()
         let chosen = Set(model.phoneFolders(of: meetingId).map(\.id))
         let canEdit = model.canEditFolders
-        NavigationStack {
-            List {
-                Section {
-                    ForEach(folders) { folder in
-                        choice(folder, on: chosen.contains(folder.id))
+        ModalCard(title: S.addToFolder, close: close) {
+            VStack(alignment: .leading, spacing: CardLayout.buttonGap) {
+                ForEach(folders) { folder in
+                    choice(folder, on: chosen.contains(folder.id))
+                }
+                if canEdit {
+                    CardOption(title: S.newFolder, accent: true, action: { creating = FolderDraft() }) {
+                        if !typeSize.isAccessibilitySize {
+                            Image(systemName: "plus")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                                .frame(width: glyphWidth)
+                                .accessibilityHidden(true)
+                        }
                     }
-                    if canEdit {
-                        Button { creating = FolderDraft() } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "plus")
-                                    .frame(width: glyphWidth)
-                                    .accessibilityHidden(true)
-                                Text(S.newFolder)
-                                Spacer(minLength: 0)
-                            }
-                            .foregroundStyle(Theme.accent)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("folder-picker-new")
+                    .accessibilityIdentifier("folder-picker-new")
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(S.manyFolders)
+                    if !canEdit {
+                        Text(S.foldersNeedUpdate).accessibilityIdentifier("folder-picker-need-update")
                     }
-                } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(S.manyFolders)
-                        if !canEdit {
-                            Text(S.foldersNeedUpdate).accessibilityIdentifier("folder-picker-need-update")
-                        }
-                        if let note {
-                            Text(note).accessibilityIdentifier("folder-picker-note")
-                        }
+                    if let note {
+                        Text(note).accessibilityIdentifier("folder-picker-note")
                     }
                 }
-                .listRowBackground(Theme.card)
-            }
-            .listStyle(.insetGrouped)
-            .environment(\.defaultMinListRowHeight, 50)
-            .scrollContentBackground(.hidden)
-            .background(Theme.bg)
-            .navigationTitle(S.addToFolder)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    // closing the sheet, not committing anything (each tap above is already saved): plain ink
-                    Button(S.done) { dismiss() }
-                        .tint(Theme.ink)
-                }
-            }
-            .sheet(item: $creating) { draft in
-                // a folder made from here takes the meeting straight away
-                FolderEditView(draft: draft) { folder in set(folder, holds: true) }
+                .font(.footnote)
+                .foregroundStyle(Theme.muted)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
+                .padding(.top, 4)
             }
         }
-        .tint(Theme.accent)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        // while the card for a new folder is up, this one steps back: one card at a time on the screen
+        .opacity(creating == nil ? 1 : 0)
+        .animation(.easeOut(duration: 0.15), value: creating == nil)
+        .modalCard(item: $creating, dims: false) { draft, done in
+            // a folder made from here takes the meeting straight away
+            FolderEditView(draft: draft, made: { folder in set(folder, holds: true) }, close: done)
+        }
     }
 
     private func choice(_ folder: Folder, on: Bool) -> some View {
-        Button { set(folder, holds: !on) } label: {
-            HStack(spacing: 12) {
+        CardOption(title: folder.name, selected: on, action: { set(folder, holds: !on) }) {
+            // at very large text the name has the row
+            if !typeSize.isAccessibilitySize {
                 FolderGlyph(appearance: folder.appearance)
                     .frame(width: glyphWidth)
-                Text(folder.name)
-                    .foregroundStyle(Theme.ink)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                Image(systemName: "checkmark")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Theme.accent)
-                    .opacity(on ? 1 : 0)
-                    .accessibilityHidden(true)
             }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .accessibilityLabel(folder.name)
-        .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier("folder-choice-\(folder.id)")
     }
 
