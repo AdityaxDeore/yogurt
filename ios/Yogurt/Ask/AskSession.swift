@@ -94,6 +94,8 @@ final class AskSession {
     static var onThisPhone: Bool {
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "previewNoAppleIntelligence") { return false }
+        // for captures of the screen only (a question asked this way still needs the real model to be answered)
+        if UserDefaults.standard.bool(forKey: "previewAppleIntelligence") { return true }
         #endif
         return AppleIntelligence.available()
     }

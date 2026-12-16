@@ -85,7 +85,8 @@ Useful launch arguments (DEBUG builds only):
 - `-sample YES`: sample meetings, acting as if connected to a computer
 - `-previewStatus offline|syncing|searching|error`, `-previewComputer YES`
 - `-openMeeting <id>` (with `-openAtMs <ms>`: the transcript at that moment), `-openTab summary|mine|transcript`
-- `-openSearch <words>`, `-openAsk <question>` (empty: just the Ask screen), `-previewNoAppleIntelligence YES`
+- `-openSearch <words>`, `-openAsk <question>` (empty: just the Ask screen), `-previewNoAppleIntelligence YES` (or `-previewAppleIntelligence YES`:
+  Ask's screen as if this iPhone can answer, for captures on a simulator without the model)
 - `-typeMyNotes <words>` with `-openTab mine`: adds the words to My notes as if typed (with `-previewStatus offline`,
   the line about changes waiting for the computer shows a second later)
 - `-askPlace computer|phone` (where Ask sends questions), `-previewAskFails YES` (the sample computer doesn't answer)

@@ -71,11 +71,31 @@ struct AskView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
             if answerer == .nowhere {
-                Button { open(.search) } label: { Label(S.searchMeetings, systemImage: "magnifyingglass") }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .accessibilityIdentifier("ask-search")
+                // The way on when nothing can answer: a plain wide button in the neutral fill, since the accent is for
+                // asking. At very large text the words have the whole width, with no symbol, and take two lines at most.
+                Button { open(.search) } label: {
+                    HStack(spacing: 8) {
+                        if !large {
+                            Image(systemName: "magnifyingglass")
+                                .accessibilityHidden(true)
+                        }
+                        Text(S.searchMeetings)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.7)
+                            .multilineTextAlignment(.center)
+                    }
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, large ? 12 : 20)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .accessibilityIdentifier("ask-search")
             } else {
                 askBar
             }
