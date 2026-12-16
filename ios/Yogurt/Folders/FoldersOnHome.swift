@@ -16,7 +16,7 @@ struct HomeFolderRow: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 8) {
+            HStack(spacing: 2) {
                 chip(S.allMeetings, on: selected == nil && !trashSelected, action: pickAll)
                     .accessibilityIdentifier("home-filter-all")
                 ForEach(folders) { folder in
@@ -41,11 +41,12 @@ struct HomeFolderRow: View {
                 if let dot { FolderDot(color: dot) }
                 Text(name).lineLimit(1)
             }
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(on ? Theme.accent : Theme.written)
-            .padding(.horizontal, 13)
-            .frame(minHeight: 32)
-            .background(on ? Theme.accentSoft : Theme.card, in: Capsule())
+            // quiet words in a row: only the one showing has a soft neutral fill, and the accent stays with Record
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(on ? Theme.ink : Theme.muted)
+            .padding(.horizontal, 11)
+            .frame(minHeight: 30)
+            .background(on ? Theme.control : .clear, in: Capsule())
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
@@ -56,10 +57,8 @@ struct HomeFolderRow: View {
     private var manageButton: some View {
         Button(action: manage) {
             Image(systemName: "folder")
-                .font(.subheadline.weight(.medium))
+                .font(.footnote.weight(.medium))
                 .foregroundStyle(Theme.muted)
-                .frame(minWidth: 32, minHeight: 32)
-                .background(Theme.card, in: Circle())
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }

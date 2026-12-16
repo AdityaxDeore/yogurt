@@ -129,14 +129,14 @@ struct HomeView: View {
                         HomeFolderRow(folders: phoneFolders, hasTrash: hasTrash, selected: shown.folderID, trashSelected: shown == .trash,
                                       pickAll: { pickFilter(.all) }, pickFolder: { pickFilter(.folder($0)) },
                                       pickTrash: { pickFilter(.trash) }, manage: { showFolders = true })
-                            .padding(.top, 8)
+                            .padding(.top, 2)
                             .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                     }
                 } else if !folders.isEmpty || hasTrash {
                     FolderFilter(folders: folders, hasTrash: hasTrash, selected: shown) { picked in
                         withAnimation(.easeOut(duration: 0.18)) { filter = picked }
                     }
-                    .padding(.top, 8)
+                    .padding(.top, 2)
                     .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                 }
                 if stillComing {
@@ -157,7 +157,6 @@ struct HomeView: View {
                             // a button, not a NavigationLink: inside a List that would add a chevron the design has no room for
                             Button { path.append(.meeting(m.id)) } label: {
                                 MeetingRow(meeting: m, detail: recordedDetail(m, recordings), status: recordedStatus(m, recordings),
-                                           divider: m.id != day.meetings.first?.id,
                                            metaFolders: (inFolders[m.id] ?? []).filter { $0.id != shown.folderID })
                             }
                             .buttonStyle(RowButtonStyle())
@@ -176,7 +175,7 @@ struct HomeView: View {
                 // (said once: not again here while it stands in for an empty list)
                 if model.engine.status.showsPill, !stillComing {
                     StatusPill(status: model.engine.status) { showSettings = true }
-                        .padding(.top, 14)
+                        .padding(.top, 22)
                         .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                 }
             }
@@ -384,7 +383,7 @@ private struct FolderFilter: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 8) {
+            HStack(spacing: 2) {
                 chip(S.allMeetings, id: .all)
                 ForEach(folders) { chip($0.name, id: .folder($0.id)) }
                 if hasTrash { chip(S.trash, id: .trash) }
@@ -398,12 +397,13 @@ private struct FolderFilter: View {
     private func chip(_ name: String, id: MeetingFilter) -> some View {
         let on = selected == id
         return Button { pick(id) } label: {
+            // quiet words in a row: only the one showing has a soft neutral fill, and the accent stays with Record
             Text(name)
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(on ? Theme.accent : Theme.written)
-            .padding(.horizontal, 13)
-            .frame(minHeight: 32)
-            .background(on ? Theme.accentSoft : Theme.card, in: Capsule())
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(on ? Theme.ink : Theme.muted)
+            .padding(.horizontal, 11)
+            .frame(minHeight: 30)
+            .background(on ? Theme.control : .clear, in: Capsule())
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }

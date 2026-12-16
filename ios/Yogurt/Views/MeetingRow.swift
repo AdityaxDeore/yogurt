@@ -1,7 +1,8 @@
 import SwiftUI
 import YogurtKit
 
-/// One meeting in the list: the title, then one quiet line with the time, how long it ran and who was there.
+/// One meeting in the list: the title, then one quiet line with the time, how long it ran and who was there. No rule
+/// between meetings: the space between days does the grouping.
 struct MeetingRow: View {
     let meeting: Meeting
     var folders: [Folder] = []
@@ -9,8 +10,6 @@ struct MeetingRow: View {
     var detail: String? = nil
     /// at the right while the note is still being written: "Writing notes…"
     var status: String? = nil
-    /// a hairline above, between two meetings of the same day
-    var divider = false
     /// folders on the phone: the folders it is in, at the end of the quiet line
     var metaFolders: [PhoneFolder] = []
 
@@ -18,10 +17,10 @@ struct MeetingRow: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(meeting.title.isEmpty ? S.personalNotes : meeting.title)
                     .font(Theme.Typo.rowTitle)
-                    .foregroundStyle(Theme.ink)
+                    .foregroundStyle(Theme.rowInk)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 FolderMeta.text(meta, folders: metaFolders)
                     .font(Theme.Typo.meta)
@@ -41,11 +40,6 @@ struct MeetingRow: View {
         .padding(.vertical, 10)
         .padding(.horizontal, 8)
         .frame(minHeight: 56)
-        .overlay(alignment: .top) {
-            if divider {
-                Rectangle().fill(Theme.line.opacity(0.45)).frame(height: 1).padding(.horizontal, 8)
-            }
-        }
         .accessibilityElement(children: .combine)
     }
 
@@ -72,26 +66,25 @@ struct MeetingRow: View {
     }
 }
 
-/// A day's name over its meetings, with the date beside it when the name alone doesn't say it, and a hairline under.
+/// A day's name over its meetings, with the date beside it when the name alone doesn't say it. Quiet, with more air
+/// above it than there is between two meetings, so a day reads as one group without a rule.
 struct DayHeader: View {
     let label: String
     var detail: String? = nil
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
-                Text(label)
-                    .font(Theme.Typo.dayHeader)
-                    .foregroundStyle(Theme.ink)
-                if let detail {
-                    Text(detail)
-                        .font(Theme.Typo.dayDetail)
-                        .foregroundStyle(Theme.muted)
-                }
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Text(label)
+                .font(Theme.Typo.dayHeader)
+                .foregroundStyle(Theme.muted)
+            if let detail {
+                Text(detail)
+                    .font(Theme.Typo.dayDetail)
+                    .foregroundStyle(Theme.faint)
             }
-            Rectangle().fill(Theme.line.opacity(0.6)).frame(height: 1)
         }
-        .padding(.top, 18)
+        .padding(.top, 26)
+        .padding(.bottom, 2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
@@ -173,7 +166,7 @@ struct MeetingPeoplePill: View {
                    folders: [Folder(id: "f", name: "Product", createdAt: start)])
         MeetingRow(meeting: Meeting(id: "2", title: "Coffee with Priya", startedAt: start, endedAt: nil,
                                     attendees: [Attendee(name: "Priya Nair", email: nil)], app: nil, trashedAt: nil, language: nil),
-                   detail: "Voice note", status: "Writing notes…", divider: true)
+                   detail: "Voice note", status: "Writing notes…")
     }
     .padding()
 }

@@ -10,10 +10,15 @@ import Testing
         #expect(ConnectionStatus.searching.label(now: now) == "Looking for your computer…")
         #expect(ConnectionStatus.connecting("MacBook").label(now: now) == "Connecting to MacBook…")
         #expect(ConnectionStatus.connected("MacBook", syncing: nil).label(now: now) == "Connected to MacBook · Synced just now")
-        #expect(ConnectionStatus.connected("MacBook", syncing: 12).label(now: now) == "Syncing 12 meetings…")
-        #expect(ConnectionStatus.connected("MacBook", syncing: 1).label(now: now) == "Syncing 1 meeting…")
         #expect(ConnectionStatus.connected("MacBook", syncing: 0).label(now: now) == "Syncing…")
         #expect(ConnectionStatus.error("Pair again.").label(now: now) == "Pair again.")
+    }
+
+    @Test func syncingNeverShowsANumberItCannotStandBehind() {
+        // the count is the batch in hand, not what remains: it went up and down during one sync
+        for n in [1, 2, 12, 25] {
+            #expect(ConnectionStatus.connected("MacBook", syncing: n).label(now: now) == "Syncing…")
+        }
     }
 
     @Test func shortLabelsForANarrowScreenKeepWhatMatters() {
@@ -21,7 +26,7 @@ import Testing
         #expect(ConnectionStatus.searching.shortLabel(now: now) == "Looking…")
         #expect(ConnectionStatus.connecting("A long computer name").shortLabel(now: now) == "Connecting…")
         #expect(ConnectionStatus.connected("A long computer name", syncing: nil).shortLabel(now: now) == "Synced just now")
-        #expect(ConnectionStatus.connected("MacBook", syncing: 12).shortLabel(now: now) == "Syncing 12 meetings…")
+        #expect(ConnectionStatus.connected("MacBook", syncing: 12).shortLabel(now: now) == "Syncing…")
         #expect(ConnectionStatus.offline("MacBook", lastSync: now.addingTimeInterval(-7200)).shortLabel(now: now) == "Offline · synced 2 h ago")
         #expect(ConnectionStatus.offline("MacBook", lastSync: nil).shortLabel(now: now) == "Offline · not synced yet")
         #expect(ConnectionStatus.error("Pair again.").shortLabel(now: now) == "Pair again.")

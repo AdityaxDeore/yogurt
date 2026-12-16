@@ -1,7 +1,7 @@
 import SwiftUI
 import YogurtKit
 
-/// The connection, a quiet line at the foot of Home's list once paired: green when synced, a spinner while working, red on a problem.
+/// The connection, a small quiet line at the foot of Home's list once paired: green when synced, a spinner while working, red on a problem.
 /// Quick changes are held back (CalmStatus), so it never flickers between labels; each change crossfades.
 struct StatusPill: View {
     let status: ConnectionStatus
@@ -51,7 +51,7 @@ struct StatusPill: View {
 
     private func line(_ text: String) -> some View {
         Text(text)
-            .font(.subheadline)
+            .font(.footnote)
             .foregroundStyle(isError ? Theme.danger : Theme.muted)
             .contentTransition(.opacity)
     }

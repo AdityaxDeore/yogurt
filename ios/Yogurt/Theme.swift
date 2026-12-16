@@ -13,6 +13,9 @@ enum Theme {
     /// a step quieter than muted: tabs not chosen, small markers
     static let faint = dynamic(0x9B9BA1, 0x77757D)
     static let heading = dynamic(0x292929, 0xE7E6EB)
+    /// a meeting's title in a list: full ink in light, a step softer than ink on the dark page, where a column of
+    /// bright titles glares
+    static let rowInk = dynamic(0x292929, 0xD9D7DE)
     /// the written summary, a step softer than ink
     static let written = dynamic(0x505050, 0xC6C3CC)
     static let line = dynamic(0xE0E0E0, 0x343436)
@@ -59,9 +62,9 @@ enum Theme {
     enum Typo {
         static var screenTitle: Font { Font.largeTitle.weight(.bold) }
         static var noteTitle: Font { Font.title.weight(.bold) }
-        static var dayHeader: Font { Font.footnote.weight(.bold) }
+        static var dayHeader: Font { Font.footnote.weight(.semibold) }
         static var dayDetail: Font { Font.caption }
-        static var rowTitle: Font { Font.body.weight(.semibold) }
+        static var rowTitle: Font { Font.body.weight(.medium) }
         static var meta: Font { Font.footnote }
         static var status: Font { Font.caption.weight(.semibold) }
         static var sectionTitle: Font { Font.body.weight(.bold) }

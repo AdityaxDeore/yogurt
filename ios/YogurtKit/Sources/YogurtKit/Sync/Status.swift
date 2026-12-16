@@ -7,7 +7,8 @@ public enum ConnectionStatus: Sendable, Hashable {
     /// paired, looking for the computer on this Wi-Fi
     case searching
     case connecting(String)
-    /// syncing: how many meetings are still coming, nil once up to date
+    /// syncing: set while a sync is under way, nil once up to date. The number is the size of the batch in hand (or
+    /// the recordings left to send), not how many meetings remain, so it is never shown.
     case connected(String, syncing: Int?)
     case offline(String, lastSync: Date?)
     /// a sentence the person can act on, e.g. "This computer doesn't recognise this iPhone any more. Pair again."
@@ -23,9 +24,8 @@ public enum ConnectionStatus: Sendable, Hashable {
         case .searching: String(localized: "Looking for your computer…")
         case .connecting(let name): String(localized: "Connecting to \(name)…")
         case .connected(let name, nil): String(localized: "Connected to \(name) · Synced just now")
-        // one has its own sentence; the rest use the catalog's plural forms
-        case .connected(_, let n?): n == 0 ? String(localized: "Syncing…") : n == 1 ? String(localized: "Syncing 1 meeting…")
-            : String(localized: "Syncing \(n) meetings…")
+        // no number: what the phone knows is the size of the batch in hand, not how many are left
+        case .connected(_, syncing: _?): String(localized: "Syncing…")
         case .offline(_, let last?): String(localized: "Not on the same Wi-Fi · last synced \(relativeTime(last, now: now))")
         case .offline(_, nil): String(localized: "Not on the same Wi-Fi · not synced yet")
         case .error(let message): message
