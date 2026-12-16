@@ -15,11 +15,21 @@ public enum CardLayout {
     /// the title's row
     public static let titleRow: CGFloat = 56
     /// the round close mark in the title's row (its place to tap is the usual 44)
-    public static let closeMark: CGFloat = 26
-    /// a field, a row to choose and a button
+    public static let closeMark: CGFloat = 24
+    /// the place to tap that a button has, whatever is drawn of it
     public static let control: CGFloat = 44
-    /// a field's and a row's corners
+    /// a button's capsule as it is drawn
+    public static let button: CGFloat = 40
+    /// a field to type in
+    public static let field: CGFloat = 40
+    /// a field's corners
     public static let controlRadius: CGFloat = 12
+    /// one row in a list of things to choose from
+    public static let row: CGFloat = 46
+    /// the corners of a list of rows
+    public static let groupRadius: CGFloat = 16
+    /// how far the last of a row of chips fades out where more chips follow
+    public static let chipFade: CGFloat = 32
     /// between two things in the card
     public static let gap: CGFloat = 14
     /// between the two buttons at the foot, and between two rows to choose from
@@ -35,8 +45,20 @@ public enum CardLayout {
     /// indicator, which is already further from the screen's edge than the gap; on a screen with no such strip it
     /// keeps the gap from the edge itself.
     public static func bottomGap(safeAreaBottom: CGFloat) -> CGFloat {
-        if safeAreaBottom >= keyboardFrom { return inset }
+        if keyboardUp(safeAreaBottom: safeAreaBottom) { return inset }
         return max(0, inset - max(0, safeAreaBottom))
+    }
+
+    /// Whether the bottom safe area is the keyboard's. Then the gap under the card is filled in plain, so no line of
+    /// the screen behind shows cut off between the card and the keyboard.
+    public static func keyboardUp(safeAreaBottom: CGFloat) -> Bool {
+        safeAreaBottom >= keyboardFrom
+    }
+
+    /// The widest a chip may be in a row this wide: the row less the fade at its end, so a chip at rest is never
+    /// partly faded, and never narrower than a place to tap.
+    public static func chipCap(row: CGFloat) -> CGFloat {
+        max(control, row - chipFade)
     }
 
     /// A pull down on the card lets go: it closes when it was pulled far enough, or was flicked so that it would

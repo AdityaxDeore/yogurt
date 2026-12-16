@@ -93,8 +93,7 @@ Useful launch arguments (DEBUG builds only):
   Ask's screen as if this iPhone can answer, for captures on a simulator without the model)
 - `-typeMyNotes <words>` with `-openTab mine`: adds the words to My notes as if typed (with `-previewStatus offline`,
   the line about changes waiting for the computer shows a second later)
-- `-askPlace computer|phone` (where Ask sends questions), `-previewAskFails YES` (the sample computer doesn't answer),
-  `-openAskPlace YES` (with `-openAsk ""`: the card that asks where questions are answered)
+- `-askPlace computer|phone` (where Ask sends questions), `-previewAskFails YES` (the sample computer doesn't answer)
 - `-openSync YES` (the card Home's computer button opens)
 - `-openSettings YES` (the Settings screen), `-openSettingsPage computer|language` (a page under Settings; with
   `computer`, `-confirmUnpair YES` shows the question before unpairing)
@@ -111,15 +110,15 @@ Useful launch arguments (DEBUG builds only):
   dot per folder (two at most, no names) in one column at the row's trailing edge; not at the accessibility text
   sizes. `inline`: each folder by name, after its dot, at the end of the quiet line. A list showing one folder never
   shows that folder in its rows
-- `-openFolder <id>` or `-openFolderNamed <name>` (a folder's meetings), `-openFolders YES` (the folders list; with it
-  `-newFolder YES`, or `-editFolder <id>` and `-confirmDeleteFolder YES`), `-openFolderPicker <meeting id>` (the card
-  to pick a meeting's folders), `-homeNewFolder YES`, `-homeEditFolder <name>`, `-homeDeleteFolder <name>` (the cards
-  Home's folder row opens: a new folder with the keyboard up, that folder being changed, the question before deleting
-  it; `-homeEditFolder <name> -confirmDeleteFolder YES` is the same question asked from inside the folder's card),
-  `-sampleFolders NO` (with `-sample YES` on an
-  install that has no samples yet: the sample meetings without their folders),
-  `-seedPhoneFolders YES` (two folders made on the phone and sent to the computer when it is in reach: Ideas with the
-  newest meeting, and Later, empty)
+- `-openFolder <id>` or `-openFolderNamed <name>` (a folder's meetings), `-openFolders YES` (the card that lists the
+  folders; with it `-newFolder YES`, or `-editFolder <id>` and `-confirmDeleteFolder YES`, or `-deleteFolder <id>`:
+  the question a row's menu asks), `-openFolderPicker <meeting id>` (the card to pick a meeting's folders),
+  `-homeNewFolder YES`, `-homeEditFolder <name>`, `-homeDeleteFolder <name>` (the cards Home's folder row opens: a
+  new folder with the keyboard up, that folder being changed, the question before deleting it;
+  `-homeEditFolder <name> -confirmDeleteFolder YES` is the same question asked from inside the folder's card),
+  `-sampleFolders NO` (with `-sample YES` on an install that has no samples yet: the sample meetings without their
+  folders), `-seedPhoneFolders YES` (two folders made on the phone and sent to the computer when it is in reach:
+  Ideas with the newest meeting, and Later, empty)
 
 ### Launch, lock and unlock
 

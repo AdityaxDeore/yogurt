@@ -232,9 +232,8 @@ struct FolderPick: Identifiable {
     let meetingId: String
 }
 
-/// What Home opens for folders: the card to pick one meeting's folders, the folders list (a sheet: it is a list),
-/// the card for a new folder or one the row's menu picked, and the question before a folder is deleted. None opens
-/// with folders off.
+/// What Home opens for folders, each in the card: the folders a meeting is in, the list of folders, a new folder or
+/// one the row's menu picked, and the question before a folder is deleted. None opens with folders off.
 struct HomeFolderSheets: ViewModifier {
     @Binding var picking: FolderPick?
     @Binding var showFolders: Bool
@@ -246,7 +245,7 @@ struct HomeFolderSheets: ViewModifier {
     func body(content: Content) -> some View {
         content
             .modalCard(item: $picking) { pick, close in FolderPickerSheet(meetingId: pick.meetingId, close: close) }
-            .sheet(isPresented: $showFolders) { FoldersSheet(open: open) }
+            .modalCard(isPresented: $showFolders) { close in FoldersCard(open: open, close: close) }
             .modalCard(item: $editing) { draft, close in FolderEditView(draft: draft, close: close) }
             .modifier(FolderDeleteQuestion(folder: $deleting))
     }

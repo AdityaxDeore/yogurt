@@ -10,6 +10,29 @@ import Testing
         #expect(CardLayout.bottomGap(safeAreaBottom: 100) == CardLayout.inset)
     }
 
+    @Test func theGapIsFilledInOnlyOverTheKeyboard() {
+        #expect(CardLayout.keyboardUp(safeAreaBottom: 336))
+        #expect(CardLayout.keyboardUp(safeAreaBottom: 100))
+        // the strip under the Home indicator, or none at all, is not the keyboard
+        #expect(!CardLayout.keyboardUp(safeAreaBottom: 34))
+        #expect(!CardLayout.keyboardUp(safeAreaBottom: 0))
+    }
+
+    @Test func aChipAtRestStaysClearOfTheFade() {
+        #expect(CardLayout.chipCap(row: 300) == 300 - CardLayout.chipFade)
+        // an unmeasured row caps nothing
+        #expect(CardLayout.chipCap(row: .infinity) == .infinity)
+    }
+
+    @Test func aChipIsNeverNarrowerThanAPlaceToTap() {
+        #expect(CardLayout.chipCap(row: 50) == CardLayout.control)
+        #expect(CardLayout.chipCap(row: 0) == CardLayout.control)
+    }
+
+    @Test func aButtonIsDrawnNoTallerThanItsPlaceToTap() {
+        #expect(CardLayout.button <= CardLayout.control)
+    }
+
     @Test func withNoKeyboardTheCardRestsOverTheHomeIndicator() {
         // the strip under the Home indicator is already deeper than the gap
         #expect(CardLayout.bottomGap(safeAreaBottom: 34) == 0)

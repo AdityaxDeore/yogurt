@@ -445,10 +445,10 @@ struct CardCloseButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(Theme.muted)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(Color.white)
                 .frame(width: CardLayout.closeMark, height: CardLayout.closeMark)
-                .background(Theme.control, in: Circle())
+                .background(Theme.ink.opacity(0.24), in: Circle())
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -470,9 +470,10 @@ struct CardAction {
     let action: () -> Void
 }
 
-/// A card's button, a capsule as wide as it is given. The one thing to do is the app's violet, lit from the top as
-/// the Record bar is; the other is a quiet neutral; a thing that deletes is the red. Each gives a little under the
-/// thumb and springs back.
+/// A card's button, a capsule as wide as it is given, drawn a little lower than its place to tap. The one thing to
+/// do is the app's violet, lit from the top as the Record bar is; the other is a quiet neutral with a thin edge; a
+/// thing that deletes is the red. While the one thing to do can't be done yet it is the neutral with violet words,
+/// plain to read, and it fills with the violet the moment it can. Each gives a little under the thumb and springs back.
 struct CardButtonStyle: ButtonStyle {
     var kind: CardAction.Kind = .primary
     @Environment(\.isEnabled) private var enabled
@@ -484,17 +485,19 @@ struct CardButtonStyle: ButtonStyle {
             .foregroundStyle(ink)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: CardLayout.control)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, minHeight: CardLayout.button)
             .background(fill, in: Capsule())
             .overlay {
                 if kind == .secondary { Capsule().strokeBorder(Theme.line, lineWidth: 1) }
             }
             .shadow(color: kind == .primary && enabled ? Theme.accent.opacity(0.28) : Color.clear, radius: 7, x: 0, y: 4)
-            .contentShape(Capsule())
+            .padding(.vertical, (CardLayout.control - CardLayout.button) / 2)
+            .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.88 : 1)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
             .animation(.spring(response: 0.24, dampingFraction: 0.62), value: configuration.isPressed)
+            .animation(.easeOut(duration: 0.18), value: enabled)
     }
 
     private var ink: Color {
@@ -508,7 +511,7 @@ struct CardButtonStyle: ButtonStyle {
     private var fill: AnyShapeStyle {
         switch kind {
         case .secondary: AnyShapeStyle(Theme.control)
-        case .primary: enabled ? AnyShapeStyle(Theme.accentFill) : AnyShapeStyle(Theme.accentSoft)
+        case .primary: enabled ? AnyShapeStyle(Theme.accentFill) : AnyShapeStyle(Theme.control)
         case .destructive: AnyShapeStyle(Theme.danger)
         }
     }
@@ -541,12 +544,13 @@ struct CardText: View {
 }
 
 extension View {
-    /// The look of a field or a row in a card: set in from the card's edge, rounded, on the floating surface's own
-    /// colour with a thin edge. The edge is the accent while the field is being typed in, or the row is the one chosen.
+    /// The look of a field to type in: set in from the card's edge, rounded, lighter than the card, with a thin edge.
+    /// The edge is the accent while the field is being typed in. Only what is typed in looks like this; things to
+    /// choose from are rows in a `CardGroup`.
     func cardField(lit: Bool = false) -> some View {
         self
             .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: CardLayout.control, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: CardLayout.field, alignment: .leading)
             .background(Theme.float, in: RoundedRectangle(cornerRadius: CardLayout.controlRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: CardLayout.controlRadius, style: .continuous)
@@ -554,16 +558,60 @@ extension View {
                     .allowsHitTesting(false)
             }
     }
+
+    /// One row of a `CardGroup`: as wide as the group, at least a row high, with a thin rule over it unless it is
+    /// the first.
+    func cardRow(first: Bool) -> some View {
+        self
+            .frame(maxWidth: .infinity, minHeight: CardLayout.row, alignment: .leading)
+            .overlay(alignment: .top) {
+                if !first {
+                    Rectangle()
+                        .fill(Theme.line)
+                        .frame(height: 1)
+                        .padding(.horizontal, 14)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                }
+            }
+    }
 }
 
-/// One thing to choose in a card: a row drawn as a field is, with what it is at the front, its name, a quiet line
-/// under the name when there is more to say, and a tick at the end when it is the one chosen. `accent` is for a row
-/// that does something rather than being chosen, like New folder.
+/// Rows that belong together in a card (things to choose from, a list, or one block of facts): one rounded block,
+/// lighter than the card, its rows one under the other with a thin rule between them.
+struct CardGroup<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: CardLayout.groupRadius, style: .continuous)
+        VStack(alignment: .leading, spacing: 0) { content() }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.float, in: shape)
+            .clipShape(shape)
+            .overlay {
+                shape.strokeBorder(Theme.line.opacity(0.7), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+    }
+}
+
+/// A row darkens a little while it is pressed.
+private struct CardRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? Theme.rowPressed : Color.clear)
+    }
+}
+
+/// One thing to choose in a card, a row of a `CardGroup`: what it is at the front, its name, a quiet line under the
+/// name when there is more to say, and a tick at the end when it is the one chosen. `accent` is for a row that does
+/// something rather than being chosen, like New folder. `first` is the group's first row, which has no rule over it.
 struct CardOption<Icon: View>: View {
     let title: String
     var detail: String? = nil
     var selected = false
     var accent = false
+    var first = false
     let action: () -> Void
     @ViewBuilder let icon: () -> Icon
     @Environment(\.isEnabled) private var enabled
@@ -593,12 +641,14 @@ struct CardOption<Icon: View>: View {
                     .scaleEffect(selected || reduceMotion ? 1 : 0.4)
                     .accessibilityHidden(true)
             }
+            .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .cardField(lit: selected)
+            .frame(maxWidth: .infinity, minHeight: CardLayout.row, alignment: .leading)
             .contentShape(Rectangle())
             .opacity(enabled ? 1 : 0.5)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CardRowStyle())
+        .cardRow(first: first)
         .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.6), value: selected)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -618,7 +668,12 @@ struct ModalCard<Content: View>: View {
     /// how tall what the card holds is, once measured: the card is no taller, and the middle scrolls when the
     /// screen has less room than that
     @State private var contentHeight: CGFloat = .infinity
+    /// how tall the room for it is
+    @State private var viewport: CGFloat = 0
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// there is more than fits: the middle scrolls
+    private var scrolls: Bool { contentHeight.isFinite && viewport > 0 && contentHeight > viewport + 1 }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -635,6 +690,8 @@ struct ModalCard<Content: View>: View {
             .padding(.trailing, CardLayout.titleInset - (44 - CardLayout.closeMark) / 2)
             .padding(.vertical, 6)
             .frame(minHeight: CardLayout.titleRow)
+            // the title is a label, not what is read here: past this size it would take the room from what is
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             CardRule()
             ScrollView {
                 content()
@@ -652,11 +709,28 @@ struct ModalCard<Content: View>: View {
                     }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
+            // more than fits (very large text, the keyboard up): the bar at the side shows, the foot fades out, and
+            // the first drag to see the rest puts the keyboard away, which gives the card the room back
+            .scrollDismissesKeyboard(.immediately)
+            .scrollIndicators(scrolls ? .visible : .hidden)
+            .scrollIndicatorsFlash(trigger: scrolls)
             .frame(maxHeight: contentHeight)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { height in
+                viewport = height
+            }
+            .mask {
+                VStack(spacing: 0) {
+                    Rectangle()
+                    LinearGradient(colors: [Color.black, Color.black.opacity(scrolls ? 0 : 1)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: CardLayout.padding)
+                }
+            }
             if primary != nil || secondary != nil {
                 CardRule()
                 buttons
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     .padding(.horizontal, CardLayout.padding)
                     .padding(.top, CardLayout.gap)
                     .padding(.bottom, CardLayout.padding)
@@ -700,21 +774,24 @@ struct ModalCard<Content: View>: View {
     }
 }
 
-/// What a card is made of: glass in the card's shape where the system has it, tinted toward the app's own floating
-/// surface so its words read the same over any screen; before that, the system's material with a thin edge and a
-/// soft shadow.
+/// What a card is made of: glass in the card's shape where the system has it, tinted well toward the app's soft grey
+/// so its title and words read the same over any screen, and so its fields and lists, which are lighter, stand out on
+/// it; before that, the system's material under the same grey, with a thin edge and a soft shadow.
 private struct CardSurface: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: CardLayout.radius, style: .continuous)
         // what scrolls in the card stays inside its corners
         let held = content.clipShape(shape)
         if #available(iOS 26.0, *) {
-            held.glassEffect(.regular.tint(Theme.float.opacity(0.6)), in: shape)
+            held.glassEffect(.regular.tint(Theme.card.opacity(0.84)), in: shape)
         } else {
             held
                 .background {
-                    shape.fill(.regularMaterial)
-                        .shadow(color: Color.black.opacity(0.16), radius: 24, x: 0, y: 10)
+                    ZStack {
+                        shape.fill(.regularMaterial)
+                            .shadow(color: Color.black.opacity(0.16), radius: 24, x: 0, y: 10)
+                        shape.fill(Theme.card.opacity(0.6))
+                    }
                 }
                 .overlay {
                     shape.strokeBorder(Theme.line.opacity(0.7), lineWidth: 1)
@@ -790,11 +867,15 @@ private struct CardStage<Card: View>: View {
     var body: some View {
         GeometryReader { room in
             ZStack(alignment: .bottom) {
-                Color.black.opacity(up && dims ? (scheme == .dark ? 0.5 : 0.26) : 0)
+                Color.black.opacity(up && dims ? dim : 0)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: close)
                     .ignoresSafeArea()
                     .accessibilityHidden(true)
+                if CardLayout.keyboardUp(safeAreaBottom: room.safeAreaInsets.bottom) {
+                    CardSeat(dim: dim)
+                        .opacity(up ? 1 : 0)
+                }
                 card(close)
                     .frame(maxWidth: 560)
                     .padding(.horizontal, CardLayout.inset)
@@ -817,6 +898,9 @@ private struct CardStage<Card: View>: View {
         if up || reduceMotion { return pulled }
         return pulled + 36
     }
+
+    /// how far the screen behind is dimmed
+    private var dim: Double { scheme == .dark ? 0.5 : 0.28 }
 
     private var pull: some Gesture {
         DragGesture(minimumDistance: 12)
@@ -843,21 +927,57 @@ private struct CardStage<Card: View>: View {
     }
 }
 
+/// What the card stands on while the keyboard is up: the gap between the two filled in with the screen's own plain
+/// dimmed colour, so no line of what is behind shows cut off there. It fades in from above, behind the card's foot.
+private struct CardSeat: View {
+    let dim: Double
+
+    var body: some View {
+        ZStack {
+            Theme.bg
+            Color.black.opacity(dim)
+        }
+        .mask {
+            LinearGradient(stops: [Gradient.Stop(color: Color.black.opacity(0), location: 0),
+                                   Gradient.Stop(color: Color.black, location: 0.7),
+                                   Gradient.Stop(color: Color.black, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: CardLayout.radius + CardLayout.inset)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Chips in a row
 
-/// A row of chips that scrolls sideways and only ever shows whole chips. It comes to rest with a chip at its leading
-/// edge, and a chip that is not wholly inside the row is not drawn at all, so the row never ends in a sliver of one
-/// (a folder's dot with no name). `chips` is given the row's width, to hand to each chip's `wholeChip(in:)`.
+/// A row of chips that scrolls sideways. It comes to rest with a chip at its leading edge. Where more chips follow,
+/// the row's end fades out, so a chip part of the way in fades away and says there is more; one that is less than
+/// half in is not drawn at all, so the row never ends in a folder's dot with no name. Scrolled to its end, the last
+/// chip stands clear of the fade. `chips` is given the row's width, to hand to each chip's `wholeChip(in:)`.
 struct ChipRow<Chips: View>: View {
     var spacing: CGFloat = 2
     @ViewBuilder let chips: (CGFloat) -> Chips
     @State private var room: CGFloat = .infinity
+    /// how wide the chips are together
+    @State private var content: CGFloat = 0
+    @Environment(\.layoutDirection) private var direction
+
+    /// more chips than the row has room for
+    private var more: Bool { room.isFinite && content > room + 1 }
 
     var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: spacing) { chips(room) }
                 .scrollTargetLayout()
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.width
+                } action: { width in
+                    content = width
+                }
         }
+        .contentMargins(.trailing, more ? CardLayout.chipFade : 0, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
         .scrollIndicators(.hidden)
         .onGeometryChange(for: CGFloat.self) { proxy in
@@ -865,15 +985,35 @@ struct ChipRow<Chips: View>: View {
         } action: { width in
             room = width
         }
+        .mask { fade }
+    }
+
+    /// Everything but the row's end, which fades out when more chips follow. Set out by hand from left to right, so
+    /// the fade is at the row's end in either reading direction.
+    private var fade: some View {
+        let rtl = direction == .rightToLeft
+        let clear = Color.black.opacity(more ? 0 : 1)
+        return HStack(spacing: 0) {
+            if rtl {
+                LinearGradient(colors: [clear, Color.black], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: CardLayout.chipFade)
+            }
+            Rectangle()
+            if !rtl {
+                LinearGradient(colors: [Color.black, clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: CardLayout.chipFade)
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
     }
 }
 
 extension View {
-    /// One chip in a `ChipRow`: never wider than the row (a name too long for it, at very large text, ends in an
-    /// ellipsis), and drawn only while the whole of it is inside the row.
+    /// One chip in a `ChipRow`: never wider than the row less its fade (a name too long for it, at very large text,
+    /// ends in an ellipsis), and drawn only while at least half of it is inside the row.
     func wholeChip(in room: CGFloat) -> some View {
-        WidthCap(cap: room) { self }
-            .scrollTransition(.animated(.easeOut(duration: 0.12)).threshold(.visible(0.98)), axis: .horizontal) { chip, phase in
+        WidthCap(cap: CardLayout.chipCap(row: room)) { self }
+            .scrollTransition(.animated(.easeOut(duration: 0.12)).threshold(.visible(0.5)), axis: .horizontal) { chip, phase in
                 chip.opacity(phase.isIdentity ? 1 : 0)
             }
     }

@@ -163,29 +163,33 @@ struct SyncSheet: View {
                       settings()
                   },
                   close: close) {
-            Group {
-                if large {
-                    // the name, then how things stand, each across the whole box; the symbol sits over them
-                    VStack(alignment: .leading, spacing: 6) {
-                        Image(systemName: "laptopcomputer")
-                            .font(.body)
-                            .foregroundStyle(Theme.muted)
-                            .accessibilityHidden(true)
-                        details(status, large: true)
-                    }
-                } else {
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: "laptopcomputer")
-                            .font(.body)
-                            .foregroundStyle(Theme.muted)
-                            .accessibilityHidden(true)
-                        details(status, large: false)
-                        Spacer(minLength: 0)
+            // facts, not something to type in: a block, as a list of choices is
+            CardGroup {
+                Group {
+                    if large {
+                        // the name, then how things stand, each across the whole block; the symbol sits over them
+                        VStack(alignment: .leading, spacing: 6) {
+                            Image(systemName: "laptopcomputer")
+                                .font(.body)
+                                .foregroundStyle(Theme.muted)
+                                .accessibilityHidden(true)
+                            details(status, large: true)
+                        }
+                    } else {
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: "laptopcomputer")
+                                .font(.body)
+                                .foregroundStyle(Theme.muted)
+                                .accessibilityHidden(true)
+                            details(status, large: false)
+                            Spacer(minLength: 0)
+                        }
                     }
                 }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.vertical, 12)
-            .cardField()
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("sync-status")
         }

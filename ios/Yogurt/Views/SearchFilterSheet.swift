@@ -37,7 +37,7 @@ enum SearchFilter: String, CaseIterable, Identifiable {
     }
 }
 
-/// The short choices (when, where in a meeting, in what order), in the card: a row each, the one in use ticked.
+/// The short choices (when, where in a meeting, in what order), in the card: one list, the one in use ticked.
 /// A pick is applied at once, and the card goes.
 struct SearchChoiceCard: View {
     let filter: SearchFilter
@@ -47,19 +47,25 @@ struct SearchChoiceCard: View {
 
     var body: some View {
         ModalCard(title: filter.label, close: close) {
-            VStack(alignment: .leading, spacing: CardLayout.buttonGap) {
+            CardGroup {
                 switch filter {
                 case .date:
                     ForEach(MeetingSearch.Period.allCases, id: \.self) { period in
-                        row(period.label, selected: query.period == period) { $0.period = period }
+                        row(period.label, selected: query.period == period, first: period == MeetingSearch.Period.allCases.first) {
+                            $0.period = period
+                        }
                     }
                 case .scope:
                     ForEach(MeetingSearch.Scope.allCases, id: \.self) { scope in
-                        row(scope.label, selected: query.scope == scope) { $0.scope = scope }
+                        row(scope.label, selected: query.scope == scope, first: scope == MeetingSearch.Scope.allCases.first) {
+                            $0.scope = scope
+                        }
                     }
                 case .sort:
                     ForEach(MeetingSearch.Sort.allCases, id: \.self) { sort in
-                        row(sort.label, selected: query.sort == sort) { $0.sort = sort }
+                        row(sort.label, selected: query.sort == sort, first: sort == MeetingSearch.Sort.allCases.first) {
+                            $0.sort = sort
+                        }
                     }
                 default: EmptyView()
                 }
@@ -67,8 +73,8 @@ struct SearchChoiceCard: View {
         }
     }
 
-    private func row(_ title: String, selected: Bool, change: @escaping (inout MeetingSearch) -> Void) -> some View {
-        CardOption(title: title, selected: selected, action: {
+    private func row(_ title: String, selected: Bool, first: Bool, change: @escaping (inout MeetingSearch) -> Void) -> some View {
+        CardOption(title: title, selected: selected, first: first, action: {
             var next = query
             change(&next)
             apply(next)

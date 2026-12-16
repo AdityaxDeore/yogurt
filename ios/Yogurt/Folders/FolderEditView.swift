@@ -1,9 +1,9 @@
 import SwiftUI
 import YogurtKit
 
-/// A new folder, or one being changed, in the card: its name in a field, its icon and colour (the computer's sets) on
-/// one grid of eight across, so the 24 icons are three rows and the eight colours the row under them, and at the foot
-/// Cancel beside the one thing to do. The name's field shows the icon in its colour as they are picked. A folder that
+/// A new folder, or one being changed, in the card: its name in a field, its icon (the computer's set) from a block of
+/// eight across, so the 24 icons are three rows, its colour from the row of eight under that, and at the foot Cancel
+/// beside the one thing to do. The name's field shows the icon in its colour as they are picked. A folder that
 /// exists has a quiet Delete under the colours; it asks first, in the same card, and says the folder is deleted on
 /// the computer too and that its meetings stay.
 struct FolderEditView: View {
@@ -106,10 +106,14 @@ struct FolderEditView: View {
         reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.6)
     }
 
+    /// The icons in one block, as a list of choices is; the colours stand under it on the card itself.
     private var iconGrid: some View {
-        grid(FolderIcon.allCases) { icon in iconTile(icon) }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(S.folderIcon)
+        CardGroup {
+            grid(FolderIcon.allCases) { icon in iconTile(icon) }
+                .padding(6)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(S.folderIcon)
     }
 
     /// One icon: plain on the card, and on a soft tile of the folder's colour with an edge when it is the one picked.
@@ -141,6 +145,8 @@ struct FolderEditView: View {
 
     private var colorGrid: some View {
         grid(FolderColor.allCases) { color in colorDot(color) }
+            // as far in as the icons are in their block, so each colour stands under a column of icons
+            .padding(.horizontal, 6)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(S.folderColor)
     }

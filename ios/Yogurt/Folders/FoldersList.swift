@@ -1,13 +1,16 @@
 import SwiftUI
 import YogurtKit
 
-/// Every folder with its icon, name and how many meetings it holds, and New folder at the end. Each can be changed
-/// ("…", or press and hold) and deleted (swipe, or press and hold). The rows are set as the card's are: each icon on a
-/// small tile of its own colour, and the names in the card's medium weight. With an older Yogurt on the computer none
-/// of that is offered, and one quiet line at the foot says the computer needs updating. The same place says when a
-/// change made here is waiting for the computer.
-struct FoldersList: View {
+/// The folders, in the card: one list with every folder as a row (its icon on a small tile of its own colour, its
+/// name, how many meetings it holds, and "…" for its menu), and New folder as the last row. A tap on a folder closes
+/// the card and shows that folder's meetings. "…", or a press and hold, is Change icon, Rename and Delete; the first
+/// two open the folder's card and Delete asks first, each in this card's place. With many folders the list scrolls
+/// under the card's title. With an older Yogurt on the computer none of that is offered, and one quiet line under the
+/// list says the computer needs updating. The same place says when a change made here is waiting for the computer.
+struct FoldersCard: View {
+    /// a folder was tapped: show its meetings
     let open: (String) -> Void
+    let close: () -> Void
     @Environment(AppModel.self) private var model
     @State private var editing: FolderDraft?
     @State private var deleting: Folder?
@@ -25,74 +28,74 @@ struct FoldersList: View {
         // an older Yogurt on the computer can't take folders made or changed here: they are only listed
         let canEdit = model.canEditFolders
         let waiting = canEdit && model.folderChangesWait
-        List {
-            Section {
-                ForEach(folders) { folder in
-                    row(folder, count: counts[folder.id] ?? 0, stillComing: stillComing, canEdit: canEdit)
-                        .modifier(FolderEditMenu(on: canEdit, edit: { rename in editing = FolderDraft(folder: folder, rename: rename) },
-                                                 delete: { deleting = folder }))
-                        // asks first, so the row stays where it is until the answer
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            if canEdit {
-                                Button { deleting = folder } label: { Label(S.deleteFolder, systemImage: "trash") }
-                                    .tint(Theme.danger)
-                            }
+        // one card at a time on the screen: this one steps back while a folder's card or the question is up
+        let alone = editing == nil && deleting == nil
+        ModalCard(title: S.folders, close: close) {
+            VStack(alignment: .leading, spacing: CardLayout.buttonGap) {
+                if canEdit || !folders.isEmpty {
+                    CardGroup {
+                        ForEach(Array(folders.enumerated()), id: \.element.id) { index, folder in
+                            row(folder, count: counts[folder.id] ?? 0, stillComing: stillComing, canEdit: canEdit)
+                                .cardRow(first: index == 0)
+                                .modifier(FolderEditMenu(on: canEdit,
+                                                         edit: { rename in editing = FolderDraft(folder: folder, rename: rename) },
+                                                         delete: { deleting = folder }))
                         }
-                }
-                if canEdit {
-                    Button { editing = FolderDraft() } label: {
-                        HStack(spacing: 12) {
-                            if !typeSize.isAccessibilitySize {
-                                Image(systemName: "plus")
-                                    .font(.subheadline.weight(.semibold))
-                                    .frame(width: tile, height: tile)
-                                    .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: tile * 0.3, style: .continuous))
-                                    .accessibilityHidden(true)
+                        if canEdit {
+                            CardOption(title: S.newFolder, accent: true, first: folders.isEmpty,
+                                       action: { editing = FolderDraft() }) {
+                                if !typeSize.isAccessibilitySize {
+                                    Image(systemName: "plus")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(Theme.accent)
+                                        .frame(width: tile, height: tile)
+                                        .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: tile * 0.3, style: .continuous))
+                                        .accessibilityHidden(true)
+                                }
                             }
-                            Text(S.newFolder)
-                                .font(.body.weight(.medium))
-                                .multilineTextAlignment(.leading)
-                            Spacer(minLength: 0)
+                            .accessibilityIdentifier("folders-new")
                         }
-                        .foregroundStyle(Theme.accent)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("folders-new")
                 }
-            } footer: {
                 if !canEdit {
-                    Text(S.foldersNeedUpdate)
-                        .accessibilityIdentifier("folders-need-update")
+                    note(S.foldersNeedUpdate).accessibilityIdentifier("folders-need-update")
                 } else if waiting {
                     // as under a meeting's notes: the change is kept here and goes when the two next connect
-                    Text(S.changeQueued)
-                        .accessibilityIdentifier("folders-waiting")
+                    note(S.changeQueued).accessibilityIdentifier("folders-waiting")
                 }
             }
-            .listRowBackground(Theme.card)
         }
-        .listStyle(.insetGrouped)
-        .environment(\.defaultMinListRowHeight, 52)
-        .scrollContentBackground(.hidden)
-        .background(Theme.bg)
         .tint(Theme.accent)
-        .modalCard(item: $editing) { draft, close in FolderEditView(draft: draft, close: close) }
-        .modifier(FolderDeleteQuestion(folder: $deleting))
+        .opacity(alone ? 1 : 0)
+        .animation(.easeOut(duration: 0.15), value: alone)
+        .modalCard(item: $editing, dims: false) { draft, done in FolderEditView(draft: draft, close: done) }
+        .modalCard(item: $deleting, dims: false) { folder, done in FolderDeleteCard(folder: folder, close: done) }
         .onAppear(perform: applyLaunch)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(Theme.muted)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 14)
+            .padding(.top, 2)
     }
 
     private func row(_ folder: Folder, count: Int, stillComing: Bool, canEdit: Bool) -> some View {
         let unknown = count == 0 && stillComing
         let spoken = unknown ? "" : S.meetingCount(count)
         let large = typeSize.isAccessibilitySize
-        let tap: () -> Void = { open(folder.id) }
+        let tap: () -> Void = {
+            close()
+            open(folder.id)
+        }
         return Group {
             if large {
                 // very large text: the name has a line of its own across the whole row, so it breaks between words and
                 // not inside one; the icon, the count and the menu sit on a second line under it
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 0) {
                     Button(action: tap) {
                         Text(folder.name)
                             .font(.body.weight(.medium))
@@ -116,13 +119,15 @@ struct FoldersList: View {
                             .foregroundStyle(Theme.muted)
                             .accessibilityHidden(true)
                         Spacer(minLength: 8)
-                        if canEdit { editButton(folder) }
+                        if canEdit { menuButton(folder) }
                     }
                     .frame(minHeight: 44)
                 }
+                .padding(.leading, 14)
+                .padding(.trailing, canEdit ? 2 : 14)
                 .padding(.vertical, 4)
             } else {
-                HStack(spacing: 4) {
+                HStack(spacing: 0) {
                     Button(action: tap) {
                         HStack(spacing: 12) {
                             glyph(folder)
@@ -137,20 +142,23 @@ struct FoldersList: View {
                                 .monospacedDigit()
                                 .foregroundStyle(Theme.muted)
                         }
-                        .frame(minHeight: 44)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: CardLayout.row)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(folder.name)
                     .accessibilityValue(spoken)
                     .accessibilityIdentifier("folder-row-\(folder.id)")
-                    if canEdit { editButton(folder) }
+                    if canEdit { menuButton(folder) }
                 }
+                .padding(.leading, 14)
+                .padding(.trailing, canEdit ? 2 : 14)
             }
         }
     }
 
-    /// A folder's icon on a small tile of its own colour, as the card shows the one picked.
+    /// A folder's icon on a small tile of its own colour, as the folder's card shows the one picked.
     private func glyph(_ folder: Folder) -> some View {
         FolderGlyph(appearance: folder.appearance)
             .font(.subheadline)
@@ -159,56 +167,49 @@ struct FoldersList: View {
                         in: RoundedRectangle(cornerRadius: tile * 0.3, style: .continuous))
     }
 
-    /// "…" beside a folder that a tap opens: the way to its name, icon and colour.
-    private func editButton(_ folder: Folder) -> some View {
-        Button { editing = FolderDraft(folder: folder) } label: {
+    /// "…" at the end of a folder's row: Change icon, Rename and Delete, as a press and hold on the row gives.
+    private func menuButton(_ folder: Folder) -> some View {
+        Menu {
+            Button { editing = FolderDraft(folder: folder) } label: { Label(S.changeIcon, systemImage: "paintpalette") }
+            Button { editing = FolderDraft(folder: folder, rename: true) } label: { Label(S.rename, systemImage: "pencil") }
+            Button(role: .destructive) { deleting = folder } label: { Label(S.deleteFolder, systemImage: "trash") }
+        } label: {
             Image(systemName: "ellipsis")
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.muted)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .accessibilityLabel(S.more)
         .accessibilityValue(folder.name)
         .accessibilityIdentifier("folder-edit-\(folder.id)")
     }
 
-    /// DEBUG launch arguments for captures: `-newFolder YES` opens the editor empty, `-editFolder <id>` on that folder.
+    /// DEBUG launch arguments for captures: `-newFolder YES` opens the folder's card empty, `-editFolder <id>` on that
+    /// folder, `-deleteFolder <id>` the question before deleting it.
     private func applyLaunch() {
         #if DEBUG
         guard !launched else { return }
         launched = true
         let d = UserDefaults.standard
-        var draft: FolderDraft?
         guard model.canEditFolders else { return }
+        var draft: FolderDraft?
+        var doomed: Folder?
         if d.bool(forKey: "newFolder") { draft = FolderDraft() }
         if let id = d.string(forKey: "editFolder"), let folder = model.phoneFolders().first(where: { $0.id == id }) {
             draft = FolderDraft(folder: folder)
         }
-        guard let draft else { return }
-        // once this list's own sheet has finished opening
+        if let id = d.string(forKey: "deleteFolder"), let folder = model.phoneFolders().first(where: { $0.id == id }) {
+            doomed = folder
+        }
+        guard draft != nil || doomed != nil else { return }
+        let opens = draft
+        let asks = doomed
+        // once this card has finished arriving
         Task {
             try? await Task.sleep(for: .milliseconds(700))
-            editing = draft
+            if let opens { editing = opens } else { deleting = asks }
         }
         #endif
-    }
-}
-
-/// The folders list as a sheet over Home. Tapping a folder closes it and shows that folder's meetings.
-struct FoldersSheet: View {
-    let open: (String) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            FoldersList(open: { id in
-                dismiss()
-                open(id)
-            })
-            .navigationTitle(S.folders)
-            .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .top, spacing: 0) { SheetHeader(title: S.folders) }
-        }
     }
 }
