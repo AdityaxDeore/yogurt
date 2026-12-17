@@ -741,25 +741,20 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
   .note-header,.note-properties,.note-primary-tabs { --note-heading:var(--ink);--note-name:var(--ink);--note-secondary:var(--muted);--note-label:var(--muted); }
 }
 /* Values stay editable on the byline. Keep each term available as its accessible label. */
-.note-properties { display:flex;align-items:center;gap:6px 12px;margin:var(--note-property-gap) -6px 0;font-size:13px;line-height:20px; }
+.note-properties { --folder-limit:min(164px,50cqw);display:flex;align-items:center;column-gap:12px;margin:var(--note-property-gap) -6px 0;font-size:13px;line-height:20px; }
 .note-properties>div { min-width:0; }
-.note-properties>div:first-child { flex:none;max-width:48%; }
-.note-properties>div:last-child { margin-inline-start:auto;flex:0 0 0;min-inline-size:min(164px,30%); }
-.note-properties>div:last-child:has(.meeting-folder-slot + .meeting-folder-slot) { flex:1 0 min(42%,320px); }
-/* Give the actions room, but keep the filed folder's space as they collapse. */
-.note-properties>div:has(.meeting-folder-proposal) { flex-basis:max-content;max-inline-size:65cqw; }
+.note-properties>div:first-child { flex:none;max-width:100%; }
+.note-properties>div:last-child { margin-inline-start:auto;flex:none;max-inline-size:var(--folder-limit); }
+.note-properties:has(.meeting-folder-slot + .meeting-folder-slot) { --folder-limit:clamp(min(164px,50cqw),42%,320px); }
+.note-properties>div:last-child:has(.meeting-folder-slot + .meeting-folder-slot) { flex:1 1 var(--folder-limit);max-inline-size:max-content; }
+/* Allow for the capped proposal label, its dot and both actions. */
+.note-properties:has(.meeting-folder-proposal) { --folder-limit:min(65cqw,200px); }
 .note-properties dt { position:absolute;width:1px;height:1px;white-space:nowrap;overflow:hidden;clip-path:inset(50%); }
-/* An alternate calendar title takes the room it needs on the shared line. When the line is full
-   it gives way before the people beside it lose any width, which would wrap them. */
-@container (width >= 560px) {
-  .note-properties:has(.note-date-chip-name:not([hidden]))>div:first-child { flex:0 100000 auto;max-width:none; }
-}
-@container (width < 560px) {
-  .note-properties { flex-wrap:wrap;gap:0 8px; }
-  .note-properties>div:first-child { flex-basis:100%;max-width:100%; }
-  .note-properties>div:nth-child(2) { flex:1; }
-  .note-properties>div:last-child { min-inline-size:min(164px,50cqw); }
-}
+/* Fit the full time and at least the ellipsis. The name can grow into the space
+   left by people and folder. Keep even a shorter name against its comma. */
+.note-properties>div:first-child:has(.note-date-chip-name:not([hidden])) { flex:1 0 min-content;max-inline-size:max-content; }
+.note-properties .note-date-chip-label:has(.note-date-chip-name:not([hidden])) { display:grid;align-items:center;grid-template-columns:minmax(var(--name-room,1em),max-content) max-content; }
+.note-properties .note-date-chip-name { justify-self:end;inline-size:100%;max-inline-size:max-content; }
 .note-properties .note-date-chip-time { font-weight:400;color:var(--note-secondary); }
 .note-properties dd { margin:0;min-width:0; }
 /* Hang glyphs in the gutter without taking them outside the button's hover area. */
@@ -767,6 +762,19 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 .note-properties .note-chip>:is(.note-date-chip-icon,.note-people-icon,.folder-glyph) { position:absolute;inset-inline-start:6px;top:50%;transform:translateY(-50%); }
 .note-properties .note-chip:not([data-empty]) :is(.note-date-chip-name,[data-testid=note-attendees-summary]>span) { font-weight:500;color:var(--note-name); }
 .note-properties .note-chip:hover { background:var(--control-hover); }
+@container (width < 560px) {
+  /* Pack from the end so the meeting moves above people and folder together.
+     People can grow into any space a shorter folder leaves on their line. */
+  .note-properties { --name-room:6ch;--gap:clamp(8px,(100cqw - 536px) / 2,12px);flex-flow:row-reverse wrap-reverse;justify-content:flex-end;column-gap:var(--gap); }
+  .note-properties>div:first-child { order:1; }
+  .note-properties>div:nth-child(2) { flex:1 0 calc(100% - var(--folder-limit) - var(--gap));max-inline-size:max-content; }
+  .note-properties>div:last-child { order:-1; }
+  /* If a localized range outgrows a line of its own, allow it to continue.
+     The page uses 28px outside the row and the button uses 32px around its text. */
+  .note-properties .note-date-chip { height:auto; }
+  .note-properties .note-date-chip-time { white-space:pre-wrap; }
+  .note-properties .note-date-chip-name:not([hidden]) + .note-date-chip-time { max-inline-size:calc(100cqw - 60px - var(--name-room)); }
+}
 /* The picker and label end at the divider. Let the button's padding
    extend into the same gutter as the other note controls. */
 .note-folder-control { position:relative;display:flex;align-items:center;justify-content:flex-end;min-height:var(--button-height);margin-inline-end:6px; }
