@@ -48,6 +48,7 @@ function recordingMode(previous?: Meeting) {
   // Appending live lines beyond an unfinished batch would skip the earlier audio on its next pass.
   return {
     summaryManual: summaryTimingSetting(settings) === 'manual',
+    summaryOnContinue: false,
     transcriptionDeferred: transcribe !== 'live' || !!pending,
     ...(transcribe !== 'live' || pending ? { transcriptionPending: true } : {}),
     transcriptionState: transcribe === 'manual' || (pending && previous.transcriptionState === 'manual') ? 'manual' as const : null,

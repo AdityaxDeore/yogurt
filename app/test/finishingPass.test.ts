@@ -51,8 +51,10 @@ vi.mock('../src/main/asr/aec3', () => ({ loadAec3: async () => {}, aec3: vi.fn((
 const RATE = 16000
 /** the apps a test started: each is taken down before the next one starts (their hooks are the process's own) */
 const running: Array<() => Promise<void>> = []
+const dirs: string[] = []
 afterEach(async () => {
   for (const dispose of running.splice(0)) await dispose()
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
   vi.restoreAllMocks()
 })
 const until = (check: () => void) => vi.waitFor(check, { timeout: 5000, interval: 5 })
@@ -108,7 +110,12 @@ const gate = (): Gate => { let open!: () => void; const wait = new Promise<void>
  * The app's own pieces, joined as main/index.ts joins them: recorder, live transcript, the call's names, the voices,
  * the notes, the saved-recording queue and the stop of what follows a recording. Only the models are stand-ins.
  */
-function app(o: { script?: Script; timing?: 'live' | 'after-call'; onSpeakersSaved?: () => void; onWhole?: () => void; holdVoices?: boolean; holdSummary?: boolean; holdReadAhead?: boolean; /** telling voices apart is switched off */ voicesOff?: boolean } = {}) {
+function app(o: {
+  reopen?: { dir: string; id: string }
+  script?: Script; timing?: 'live' | 'after-call'; summaryTiming?: 'manual' | 'after-call'
+  onSpeakersSaved?: () => void; onWhole?: () => void
+  holdVoices?: boolean; holdSummary?: boolean; holdReadAhead?: boolean; voicesOff?: boolean
+} = {}) {
   const script = o.script ?? CALL
   async function* saved(track: 'me' | 'them') { yield sound(script, track) }
   const cleanup: Array<() => unknown> = []
@@ -120,10 +127,11 @@ function app(o: { script?: Script; timing?: 'live' | 'after-call'; onSpeakersSav
     await settleTranscription(2000); stopTranscriptionServer()
   }
   running.push(dispose)
-  const dir = mkdtempSync(join(tmpdir(), 'yogurt-finishing-'))
+  const dir = o.reopen?.dir ?? mkdtempSync(join(tmpdir(), 'yogurt-finishing-'))
+  if (!o.reopen) dirs.push(dir)
   const store = openStore(join(dir, 'yogurt.db'))
-  cleanup.push(() => { store.close(); rmSync(dir, { recursive: true, force: true }) })
-  initMeetings(store, () => ({ transcriptionTiming: o.timing ?? 'live' }))
+  cleanup.push(() => store.close())
+  initMeetings(store, () => ({ transcriptionTiming: o.timing ?? 'live', summaryTiming: o.summaryTiming }))
   const T0 = 1_000_000, clock = () => T0 + script.lengthS * 1000
   let proc = recorder(script)
   hookCapture({ dirOf: () => join(dir, 'audio'), onStart: (fn) => cleanup.push(onMeetingStart(fn)), onStop: (fn) => cleanup.push(onMeetingStop(fn)), stopMeeting, start: () => new Capture(proc.proc), join: async () => {} })
@@ -169,7 +177,7 @@ function app(o: { script?: Script; timing?: 'live' | 'after-call'; onSpeakersSav
   const passed = new Map<string, number>()
   const voices = hookVoices({ store, queue, on: () => !o.voicesOff, model: () => '/voices.onnx', myNames: () => ['Alex Morgan'], trackFile: () => '/them.m4a', helper: () => '/helper', tellApart,
     passed: { version: (id) => passed.get(id), add: (id, v) => { passed.set(id, v) } }, changed: () => {}, after: (id) => callNames.fill(id), log: () => {},
-    stopped: (id) => store.meeting(id)?.transcriptionState === 'stopped' })
+    meetings: () => store.finishedIds(1000), stopped: (id) => store.meeting(id)?.transcriptionState === 'stopped' })
   cleanup.push(onMeetingStopSaved((m) => { void recordingFinished(m.id).then(() => transcriptFinished(m.id)).then(() => callNames.finished(m.id)).then(() => voices.run(m.id)) }))
 
   // the notes model: says what it was asked to write from
@@ -192,7 +200,7 @@ function app(o: { script?: Script; timing?: 'live' | 'after-call'; onSpeakersSav
     every: () => () => {}, onStart: (fn) => cleanup.push(onMeetingStart(fn)), onStop: (fn) => cleanup.push(onMeetingStop(fn)) })
   const notes = hookNotes({ store, queue, model,
     transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id) }, named: (id) => callNames.finished(id), voiced: (id) => voices.forSummary(id), voicesPending: voices.pending,
-    stopFinishing: (id) => pass.stop(id), language: () => 'en', onStop: (fn) => cleanup.push(onMeetingStopSaved(fn)), send: (v) => views.push(v), changed: () => {} })
+    stopFinishing: (id, transcriptOnly) => pass.stop(id, transcriptOnly), language: () => 'en', onStop: (fn) => cleanup.push(onMeetingStopSaved(fn)), send: (v) => views.push(v), changed: () => {} })
 
   const jobs = createSavedTranscriptions({ store, ready: () => true, recording: () => !!activeMeeting(), live: transcriptOpen,
     tracks: async (id) => { await recordingFinished(id); return { me: saved('me'), them: saved('them') } },
@@ -218,10 +226,10 @@ function app(o: { script?: Script; timing?: 'live' | 'after-call'; onSpeakersSav
     proc.play()
     return m.id
   }
-  const id = record()
+  const id = o.reopen?.id ?? record()
 
   return {
-    dispose, store, id, notes, jobs, queue, voices, pass, reads, prompts, views, told, tail, voicesHeld, summaryHeld, readAhead, readAheadHeld,
+    dispose, dir, store, id, notes, jobs, queue, voices, pass, reads, prompts, views, told, tail, voicesHeld, summaryHeld, readAhead, readAheadHeld,
     waitingReads: () => waitingReads,
     setDictating(on: boolean) { dictating = on; queue.dictationChanged() },
     /** the next meeting, recorded after the first has stopped */
@@ -377,22 +385,15 @@ describe.each(Object.keys(STAGES))('Stop %s', (stage) => {
     expect(a.shown()).toEqual({ row: 'Stopped', notice: 'stopped', summary: 'stopped' })
   })
 
-  it('Continue transcription finishes it with the transcript and names of a meeting left alone, and no summary', async () => {
+  it('Continue finishes the transcript and voices, then writes the same summary as an uninterrupted meeting', async () => {
     const whole = await uninterrupted()
     const { a } = await stoppedAt(stage)
     a.letTailGo(); a.voicesHeld.open()
     expect(await a.continueTranscription()).toBe(true)
     await a.settled()
     expect(a.result()).toEqual(whole.result)
-    expect(a.prompts).toEqual([])
-    expect(a.store.meeting(a.id)).toMatchObject({ transcriptionState: 'done', summaryManual: true })
-    // the summary is theirs to ask for
-    expect(a.shown()).toEqual({ row: undefined, notice: undefined, summary: 'stopped' })
-    a.generateSummary()
-    await until(() => expect(a.prompts).toHaveLength(1))
-    await a.settled()
-    expect(a.prompts[0]).toBe(whole.prompt)
-    expect(a.result()).toEqual(whole.result)
+    expect(a.prompts).toEqual([whole.prompt])
+    expect(a.store.notes(a.id).enhanced).toContain('Ship it.')
     expect(a.shown()).toEqual({ row: undefined, notice: undefined, summary: 'done' })
   })
 
@@ -563,6 +564,70 @@ describe('what Stop does elsewhere is as it was', () => {
 })
 
 describe('a meeting stopped while it was finished off', () => {
+  it('stays stopped across a relaunch, then Continue carries on through Summarizing even if new meetings are now manual', async () => {
+    const whole = await uninterrupted()
+    const { a } = await stoppedAt('while the last words are read')
+    const lines = a.result().lines
+    await a.dispose()
+
+    const reopened = app({ reopen: a, summaryTiming: 'manual', holdVoices: true, holdSummary: true })
+    reopened.store.markInterrupted()
+    reopened.notes.recover()
+    await reopened.voices.catchUp()
+    await reopened.jobs.pump()
+    await reopened.settled()
+    expect(reopened.shown()).toEqual({ row: 'Stopped', notice: 'stopped', summary: 'idle' })
+    expect(reopened.result().lines).toEqual(lines)
+    expect(reopened.reads).toEqual([])
+    expect(reopened.told).toEqual([])
+    expect(reopened.prompts).toEqual([])
+
+    reopened.letTailGo()
+    expect(await reopened.continueTranscription()).toBe(true)
+    await until(() => expect(reopened.told).toHaveLength(1))
+    expect(reopened.shown().row).toBe('Transcribing')
+    expect(reopened.prompts).toEqual([])
+    reopened.voicesHeld.open()
+    await until(() => expect(reopened.prompts).toEqual([whole.prompt]))
+    expect(reopened.shown().row).toBe('Summarizing')
+    await reopened.notes.stop(a.id)
+    await reopened.settled()
+    expect(reopened.shown()).toEqual({ row: undefined, notice: undefined, summary: 'stopped' })
+    expect(reopened.result()).toEqual(whole.result)
+    expect(reopened.store.notes(a.id).enhanced).toBeNull()
+
+    const reads = [...reopened.reads]
+    reopened.summaryHeld.open()
+    reopened.generateSummary()
+    await reopened.settled()
+    expect(reopened.reads).toEqual(reads)
+    expect(reopened.told).toHaveLength(1)
+    expect(reopened.prompts).toEqual([whole.prompt, whole.prompt])
+    expect(reopened.shown().summary).toBe('done')
+  })
+
+  it('a manual summary stays manual after Stop, even when Generate summary was interrupted during voices', async () => {
+    const whole = await uninterrupted()
+    const a = app({ summaryTiming: 'manual', holdVoices: true })
+    await until(() => expect(a.waitingReads()).toBeGreaterThan(0))
+    stopMeeting(a.id)
+    await a.pass.stop(a.id)
+    a.letTailGo()
+    a.generateSummary()
+    await until(() => expect(a.told).toHaveLength(1))
+    await a.notes.stop(a.id)
+    a.voicesHeld.open()
+    expect(await a.continueTranscription()).toBe(true)
+    await a.settled()
+    expect(a.result()).toEqual(whole.result)
+    expect(a.prompts).toEqual([])
+    expect(a.shown()).toEqual({ row: undefined, notice: undefined, summary: 'stopped' })
+    a.generateSummary()
+    await a.settled()
+    expect(a.prompts).toEqual([whole.prompt])
+    expect(a.shown().summary).toBe('done')
+  })
+
   it('held up by a dictation it says Waiting, and Stop stops it there too: nothing starts when the dictation ends', async () => {
     const whole = await uninterrupted()
     const a = app()
@@ -631,7 +696,7 @@ describe('a meeting stopped while it was finished off', () => {
     expect(await a.continueTranscription()).toBe(true)
     await a.settled()
     expect(a.result()).toEqual(whole.result)
-    expect(a.prompts).toEqual([])
+    expect(a.prompts).toEqual([whole.prompt])
   })
 
   it('continued, then stopped while its voices are told apart, by either Stop: stopped again, and continued it ends up as if left alone', async () => {
@@ -650,12 +715,12 @@ describe('a meeting stopped while it was finished off', () => {
       expect(await a.continueTranscription()).toBe(true)
       await a.settled()
       expect(a.result()).toEqual(whole.result)
-      expect(a.prompts).toEqual([])
+      expect(a.prompts).toEqual([whole.prompt])
       await a.dispose()
     }
   }, 20_000)
 
-  it('Generate summary, then Stop while the rest is read: no summary is written, and Continue transcription afterwards writes none either', async () => {
+  it('Stop during Generate summary preserves the automatic summary for the next Continue', async () => {
     const whole = await uninterrupted()
     const { a } = await stoppedAt('while the last words are read')
     const reading = a.waitingReads()
@@ -667,8 +732,8 @@ describe('a meeting stopped while it was finished off', () => {
     expect(await a.continueTranscription()).toBe(true)
     await a.settled()
     expect(a.result()).toEqual(whole.result)
-    expect(a.prompts).toEqual([])
-    expect(a.shown()).toEqual({ row: undefined, notice: undefined, summary: 'stopped' })
+    expect(a.prompts).toEqual([whole.prompt])
+    expect(a.shown()).toEqual({ row: undefined, notice: undefined, summary: 'done' })
   })
 
   it('Generate summary, then Stop, then Transcribe again: the summary that was stopped is not written after all', async () => {
@@ -712,8 +777,8 @@ describe('a meeting stopped while it was finished off', () => {
     await stopping
     await a.settled()
     expect(a.result()).toEqual(whole.result)
-    expect(a.prompts).toEqual([])
-    expect(a.shown()).toEqual({ row: undefined, notice: undefined, summary: 'stopped' })
+    expect(a.prompts).toEqual([whole.prompt])
+    expect(a.shown()).toEqual({ row: undefined, notice: undefined, summary: 'done' })
   })
 
   it('Generate summary pressed in the moment after Stop waits for the stop too, then finishes it and writes the summary', async () => {
@@ -757,7 +822,8 @@ describe('a meeting stopped while it was finished off', () => {
     expect(await a.continueTranscription(next)).toBe(true)
     await a.settled(next)
     expect(a.result(next)).toEqual(whole.result)
-    expect(a.prompts).toEqual([whole.prompt])
+    expect(a.prompts).toEqual([whole.prompt, whole.prompt])
+    expect(a.shown(next).summary).toBe('done')
   })
 
   it('in the Trash it stays as it is, and restored it can still be continued', async () => {

@@ -42,7 +42,7 @@ export function hookNotes(p: {
    * the note says Transcribing): stops all of that and leaves the meeting's transcription stopped, for the person to
    * continue (finishingPass.ts). Resolves when nothing of it runs any more
    */
-  stopFinishing?: (id: string) => Promise<void>
+  stopFinishing?: (id: string, transcriptOnly: boolean) => Promise<void>
   /** the language most of the meeting was in, when the transcription knows it */
   language: (id: string) => string | null
   /** read when writing, so regenerations use the current default */
@@ -323,21 +323,22 @@ export function hookNotes(p: {
       const pending = stopping.get(id)
       if (pending) return pending
       const now = live.get(id)
-      if (!['waiting', 'writing'].includes(now?.status ?? '')) return Promise.resolve()
-      const finishing = now?.status === 'waiting' && now.step === 'transcribing'
+      if (!now || (now.status !== 'waiting' && now.status !== 'writing')) return Promise.resolve()
+      const finishing = now.status === 'waiting' && now.step === 'transcribing'
+      const transcriptOnly = !!now.transcriptOnly
       stopped.add(id)
       afterStop.delete(id)
       const m = p.store.meeting(id)
       // Read the tail state before stopFinishing marks even a whole transcript pending again.
       const tail = !m?.transcriptionPending ? 'done' : finishing ? 'cancelled' : 'pending'
       const voices = finishing ? 'cancelled' : p.voicesPending?.(id) ? 'pending' : 'done'
-      const summary = now?.transcriptOnly ? 'not-requested' : 'cancelled'
+      const summary = transcriptOnly ? 'not-requested' : 'cancelled'
       console.info('NOTES', `stop meeting=${id} by=user tail=${tail} voices=${voices} summary=${summary}`)
       if (m?.state === 'stopped') { p.store.updateMeeting(id, { state: 'done' }); p.changed(id) }
       set(id, 'stopped')
       // asked at once, not a tick later: what would start by itself must find the meeting stopped
       let rest: Promise<void> = Promise.resolve()
-      if (finishing && p.stopFinishing) { try { rest = p.stopFinishing(id) } catch (e) { rest = Promise.reject(e) } }
+      if (finishing && p.stopFinishing) { try { rest = p.stopFinishing(id, transcriptOnly) } catch (e) { rest = Promise.reject(e) } }
       // the summary goes, and with it the notes model's last read of the meeting's transcript (waiting, or under way):
       // stopped, nothing of the meeting keeps the model busy
       const model = finishing ? [p.queue.cancelAnalysis(id)] : [p.queue.cancelAnalysis(id, 'enhance'), p.queue.cancelAnalysis(id, 'readahead')]
@@ -357,7 +358,12 @@ export function hookNotes(p: {
       const done = voices.catch((e) => console.error('telling the voices apart failed', e)).then(async () => {
         // stopped or recorded again meanwhile
         if (resuming.has(id) || afterStop.get(id) !== done) return
-        if (summary) { await queueWrite(id, summary.note, true); return }
+        if (summary) {
+          // Keep automatic writes on hold until the saved transcription and voices have both finished.
+          if (p.store.meeting(id)?.summaryOnContinue) p.store.updateMeeting(id, { summaryManual: false, summaryOnContinue: false })
+          await queueWrite(id, summary.note, true)
+          return
+        }
         // only the transcript was asked for: the summary stays theirs to ask for
         if (currentNotes(id).enhanced == null) { stopped.add(id); set(id, 'stopped') }
         else { live.delete(id); p.send(view(id)); p.changed(id) }
