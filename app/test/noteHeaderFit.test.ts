@@ -19,10 +19,15 @@ it('keeps the full linked name available in the tooltip and accessible name afte
   const date = linkedDate('Launch review')
   expect(date).toContain(`title="${eventTitle}"`)
   expect(date).toContain(`aria-label="${eventTitle}, `)
+  const [prefix] = date.split('<span class="note-date-chip-time">')
+  expect(prefix.replace(/<[^>]*>/g, '')).toBe(`${eventTitle}, `)
 })
 
 it('keeps the event name and time accessible even when the heading already names the event', () => {
   const date = linkedDate(eventTitle)
+  expect(date).not.toContain('note-date-chip-event')
+  expect(date).not.toContain('data-when=')
+  expect(date).not.toContain('class="note-date-chip-time">,')
   const label = date.match(/aria-label="([^"]+)"/)?.[1]
   expect(label).toContain(eventTitle)
   expect(label).toContain('10:30')
