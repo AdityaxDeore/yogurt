@@ -72,7 +72,7 @@ test('Share opens one menu for the link dialog, text and HTML notes, transcript,
     await trigger.locator('svg').click()
     const menu = page.getByRole('menu', { name: 'Share', exact: true })
     await expect(menu.getByRole('separator')).toHaveCount(2)
-    await expect(menu.getByRole('menuitem')).toHaveText(['Create link…', /^Copy summary/, /^Copy my notes/, 'Copy transcript', 'Download a copy…'])
+    await expect(menu.getByRole('menuitem')).toHaveText(['Create link…', /^Copy summary/, /^Copy my notes/, /^Copy transcript/, 'Download a copy…'])
     await page.getByTestId('share-create-link').click()
     const dialog = page.getByRole('dialog', { name: 'Create link', exact: true })
     await expect(dialog).toBeVisible()
