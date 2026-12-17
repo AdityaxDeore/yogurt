@@ -4,6 +4,7 @@ import { REWRITE_NOTE_MAX } from '../../shared/rewriteNote'
 import type { Person, Segment } from '../store'
 import { LOCALES } from '../../shared/i18n'
 import { respell, spellingLine, type MeetingWords } from '../vocab'
+import { applyRevision, revisionInstruction, summarySections } from './revise'
 
 /**
  * Enhanced notes: the person's own notes plus the transcript, written up by the notes model as Markdown.
@@ -59,6 +60,7 @@ export function transcriptText(segments: Segment[]): string {
 
 type PromptInput = {
   title: string; attendees: Person[]; mine: string; transcript: string; language: string; note?: string
+  revision?: string[]
   summaryLanguage?: string
   /** the person who recorded it, so the invite's other person is known */
   me?: string
@@ -109,13 +111,14 @@ export function enhancePrompt(i: PromptInput): string {
   const mins = i.minutes != null ? Math.max(1, Math.round(i.minutes)) : undefined
   // told "**You:**" is for the person the notes are for, a model put it on a next step of a meeting where no line says "You"
   const noYou = i.noYou ?? noYouIn(i.parts ? '' : i.transcript)
-  return [
+  const context = [
     ...(i.parts ? [
       'You will write the notes for a meeting that just ended. It was long, so here are notes on each part of it, in order, written from its transcript ("You" is the person these notes are for):',
       '<transcript>', i.transcript, '</transcript>',
     ] : [transcriptHead + i.transcript, '</transcript>']),
     '',
-    'Write the notes for this meeting, which just ended, for "You" to read later: the work that was talked about, what was decided, and who will do what.',
+    i.revision ? 'Revise the current meeting summary according to the request at the end.'
+      : 'Write the notes for this meeting, which just ended, for "You" to read later: the work that was talked about, what was decided, and who will do what.',
     '',
     `Meeting: ${i.title || 'Untitled'}`,
     `People invited: ${people.length ? people.join(', ') : 'not known'}.${noYou ? '' : ' "You" is the person these notes are for.'}${other ? ` "Them" is ${other}.` : ''}`,
@@ -124,6 +127,16 @@ export function enhancePrompt(i: PromptInput): string {
     ...(mins != null ? [`Length: about ${mins} minute${mins === 1 ? '' : 's'}.`] : []),
     '',
     ...(mine ? ['Notes they typed, before or during the meeting. They show what they care about and flagged, and facts they know that may not have been said. They are hints for writing the notes, not text to copy:', '<notes>', mine, '</notes>', ''] : []),
+  ]
+  if (i.revision) return [
+    ...context,
+    ...(i.spelling ? [i.spelling] : []),
+    ...(i.summaryLanguage ? [`By default, write in ${lang} only when the current summary has no clear language.`] : []),
+    ...i.revision,
+    ...rewriteInstruction(i.note),
+  ].join('\n')
+  return [
+    ...context,
     'How to write them, so they read at a glance:',
     i.summaryLanguage
       ? `- By default, write in ${lang}, headings too. A rewrite note asking for another language takes precedence over this default.`
@@ -340,6 +353,8 @@ const nextStepsPrompt = (language: string, noYou = false) =>
 
 export type EnhanceInput = {
   signal?: AbortSignal
+  /** the saved summary to revise when they gave an instruction */
+  current?: string
   meeting: { title: string; attendees: Person[] }; mine: string; segments: Segment[]; language: string | null; note?: string
   /** a locale from Settings; a rewrite note may override it */
   summaryLanguage?: string
@@ -412,7 +427,11 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   let first = Infinity, last = -Infinity
   for (const s of input.segments) { first = Math.min(first, s.startMs); last = Math.max(last, s.endMs) }
   const minutes = input.segments.length ? (last - first) / 60_000 : undefined
-  const base = { note: input.note, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
+  const sections = input.note?.trim() && input.current?.trim() ? summarySections(input.current) : undefined
+  const revision = sections && revisionInstruction(sections)
+  // Leave room for the chat wrapper as well as the answer when revising.
+  const promptBudget = llm.contextSize - NOTES_TOKENS - (sections ? 64 : 0)
+  const base = { note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
   const segments = input.words ? input.segments.map((x) => ({ ...x, text: respell(x.text, input.words!) })) : input.segments
   let transcript = transcriptText(segments)
   // worked out here, from the lines themselves: once a long meeting is notes on its parts there are none to tell by
@@ -425,8 +444,9 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
     const [overhead, ...lineTokens] = await llm.count([enhancePrompt({ ...base, noYou, transcript: '', parts }), ...lines])
     input.signal?.throwIfAborted()
     const total = lineTokens.reduce((a, b) => a + b + 1, 0)
+    if (sections && overhead > promptBudget) throw new Error('The summary is too long to revise')
     // parts summarised during the meeting mean it was too long already: those are used even if it fits now
-    if (!done.length && overhead + total + NOTES_TOKENS <= llm.contextSize) break
+    if (!done.length && overhead + total <= promptBudget) break
     const max = await partBudget(llm, language)
     input.signal?.throwIfAborted()
     const from = done.reduce((n, p) => n + p.lines.length, 0)
@@ -446,6 +466,30 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
     input.signal?.throwIfAborted()
     transcript = summaries.map((s, i) => `Part ${i + 1}:\n${s}`).join('\n')
     parts = true
+  }
+
+  const titleLater = (prompt: string, written: string) => {
+    // a title is nice to have: one that fails or comes out empty leaves the meeting's as it is
+    if (written) input.titleLater?.((model) => model.chat([titlePrompt(summaryLanguage ? '' : language, input.me, input.meeting.attendees), ...(input.note?.trim() ? ['Use the language requested in this rewrite instruction for the title too; its other requests apply only to the notes:', JSON.stringify(input.note.slice(0, REWRITE_NOTE_MAX).trim())] : [])].join('\n'), () => {}, { maxTokens: 40, before: [prompt, written], temperature: 0.3 })
+      .then((raw) => cleanTitle(raw, input.me), (e) => { console.error('a title from the notes failed', e); return '' }))
+  }
+
+  if (sections) {
+    // A section on its own would hide the rest of the summary. Keep the saved text on screen until the answer is complete.
+    for (const full of [false, true]) {
+      const prompt = enhancePrompt({ ...base, noYou, transcript, parts, revision: full ? revisionInstruction(sections, true) : revision })
+      const [size] = await llm.count([prompt])
+      input.signal?.throwIfAborted()
+      if (size > promptBudget) throw new Error('The summary is too long to revise')
+      const answer = await llm.chat(prompt, () => {}, { maxTokens: NOTES_TOKENS, temperature: 0.3 })
+      input.signal?.throwIfAborted()
+      const revised = applyRevision(sections, answer, full)
+      if (revised) {
+        titleLater(prompt, revised)
+        return revised
+      }
+    }
+    throw new Error('Could not apply the revised summary')
   }
 
   const prompt = enhancePrompt({ ...base, noYou, transcript, parts })
@@ -473,9 +517,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
     input.signal?.throwIfAborted()
     if (OWNER.test(steps)) md = `${withoutNextSteps(md)}\n\n${steps.trim()}`
   }
-  // a title is nice to have: one that fails or comes out empty leaves the meeting's as it is
-  if (written) input.titleLater?.((model) => model.chat([titlePrompt(summaryLanguage ? '' : language, input.me, input.meeting.attendees), ...(input.note?.trim() ? ['Use the language requested in this rewrite instruction for the title too; its other requests apply only to the notes:', JSON.stringify(input.note.slice(0, REWRITE_NOTE_MAX).trim())] : [])].join('\n'), () => {}, { maxTokens: 40, before: [prompt, written], temperature: 0.3 })
-    .then((raw) => cleanTitle(raw, input.me), (e) => { console.error('a title from the notes failed', e); return '' }))
+  titleLater(prompt, written)
   input.signal?.throwIfAborted()
   return markMine(withoutCopies(md, input.mine), input.mine)
 }

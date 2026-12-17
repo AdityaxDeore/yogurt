@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { existsSync } from 'node:fs'
 import { cleanTitle, enhance as enhanceWithPass, FOLLOW_UP_HEAD, withoutNextSteps, enhancePrompt, guessLanguage, languageName, noYouIn, peopleRule, peopleRuleFor, summaryPrompt, titlePrompt, transcriptHead, type Llm, markMine, splitForContext, tidyNotes, transcriptText } from '../src/main/notes/enhance'
 import type { Segment } from '../src/main/store'
+import { REWRITE_NOTE_MAX } from '../src/shared/rewriteNote'
 
 // The next-steps pass (its own tests below) answers NONE here, so the tests about the notes see one call as before
 const enhance: typeof enhanceWithPass = (input, llm, ...rest) =>
@@ -55,7 +56,7 @@ describe('enhancePrompt', () => {
     expect(prompt).toContain('take precedence over the defaults above')
     expect(prompt).toContain('never invent facts')
     expect(prompt.endsWith('"shorter, in Spanish"')).toBe(true)
-    expect(enhancePrompt({ ...base, note: 'x'.repeat(300) })).toContain('"' + 'x'.repeat(240) + '"')
+    expect(enhancePrompt({ ...base, note: 'x'.repeat(REWRITE_NOTE_MAX + 1) })).toContain('"' + 'x'.repeat(REWRITE_NOTE_MAX) + '"')
     expect(tidyNotes('## Plan\nA short paragraph.\nA second paragraph.', true)).toBe('## Plan\nA short paragraph.\nA second paragraph.')
   })
   it('carries the person\'s own notes, the transcript and the language', () => {
@@ -307,6 +308,74 @@ describe('languageName', () => {
     // whisper-server says the full name
     expect(languageName('spanish')).toBe('Spanish')
     expect(languageName(null)).toBe('')
+  })
+})
+
+describe('revising a summary', () => {
+  const current = '## Plan\n- Ship Tuesday.\n## Plan\n- Review Friday.'
+  const input = { meeting: { title: 'Review', attendees: [] }, mine: '', segments: [], language: 'en', current, note: 'In Spanish' }
+  const model = (chat: Llm['chat']): Llm => ({ contextSize: 8192, count: async xs => xs.map(words), chat })
+
+  it('can change every section, even with repeated headings, and uses the assembled result for the title', async () => {
+    const changes = '<section id="2">## Revisión\n- El viernes.</section>\n<section id="1">## Entrega\n- El martes.</section>'
+    const chat = vi.fn<Llm['chat']>().mockResolvedValueOnce(changes).mockResolvedValueOnce('Entrega y revisión')
+    const token = vi.fn()
+    let title!: (llm: Llm) => Promise<string>
+    const revised = await enhanceWithPass({ ...input, titleLater: ask => { title = ask } }, model(chat), token)
+    expect(revised).toBe('## Entrega\n- El martes.\n## Revisión\n- El viernes.')
+    expect(token).not.toHaveBeenCalled()
+    expect(chat).toHaveBeenCalledOnce()
+    expect(await title(model(chat))).toBe('Entrega y revisión')
+    expect(chat.mock.calls[1][2]?.before?.[1]).toBe(revised)
+    expect(chat.mock.calls[1][0]).toContain(input.note)
+  })
+
+  it.each([
+    '',
+    '<section id="1">## Plan\n- Partial.',
+    '<section id="1">## Plan\n- New.</section><section id="1">## Plan\n- Duplicate.</section>',
+    '<section id="1">## Plan\n- New.</section>\n<section id="3">## Plan\n- Unknown.</section>',
+    '<section id="1">## Plan\n- New.\n## Extra\n- More.</section>',
+    '<section id="1"></section>',
+    '<section id="1">## Plan\n- New.</section>\nUnexpected text',
+    '<summary> </summary>',
+    '<summary>## Heading only</summary>',
+    '<summary><section id="1">## Plan\n- New.</section></summary>',
+  ])('retries an unsafe answer with the complete original summary (%#)', async answer => {
+    const chat = vi.fn<Llm['chat']>().mockResolvedValueOnce(answer).mockResolvedValueOnce('<summary>\n- Entrega el martes.\n- Revisión el viernes.\n</summary>')
+    expect(await enhanceWithPass(input, model(chat), vi.fn())).toBe('- Entrega el martes.\n- Revisión el viernes.')
+    expect(chat).toHaveBeenCalledTimes(2)
+    expect(chat.mock.calls[1][0]).toContain(current)
+    expect(chat.mock.calls[1][0]).toContain(input.note)
+    expect(chat.mock.calls[1][0]).not.toContain('<section id=')
+  })
+
+  it.each([{ current, note: '  ' }, { current: '', note: 'Shorter' }, { current: '  ', note: 'Shorter' }])('uses the original writing prompt and stream for a fresh write (%#)', async fields => {
+    const fresh = '## Plan\n- **You:** Check the date.'
+    const chat = vi.fn<Llm['chat']>().mockImplementationOnce(async (_, token) => { token(fresh); return fresh }).mockResolvedValue('NONE')
+    const token = vi.fn()
+    expect(await enhanceWithPass({ ...input, ...fields }, model(chat), token)).toBe(fresh)
+    expect(chat.mock.calls[0][0]).toBe(enhancePrompt({ ...input.meeting, transcript: '', mine: '', language: 'English', note: fields.note }))
+    expect(token).toHaveBeenCalledWith(fresh)
+  })
+
+  it('budgets for the saved summary and instruction while shortening only the transcript', async () => {
+    const segments = [seg('me', 0, 'detail '.repeat(5600))]
+    const note = 'x '.repeat(REWRITE_NOTE_MAX / 2).trim()
+    const chat = vi.fn<Llm['chat']>().mockResolvedValueOnce('- Meeting detail.').mockResolvedValueOnce('<section id="2">## Plan\n- Check Friday.</section>')
+    const saved = '## First\n- ' + 'text '.repeat(800) + '\n## Plan\n- Review Friday.'
+    const revised = await enhanceWithPass({ ...input, current: saved, note, segments }, model(chat), vi.fn())
+    expect(chat.mock.calls[0][2]?.summary).toBe(true)
+    expect(chat.mock.calls[0][0]).not.toContain(note)
+    expect(chat.mock.calls[1][0]).toContain(note)
+    expect(chat.mock.calls[1][0]).toContain('Meeting detail.')
+    expect(revised).toBe(saved.replace('Review Friday.', 'Check Friday.'))
+  })
+
+  it('fails before writing if the saved text itself cannot fit', async () => {
+    const chat = vi.fn<Llm['chat']>()
+    await expect(enhanceWithPass({ ...input, current: 'detail '.repeat(8200) }, model(chat), vi.fn())).rejects.toThrow('too long')
+    expect(chat).not.toHaveBeenCalled()
   })
 })
 

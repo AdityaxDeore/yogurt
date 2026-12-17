@@ -150,9 +150,9 @@ export function hookNotes(p: {
     if (!m || m.state === 'recording' || resuming.has(id) || (quiet && live.has(id))) return
     const was = currentNotes(id)
     const mine = was.mine
+    const current = note?.trim() && was.enhanced?.trim() ? was.enhanced : undefined
     const segments = p.store.segments(id)
-    // nothing said and nothing typed: there is nothing to write up
-    if (!segments.length && !mine.trim()) { if (!quiet) finish(m, 'empty'); return }
+    if (!current && !segments.length && !mine.trim()) { if (!quiet) finish(m, 'empty'); return }
     // still "getting ready" while the model loads: "writing" comes with the first words (or a long meeting's first part)
     // the people the prompt is built with: a change while writing then still marks these notes as out of date
     const used = { stamp: stamp(m.attendees) }
@@ -166,11 +166,12 @@ export function hookNotes(p: {
       if (!quiet && p.showLoading && p.model.needsLoad?.()) set(id, 'waiting', '', undefined, 'loading')
       const llm = await p.model.llm(signal)
       signal.throwIfAborted()
-      if (!quiet && live.get(id)?.step) set(id, 'waiting')
+      if (current) set(id, 'writing')
+      else if (!quiet && live.get(id)?.step) set(id, 'waiting')
       // a generic title (or one made from earlier notes) gets one from these notes; theirs or the calendar's never
       const retitle = (x: Meeting) => x.titleSource === 'generic' || x.titleSource === 'auto'
       let askTitle: ((llm: Llm) => Promise<string>) | undefined
-      const md = await enhance({ signal, meeting: m, mine, segments, language, note, summaryLanguage: p.summaryLanguage?.(), me: p.me?.(), words: meetingWords(m, segments), ...(retitle(m) ? { titleLater: (ask) => { askTitle = ask } } : {}) }, llm, (t) => {
+      const md = await enhance({ signal, meeting: m, mine, segments, language, note, current, summaryLanguage: p.summaryLanguage?.(), me: p.me?.(), words: meetingWords(m, segments), ...(retitle(m) ? { titleLater: (ask) => { askTitle = ask } } : {}) }, llm, (t) => {
         if (quiet || signal.aborted) return
         draft += t
         if (timer) return
@@ -193,8 +194,9 @@ export function hookNotes(p: {
         return
       }
       signal.throwIfAborted()
+      if (current && (currentNotes(id).enhanced !== current || md.length > NOTES_MAX)) throw new Error('Could not save the revised summary')
       // the person's own notes stay as they typed them, even if they typed on while this was written
-      p.store.setNotes(id, { enhanced: md, edited: false })
+      p.store.setNotes(id, { enhanced: md, edited: !!current && was.edited })
       void gists.schedule(id, true)
       p.store.setWrittenWith(id, used.stamp)
       finish(m, 'done')
