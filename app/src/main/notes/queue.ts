@@ -110,7 +110,7 @@ export function createQueue(o: {
 
   /** what holds this kind back besides a dictation: the reasons of allowed, changing nothing */
   const heldElsewhere = (kind: JobKind) => {
-    if (kind !== 'voices' && o.modelReady && !o.modelReady()) return true
+    if (LLM_JOB_KINDS.includes(kind) && o.modelReady && !o.modelReady()) return true
     if ((kind === 'index' || kind === 'folder' || kind === 'gist') && o.recording()) return true
     if (kind === 'readahead' && !o.smallMac && backlog() > READ_BACKLOG_MS) return true
     if (o.smallMac) return o.recording()
@@ -225,14 +225,17 @@ export function createQueue(o: {
       if (o.isTranscriptionOnly?.() && LLM_JOB_KINDS.includes(kind)) { resolve(); return done }
       // Not while a small Mac records; deleted meetings never receive new work.
       if ((kind === 'readahead' && o.smallMac && o.recording()) || (meetingId && gone.has(meetingId))) { resolve(); return done }
-      if (kind !== 'gist' && running?.entry.kind === 'gist') running.abort.abort()
+      // Only preempt for work that can actually run now: an LLM job still
+      // waiting for the notes model must not stop the index pass (which
+      // needs no model) only for it to start over later.
+      if (kind !== 'gist' && running?.entry.kind === 'gist' && allowed(kind)) running.abort.abort()
       if (kind === 'readahead') {
         for (const e of waiting.filter((x) => x.kind === 'readahead')) { waiting.splice(waiting.indexOf(e), 1); e.resolve() }
       } else if (kind === 'index') {
         // a pass goes over every meeting: one waiting is enough
         const queued = waiting.find((x) => x.kind === 'index')
         if (queued) { resolve(); return queued.done }
-      } else if (kind !== 'folder' && kind !== 'gist' && (running?.entry.kind === 'readahead' || running?.entry.kind === 'index' || running?.entry.kind === 'folder' || running?.entry.late)) running.abort.abort()
+      } else if (kind !== 'folder' && kind !== 'gist' && allowed(kind) && (running?.entry.kind === 'readahead' || running?.entry.kind === 'index' || running?.entry.kind === 'folder' || running?.entry.late)) running.abort.abort()
       waiting.push({ job, kind, meetingId, done, resolve, reject })
       pump()
       return done
