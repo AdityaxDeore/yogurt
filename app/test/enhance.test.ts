@@ -316,38 +316,125 @@ describe('revising a summary', () => {
   const input = { meeting: { title: 'Review', attendees: [] }, mine: '', segments: [], language: 'en', current, note: 'In Spanish' }
   const model = (chat: Llm['chat']): Llm => ({ contextSize: 8192, count: async xs => xs.map(words), chat })
 
-  it('can change every section, even with repeated headings, and uses the assembled result for the title', async () => {
-    const changes = '<section id="2">## Revisión\n- El viernes.</section>\n<section id="1">## Entrega\n- El martes.</section>'
-    const chat = vi.fn<Llm['chat']>().mockResolvedValueOnce(changes).mockResolvedValueOnce('Entrega y revisión')
+  function replies(...answers: string[]) {
+    return vi.fn<Llm['chat']>(async (_, token) => {
+      const answer = answers.shift()
+      if (answer === undefined) throw new Error('Unexpected call')
+      token(answer)
+      return answer
+    })
+  }
+
+  it('replaces one topic and its children, preserving every other byte and sharing the prompt through the request', async () => {
+    const before = '\r\n## Plan  \r\n\r\n- First  \n  - Detail.\n\n'
+    const after = '  \r\n \r\n- <mine>Last.</mine>\r\n  - Keep this.\n'
+    const current = before + '- Timing\r\n  - Review Friday.' + after
+    const note = 'Correct the review date'
+    const chat = replies('I would change block 3 (3 only), ignore 99.', 'Here is the revised section:\n```markdown\n- Timing\n  - Review Tuesday.\n```\nLet me know if you want changes.')
     const token = vi.fn()
-    let title!: (llm: Llm) => Promise<string>
-    const revised = await enhanceWithPass({ ...input, titleLater: ask => { title = ask } }, model(chat), token)
-    expect(revised).toBe('## Entrega\n- El martes.\n## Revisión\n- El viernes.')
+    const revised = await enhanceWithPass({ ...input, current, note, mine: 'Date confirmed', segments: [seg('me', 0, 'Review Tuesday.')] }, model(chat), token)
+    expect(revised).toBe(before + '- Timing\r\n  - Review Tuesday.' + after)
     expect(token).not.toHaveBeenCalled()
-    expect(chat).toHaveBeenCalledOnce()
-    expect(await title(model(chat))).toBe('Entrega y revisión')
-    expect(chat.mock.calls[1][2]?.before?.[1]).toBe(revised)
-    expect(chat.mock.calls[1][0]).toContain(input.note)
+    expect(chat).toHaveBeenCalledTimes(2)
+    const [select, change] = chat.mock.calls.map(([prompt]) => prompt)
+    const prefix = select.slice(0, select.lastIndexOf(JSON.stringify(note)) + JSON.stringify(note).length)
+    for (const text of ['You: Review Tuesday.', 'Meeting: Review', 'Date confirmed', '## Plan', '- First', '  - Review Friday.', 'Keep this.', note]) expect(prefix).toContain(text)
+    expect(change.startsWith(prefix)).toBe(true)
+    expect(select.slice(prefix.length)).toContain('ALL')
+    expect(change.slice(prefix.length)).toMatch(/block 3\b/i)
+  })
+
+  it('keeps a rewrite whose later lines begin like a refusal, and adds no blank lines to notes that had none', async () => {
+    const current = '## Renewal\n- Price agreed.\n- Contract ready.'
+    const whole = '## Renewal\n\n- Price agreed, in brief.\n\n- Unable to sign before Friday.'
+    const chat = replies('ALL', whole)
+    expect(await enhanceWithPass({ ...input, current, note: 'Shorter' }, model(chat), vi.fn())).toBe('## Renewal\n- Price agreed, in brief.\n- Unable to sign before Friday.')
+    expect(chat).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps one revised topic free of blank lines', async () => {
+    const current = '## Plan\n- Timing\n  - Review Friday.\n- Budget\n  - Unchanged.'
+    const chat = replies('2', '- Timing\n\n  - Review Tuesday.')
+    expect(await enhanceWithPass({ ...input, current, note: 'Correct the review date' }, model(chat), vi.fn())).toBe('## Plan\n- Timing\n  - Review Tuesday.\n- Budget\n  - Unchanged.')
   })
 
   it.each([
-    '',
-    '<section id="1">## Plan\n- Partial.',
-    '<section id="1">## Plan\n- New.</section><section id="1">## Plan\n- Duplicate.</section>',
-    '<section id="1">## Plan\n- New.</section>\n<section id="3">## Plan\n- Unknown.</section>',
-    '<section id="1">## Plan\n- New.\n## Extra\n- More.</section>',
-    '<section id="1"></section>',
-    '<section id="1">## Plan\n- New.</section>\nUnexpected text',
-    '<summary> </summary>',
-    '<summary>## Heading only</summary>',
-    '<summary><section id="1">## Plan\n- New.</section></summary>',
-  ])('retries an unsafe answer with the complete original summary (%#)', async answer => {
-    const chat = vi.fn<Llm['chat']>().mockResolvedValueOnce(answer).mockResolvedValueOnce('<summary>\n- Entrega el martes.\n- Revisión el viernes.\n</summary>')
-    expect(await enhanceWithPass(input, model(chat), vi.fn())).toBe('- Entrega el martes.\n- Revisión el viernes.')
+    ['1', '## Release date', '## Plan', '## Release date'],
+    ['1', 'Release date', '## Plan', '## Release date'],
+    ['2', 'Ship on Tuesday.', '- Ship Tuesday.', '- Ship on Tuesday.'],
+    ['4', 'Block 4:\n- **You:** Check Friday.', '- **You:** Review Friday.', '- **You:** Check Friday.'],
+  ])('can revise just block %s with the answer %s', async (id, answer, from, to) => {
+    const current = '## Plan\n- Ship Tuesday.\n## Next steps\n- **You:** Review Friday.'
+    const chat = replies(id, answer)
+    expect(await enhanceWithPass({ ...input, current, note: 'Reword ' + from }, model(chat), vi.fn())).toBe(current.replace(from, to))
     expect(chat).toHaveBeenCalledTimes(2)
-    expect(chat.mock.calls[1][0]).toContain(current)
-    expect(chat.mock.calls[1][0]).toContain(input.note)
-    expect(chat.mock.calls[1][0]).not.toContain('<section id=')
+  })
+
+  it('edits a paragraph and a bullet independently and titles the assembled summary', async () => {
+    const current = 'Overview.\r\n\r\nCheck the date\r\nthis week.\n## Plan\n- Ship Tuesday.'
+    const chat = replies('2, 4', 'Confirm this week.', '- Ship on Tuesday.', 'Release schedule')
+    let title!: (llm: Llm) => Promise<string>
+    const revised = await enhanceWithPass({ ...input, current, note: 'Clarify the dates', titleLater: ask => { title = ask } }, model(chat), vi.fn())
+    expect(revised).toBe('Overview.\r\n\r\nConfirm this week.\n## Plan\n- Ship on Tuesday.')
+    expect(chat).toHaveBeenCalledTimes(3)
+    expect(await title(model(chat))).toBe('Release schedule')
+    expect(chat.mock.calls[3][2]?.before?.[1]).toBe(revised)
+    expect(chat.mock.calls[3][0]).toContain('Clarify the dates')
+  })
+
+  it.each(['ALL', 'all except block 2', 'most of them', '1, 2, 3', 'unclear', '0, 42'])('rewrites the current summary in full for %s', async selection => {
+    const note = 'Make all the notes rhyme'
+    const whole = '## Plan\n- Ship on Tuesday, on our way.\n- Review on Friday, end of day.'
+    const chat = replies(selection, whole)
+    expect(await enhanceWithPass({ ...input, note }, model(chat), vi.fn())).toBe(whole)
+    expect(chat).toHaveBeenCalledTimes(2)
+    const [select, change] = chat.mock.calls.map(([prompt]) => prompt)
+    expect(change.startsWith(select.slice(0, select.lastIndexOf(JSON.stringify(note)) + JSON.stringify(note).length))).toBe(true)
+    for (const text of ['Ship Tuesday.', 'Review Friday.', note, 'entire current summary']) expect(change).toContain(text)
+  })
+
+  it('keeps paragraphs when removing an echoed wrapper from an unstructured rewrite', async () => {
+    const chat = replies('ALL', '<summary>\nShip Tuesday.\n\nReview Friday.\n</summary>')
+    expect(await enhanceWithPass({ ...input, current: 'Ship on Tuesday and review on Friday.', note: 'Split it up' }, model(chat), vi.fn()))
+      .toBe('Ship Tuesday.\n\nReview Friday.')
+  })
+
+  it('uses a single full rewrite for more than a handful of blocks, even when they are a minority', async () => {
+    const current = '- Check the release.\n'.repeat(12)
+    const chat = replies('1 2 3 4 5', '- Check the release plan by Tuesday.')
+    expect(await enhanceWithPass({ ...input, current, note: 'Shorter' }, model(chat), vi.fn())).toBe('- Check the release plan by Tuesday.')
+    expect(chat).toHaveBeenCalledTimes(2)
+  })
+
+  it('retries a block once and discards earlier changes if the retry also fails', async () => {
+    const chat = replies('2 4', '- Temporary.', '- Review.\n## Extra', '- Review.\n- Extra.', '## Plan\n- Ship Tuesday and review Friday.')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      expect(await enhanceWithPass(input, model(chat), vi.fn())).toBe('## Plan\n- Ship Tuesday and review Friday.')
+      expect(chat).toHaveBeenCalledTimes(5)
+      expect(chat.mock.calls[4][0]).not.toContain('Temporary.')
+      expect(warn).toHaveBeenCalledTimes(2)
+      const log = warn.mock.calls.flat().join(' ')
+      expect(log).toMatch(/block.*chars=\d+.*fence=false.*list=true.*heading=false.*blocks=1/)
+      expect(log).toContain('retry')
+      expect(log).not.toMatch(/Extra|Review|Spanish|Temporary|Tuesday/)
+    } finally { warn.mockRestore() }
+  })
+
+  it('uses a successful retry after a heading answer includes a bullet', async () => {
+    const chat = replies('1', '## Timing\n- Changed too much.', '## Timing')
+    expect(await enhanceWithPass(input, model(chat), vi.fn())).toBe(current.replace('## Plan', '## Timing'))
+    expect(chat).toHaveBeenCalledTimes(3)
+  })
+
+  it.each(['', '## Heading only', 'Ship Tuesday and review Friday.', '- No changes needed.', '## Summary\n- I cannot revise this summary.', '- OK', '- detail'.repeat(150)])('rejects an unsafe whole answer (%#)', async answer => {
+    const chat = replies('ALL', answer)
+    await expect(enhanceWithPass({ ...input, current: (current + '\n').repeat(3) }, model(chat), vi.fn())).rejects.toThrow('Could not apply')
+  })
+
+  it('rejects commentary even when the original is prose', async () => {
+    const chat = replies('ALL', "I've revised the summary as requested.")
+    await expect(enhanceWithPass({ ...input, current: 'Review on Friday.' }, model(chat), vi.fn())).rejects.toThrow('Could not apply')
   })
 
   it.each([{ current, note: '  ' }, { current: '', note: 'Shorter' }, { current: '  ', note: 'Shorter' }])('uses the original writing prompt and stream for a fresh write (%#)', async fields => {
@@ -362,7 +449,7 @@ describe('revising a summary', () => {
   it('budgets for the saved summary and instruction while shortening only the transcript', async () => {
     const segments = [seg('me', 0, 'detail '.repeat(5600))]
     const note = 'x '.repeat(REWRITE_NOTE_MAX / 2).trim()
-    const chat = vi.fn<Llm['chat']>().mockResolvedValueOnce('- Meeting detail.').mockResolvedValueOnce('<section id="2">## Plan\n- Check Friday.</section>')
+    const chat = replies('- Meeting detail.', '4', '- Check Friday.')
     const saved = '## First\n- ' + 'text '.repeat(800) + '\n## Plan\n- Review Friday.'
     const revised = await enhanceWithPass({ ...input, current: saved, note, segments }, model(chat), vi.fn())
     expect(chat.mock.calls[0][2]?.summary).toBe(true)

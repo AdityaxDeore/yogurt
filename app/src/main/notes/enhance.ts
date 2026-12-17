@@ -4,7 +4,9 @@ import { REWRITE_NOTE_MAX } from '../../shared/rewriteNote'
 import type { Person, Segment } from '../store'
 import { LOCALES } from '../../shared/i18n'
 import { respell, spellingLine, type MeetingWords } from '../vocab'
-import { applyRevision, revisionInstruction, summarySections } from './revise'
+import { revise, revisionInstruction, summaryBlocks, wholeInstruction } from './revise'
+import { tidyNotes } from './tidy'
+export { tidyNotes } from './tidy'
 
 /**
  * Enhanced notes: the person's own notes plus the transcript, written up by the notes model as Markdown.
@@ -247,28 +249,6 @@ export function guessLanguage(text: string, fallback: string): string {
 }
 
 const LIST = /^\s*([-*+]|\d+[.)])\s+/
-const STRUCTURE = /^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s)/
-const LEAD_IN = /^\s*(?:(?:sure|certainly|of course)[!.,:]?\s*)?(?:here(?: is| are|['’]s)\b.*\b(?:notes|summary|version)\b.*|(?:sure|certainly|of course)[!.:]?)\s*$/i
-const CLOSING = /^\s*(?:let me know if you (?:need|want|would like)\b|let me know if you['’]d like\b|(?:i )?hope (?:this helps|these notes help)\b|feel free to ask\b)/i
-
-/**
- * What the model wrote, without a "Here are your notes" first line, code fences, a closing remark after the last
- * bullet, or blank lines (in the editor a blank line is an empty paragraph, which notes never want)
- */
-export function tidyNotes(md: string, keepProse = false): string {
-  const lines = md.replace(/\r\n?/g, '\n').split('\n').filter((l) => l.trim() && !/^\s*```/.test(l))
-  if (keepProse) {
-    // shortcut: free-form bodies need phrase-based wrapper detection; extend for other model lead-ins and sign-offs.
-    while (lines.length && LEAD_IN.test(lines[0])) lines.shift()
-    while (lines.length && CLOSING.test(lines.at(-1)!)) lines.pop()
-    return lines.join('\n').trim()
-  }
-  const first = lines.findIndex((l) => STRUCTURE.test(l))
-  if (first === -1) return lines.join('\n').trim()
-  let last = lines.length - 1
-  while (last > first && !STRUCTURE.test(lines[last]) && !/^\s{2,}\S/.test(lines[last])) last--
-  return lines.slice(first, last + 1).join('\n').trim()
-}
 
 const words = (s: string) => new Set(s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
 const overlap = (a: Set<string>, b: Set<string>) => { let n = 0; for (const w of a) if (b.has(w)) n++; return n }
@@ -427,10 +407,10 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   let first = Infinity, last = -Infinity
   for (const s of input.segments) { first = Math.min(first, s.startMs); last = Math.max(last, s.endMs) }
   const minutes = input.segments.length ? (last - first) / 60_000 : undefined
-  const sections = input.note?.trim() && input.current?.trim() ? summarySections(input.current) : undefined
-  const revision = sections && revisionInstruction(sections)
+  const blocks = input.note?.trim() && input.current?.trim() ? summaryBlocks(input.current) : undefined
+  const revision = blocks && revisionInstruction(blocks)
   // Leave room for the chat wrapper as well as the answer when revising.
-  const promptBudget = llm.contextSize - NOTES_TOKENS - (sections ? 64 : 0)
+  const promptBudget = llm.contextSize - NOTES_TOKENS - (blocks ? 64 : 0)
   const base = { note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
   const segments = input.words ? input.segments.map((x) => ({ ...x, text: respell(x.text, input.words!) })) : input.segments
   let transcript = transcriptText(segments)
@@ -441,10 +421,11 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   for (let round = 0; round < 3; round++) {
     const lines = transcript.split('\n')
     const done = round === 0 ? reusable(lines, earlier) : []
-    const [overhead, ...lineTokens] = await llm.count([enhancePrompt({ ...base, noYou, transcript: '', parts }), ...lines])
+    const empty = enhancePrompt({ ...base, noYou, transcript: '', parts })
+    const [overhead, ...lineTokens] = await llm.count([blocks ? empty + '\n\n' + wholeInstruction : empty, ...lines])
     input.signal?.throwIfAborted()
     const total = lineTokens.reduce((a, b) => a + b + 1, 0)
-    if (sections && overhead > promptBudget) throw new Error('The summary is too long to revise')
+    if (blocks && overhead > promptBudget) throw new Error('The summary is too long to revise')
     // parts summarised during the meeting mean it was too long already: those are used even if it fits now
     if (!done.length && overhead + total <= promptBudget) break
     const max = await partBudget(llm, language)
@@ -474,25 +455,22 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
       .then((raw) => cleanTitle(raw, input.me), (e) => { console.error('a title from the notes failed', e); return '' }))
   }
 
-  if (sections) {
-    // A section on its own would hide the rest of the summary. Keep the saved text on screen until the answer is complete.
-    for (const full of [false, true]) {
-      const prompt = enhancePrompt({ ...base, noYou, transcript, parts, revision: full ? revisionInstruction(sections, true) : revision })
-      const [size] = await llm.count([prompt])
+  const prompt = enhancePrompt({ ...base, noYou, transcript, parts })
+  if (blocks) {
+    // Only the short final instruction changes. Keep the saved text visible until every change is ready.
+    const revised = await revise(blocks, async (instruction, maxTokens = NOTES_TOKENS) => {
+      const request = prompt + '\n\n' + instruction
+      const [size] = await llm.count([request])
       input.signal?.throwIfAborted()
       if (size > promptBudget) throw new Error('The summary is too long to revise')
-      const answer = await llm.chat(prompt, () => {}, { maxTokens: NOTES_TOKENS, temperature: 0.3 })
+      const answer = await llm.chat(request, () => {}, { maxTokens, temperature: 0.3 })
       input.signal?.throwIfAborted()
-      const revised = applyRevision(sections, answer, full)
-      if (revised) {
-        titleLater(prompt, revised)
-        return revised
-      }
-    }
-    throw new Error('Could not apply the revised summary')
+      return answer
+    })
+    titleLater(prompt + '\n\n' + wholeInstruction, revised)
+    return revised
   }
 
-  const prompt = enhancePrompt({ ...base, noYou, transcript, parts })
   let md = tidyNotes(await llm.chat(prompt, (text) => { if (!input.signal?.aborted) onToken(text) }, { maxTokens: NOTES_TOKENS }), !!input.note?.trim())
   input.signal?.throwIfAborted()
   const written = md
