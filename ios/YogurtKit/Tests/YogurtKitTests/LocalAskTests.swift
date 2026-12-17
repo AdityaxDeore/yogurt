@@ -128,6 +128,44 @@ private func library() throws -> Store {
         #expect(empty.inlineParts("**Plain** [word]") == [.text("**Plain** [word]")])
     }
 
+    @Test func citationIncludesBothBracketsAndRoomAroundTheLine() {
+        let marks = [CitationMark(number: 2, bounds: CGRect(x: 40, y: 22, width: 18, height: 16))]
+        for x in [26, 40, 49, 58, 72] {
+            #expect(CitationMark.number(at: CGPoint(x: x, y: 30), in: marks) == 2)
+        }
+        for y in [8, 52] {
+            #expect(CitationMark.number(at: CGPoint(x: 49, y: y), in: marks) == 2)
+        }
+        #expect(CitationMark.number(at: CGPoint(x: 25, y: 30), in: marks) == nil)
+        #expect(CitationMark.number(at: CGPoint(x: 49, y: 53), in: marks) == nil)
+    }
+
+    @Test func neighbouringCitationsShareTheGapEvenWhenOneIsWider() {
+        let first = CitationMark(number: 1, bounds: CGRect(x: 0, y: 0, width: 16, height: 16))
+        let next = CitationMark(number: 12, bounds: CGRect(x: 22, y: 0, width: 24, height: 16))
+        for marks in [[first, next], [next, first]] {
+            #expect(CitationMark.number(at: CGPoint(x: 18, y: 8), in: marks) == 1)
+            #expect(CitationMark.number(at: CGPoint(x: 20, y: 8), in: marks) == 12)
+        }
+        let touching = CitationMark(number: 2, bounds: CGRect(x: 16, y: 0, width: 16, height: 16))
+        #expect(CitationMark.number(at: CGPoint(x: 15, y: -4), in: [first, touching]) == 1)
+        #expect(CitationMark.number(at: CGPoint(x: 16, y: 8), in: [first, touching]) == 2)
+        #expect(CitationMark.number(at: CGPoint(x: 17, y: -4), in: [first, touching]) == 2)
+        let missing = CitationMark(number: nil, bounds: touching.bounds)
+        #expect(CitationMark.number(at: CGPoint(x: 17, y: 8), in: [first, missing]) == nil)
+    }
+
+    @Test func citationsOnDifferentLinesUseTheCloserLineAndKeepLargeTextTappable() {
+        let marks = [
+            CitationMark(number: 1, bounds: CGRect(x: 0, y: 0, width: 18, height: 16)),
+            CitationMark(number: 2, bounds: CGRect(x: 0, y: 24, width: 18, height: 16)),
+            CitationMark(number: 3, bounds: CGRect(x: 0, y: 60, width: 64, height: 56)),
+        ]
+        #expect(CitationMark.number(at: CGPoint(x: 9, y: 19), in: marks) == 1)
+        #expect(CitationMark.number(at: CGPoint(x: 9, y: 21), in: marks) == 2)
+        #expect(CitationMark.number(at: CGPoint(x: 63, y: 115), in: marks) == 3)
+    }
+
     @Test func asksTheModelAndShrinksWhenItDoesNotFit() async throws {
         let store = try library()
         let passages = LocalAsk.passages(for: "Acme budget", scope: nil, in: store)

@@ -42,7 +42,10 @@ struct FolderEditView: View {
                 editor
             }
         }
-        .onChange(of: presentation.settled, initial: true) { if presentation.settled { appeared() } }
+        // Start Rename with the page so the keyboard lifts the card during the crossfade.
+        .onChange(of: draft.rename || presentation.settled, initial: true) { _, ready in
+            if ready { appeared() }
+        }
     }
 
     private var editor: some View {

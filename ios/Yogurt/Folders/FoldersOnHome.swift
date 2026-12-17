@@ -253,7 +253,9 @@ struct HomeFolderSheets: ViewModifier {
         content
             .modalCard(item: $picking) { pick, close in FolderPickerSheet(meetingId: pick.meetingId, close: close) }
             .modalCard(isPresented: $showFolders) { close in FoldersCard(open: open, close: close) }
-            .modalCard(item: $editing) { draft, close in FolderEditView(draft: draft, close: close) }
+            .modalCard(item: $editing, followsKeyboard: editing?.rename == true) { draft, close in
+                FolderEditView(draft: draft, close: close)
+            }
             .modifier(FolderDeleteQuestion(folder: $deleting))
     }
 }

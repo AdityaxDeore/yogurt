@@ -808,9 +808,9 @@ extension View {
     /// Opens a card over the screen while there is something for it to show. The card floats over what is behind,
     /// which dims a little; it goes on its close mark, a tap beside it, a pull down, or VoiceOver's escape. `card`
     /// is given the thing to show and the way to close, which it calls when its own work is done.
-    func modalCard<Item: Identifiable, Card: View>(item: Binding<Item?>,
+    func modalCard<Item: Identifiable, Card: View>(item: Binding<Item?>, followsKeyboard: Bool = false,
                                                    @ViewBuilder card: @escaping (Item, @escaping () -> Void) -> Card) -> some View {
-        modifier(ModalCardPresenter(item: item, card: card))
+        modifier(ModalCardPresenter(item: item, followsKeyboard: followsKeyboard, card: card))
     }
 
     /// The same, for a card that is simply up or not.
@@ -837,6 +837,7 @@ private struct CardFlag: Identifiable {
 /// way of arriving and leaving.
 private struct ModalCardPresenter<Item: Identifiable, Card: View>: ViewModifier {
     @Binding var item: Item?
+    var followsKeyboard = false
     let card: (Item, @escaping () -> Void) -> Card
     /// what the cover shows: it follows `item`
     @State private var shown: Item?
@@ -845,7 +846,7 @@ private struct ModalCardPresenter<Item: Identifiable, Card: View>: ViewModifier 
         content
             .onChange(of: item?.id, initial: true) { _, _ in follow() }
             .fullScreenCover(item: $shown, onDismiss: { item = nil }) { showing in
-                CardStage(done: { item = nil }) { close in card(showing, close) }
+                CardStage(done: { item = nil }, followsKeyboard: followsKeyboard) { close in card(showing, close) }
                     .presentationBackground(.clear)
             }
     }
@@ -858,8 +859,7 @@ private struct ModalCardPresenter<Item: Identifiable, Card: View>: ViewModifier 
     }
 }
 
-/// Wait for the card to settle before asking for the keyboard. A pull, a tap outside or Escape
-/// returns from the detail page first, just like the page's own close button.
+/// A pull, a tap outside or Escape returns from the detail page first, just like its close button.
 @MainActor @Observable
 final class CardPresentation {
     var settled = false
@@ -907,6 +907,7 @@ private struct CardDetail<Item: Identifiable, Detail: View>: ViewModifier {
 private struct CardStage<Card: View>: View {
     /// the card has gone: the cover can go
     let done: () -> Void
+    let followsKeyboard: Bool
     let card: (@escaping () -> Void) -> Card
     @State private var up = false
     @State private var leaving = false
@@ -941,6 +942,12 @@ private struct CardStage<Card: View>: View {
             .frame(width: room.size.width, height: room.size.height, alignment: .bottom)
         }
         .onAppear {
+            // An immediately focused field brings the card up with the keyboard's safe area.
+            if followsKeyboard {
+                up = true
+                presentation.settled = true
+                return
+            }
             let arrival: Animation = reduceMotion ? .easeOut(duration: 0.18) : .spring(response: 0.38, dampingFraction: 0.78)
             withAnimation(arrival, completionCriteria: .removed) {
                 up = true

@@ -492,16 +492,20 @@ private struct CitationRequest: Identifiable {
 }
 
 private extension AskSource {
-    var citationURL: URL? { URL(string: "ask-source://citation/\(n)") }
     var sourceLabel: String {
         S.sourceAt(title.isEmpty ? S.untitled : title, atMs.map(Format.offset) ?? S.notesSource)
     }
 }
 
-/// Each line stays selectable, with links only on numbers the answer can resolve.
+private struct CitationAttribute: TextAttribute {
+    let number: Int?
+}
+
+/// Measure all the marks together so taps between lines and beside bullets use the same coordinates.
 private struct AnswerBody: View {
     let answer: AskAnswer
     let reveal: (AskSource) -> Void
+    @State private var marks: [CitationMark] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -521,33 +525,55 @@ private struct AnswerBody: View {
         .foregroundStyle(Theme.ink)
         .lineSpacing(4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .environment(\.openURL, OpenURLAction { url in
-            guard url.scheme == "ask-source" else { return .systemAction }
-            guard let source = answer.sources.first(where: { $0.citationURL == url }) else { return .discarded }
+        .backgroundPreferenceValue(Text.LayoutKey.self) { layouts in
+            GeometryReader { proxy in
+                Color.clear.onChange(of: measuredMarks(layouts, in: proxy), initial: true) { _, value in
+                    marks = value
+                }
+            }
+            .allowsHitTesting(false)
+        }
+        // Reach past the first and last lines without putting a button over selectable text.
+        .contentShape(Rectangle().inset(by: -16))
+        .simultaneousGesture(SpatialTapGesture().onEnded { tap in
+            guard let number = CitationMark.number(at: tap.location, in: marks),
+                  let source = answer.sources.first(where: { $0.n == number }) else { return }
             reveal(source)
-            return .handled
         })
+    }
+
+    private func measuredMarks(_ layouts: Text.LayoutKey.Value, in proxy: GeometryProxy) -> [CitationMark] {
+        var result: [CitationMark] = []
+        for text in layouts {
+            let origin = proxy[text.origin]
+            for line in text.layout {
+                for run in line {
+                    guard let mark = run[CitationAttribute.self] else { continue }
+                    let bounds = run.typographicBounds.rect.offsetBy(dx: origin.x, dy: origin.y)
+                    result.append(CitationMark(number: mark.number, bounds: bounds))
+                }
+            }
+        }
+        return result
     }
 
     private func styled(_ line: String) -> some View {
         let parts = answer.inlineParts(line)
-        var out = AttributedString()
+        var out = Text(verbatim: "")
         for part in parts {
             switch part {
             case .text(let text):
-                out += inline(text)
+                out = Text("\(out)\(Text(inline(text)))")
             case .citation(let mark, let source):
-                var cite = AttributedString(mark)
-                cite.font = .footnote.weight(.semibold)
-                cite.foregroundColor = source == nil ? Theme.muted : Theme.ink
-                if let source {
-                    cite.link = source.citationURL
-                    cite.underlineStyle = .single
-                }
-                out += cite
+                let cite = Text(verbatim: mark)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(source == nil ? Theme.muted : Theme.accent)
+                    .underline(source != nil)
+                    .customAttribute(CitationAttribute(number: source?.n))
+                out = Text("\(out)\(cite)")
             }
         }
-        return Text(out)
+        return out
             .textSelection(.enabled)
             .accessibilityRepresentation {
                 VStack {

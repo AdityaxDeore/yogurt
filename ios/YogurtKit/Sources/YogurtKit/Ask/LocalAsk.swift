@@ -269,6 +269,38 @@ public struct LocalAsk: Sendable {
     }
 }
 
+/// One printed part of a citation, including its brackets, in the answer's coordinates.
+public struct CitationMark: Equatable, Sendable {
+    let number: Int?
+    let bounds: CGRect
+
+    public init(number: Int?, bounds: CGRect) {
+        self.number = number
+        self.bounds = bounds
+    }
+
+    /// Give each mark 14 points on either side and at least 44 in height. In an overlap
+    /// the nearest printed mark wins, even when it has no source.
+    public static func number(at point: CGPoint, in marks: [CitationMark]) -> Int? {
+        var nearest: Int?
+        var best = CGFloat.infinity
+        for mark in marks {
+            let rect = mark.bounds
+            if rect.contains(point) { return mark.number }
+            let dx = max(0, abs(point.x - rect.midX) - rect.width / 2)
+            let y = abs(point.y - rect.midY)
+            guard dx <= 14, y <= max(22, rect.height / 2) else { continue }
+            let dy = max(0, y - rect.height / 2)
+            let distance = dx * dx + dy * dy
+            if distance < best {
+                best = distance
+                nearest = mark.number
+            }
+        }
+        return nearest
+    }
+}
+
 extension AskAnswer {
     public enum InlinePart: Equatable, Sendable {
         case text(String)
