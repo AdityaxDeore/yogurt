@@ -46,6 +46,56 @@ import Testing
         #expect(reveal("last", at: 0, rtl: true) == "last")
     }
 
+    @Test func aFolderSelectedBeforeLayoutWaitsForTheRowAndItsChip() {
+        let chip = CGRect(x: 620, y: 0, width: 80, height: 44)
+        func layout(_ row: CGFloat, _ frame: CGRect?) -> FolderChipLayout? {
+            FolderChipLayout(selected: "last", frame: frame, row: row, fade: CardLayout.chipFade)
+        }
+        #expect(layout(.infinity, chip) == nil)
+        #expect(layout(0, chip) == nil)
+        #expect(layout(300, nil) == nil)
+        #expect(layout(300, .zero) == nil)
+        let ready = layout(300, chip)
+        let first = ready?.reveal(after: nil, stackX: 0, rightToLeft: false, reduceMotion: false)
+        #expect(first?.id == "last")
+        #expect(first?.animated == false)
+        let visible = ready?.reveal(after: ready, stackX: -500, rightToLeft: false, reduceMotion: false)
+        #expect(visible?.id == nil)
+        let faded = ready?.reveal(after: ready, stackX: -620, rightToLeft: true, reduceMotion: false)
+        #expect(faded?.id == "last")
+        #expect(faded?.animated == false)
+    }
+
+    @Test func theSameFolderIsRevealedOnAppearanceAndAfterAPick() {
+        let chip = CGRect(x: 400, y: 0, width: 80, height: 44)
+        let picked = FolderChipLayout(selected: "second", frame: chip, row: 300, fade: 0)
+        let other = FolderChipLayout(selected: "first", frame: chip.offsetBy(dx: -100, dy: 0), row: 300, fade: 0)
+        // The card clears the reveal while it closes, even for the same folder.
+        let waiting = FolderChipLayout(selected: nil, frame: nil, row: 300, fade: 0)
+        let returning = picked?.reveal(after: picked, stackX: 0, rightToLeft: false, reduceMotion: false)
+        #expect(returning?.id == "second")
+        #expect(returning?.animated == false)
+        for previous in [other, waiting] {
+            let move = picked?.reveal(after: previous, stackX: 0, rightToLeft: false, reduceMotion: false)
+            #expect(move?.id == "second")
+            #expect(move?.animated == true)
+        }
+        let reduced = picked?.reveal(after: waiting, stackX: 0, rightToLeft: false, reduceMotion: true)
+        #expect(reduced?.id == "second")
+        #expect(reduced?.animated == false)
+    }
+
+    @Test func aFolderThatChangesPlaceIsRevealedAgainWithoutAnimation() {
+        let chip = CGRect(x: 820, y: 0, width: 80, height: 44)
+        let before = FolderChipLayout(selected: "same", frame: chip, row: 300, fade: 0)
+        let after = FolderChipLayout(selected: "same", frame: chip.offsetBy(dx: -300, dy: 0), row: 300, fade: 0)
+        #expect(before != after)
+        #expect(before?.reveal(after: nil, stackX: -600, rightToLeft: false, reduceMotion: false)?.id == nil)
+        let move = after?.reveal(after: before, stackX: -600, rightToLeft: false, reduceMotion: false)
+        #expect(move?.id == "same")
+        #expect(move?.animated == false)
+    }
+
     /// what a row asks of a cut chip at the ordinary text size: its edge and dot, and about three letters
     private let need = CardLayout.chipName + CardLayout.chipLetters
     /// All meetings and five folders, as they measure at the ordinary text size

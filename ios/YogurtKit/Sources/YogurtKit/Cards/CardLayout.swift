@@ -177,6 +177,33 @@ public enum CardLayout {
     public static func swatchColumns(largeText: Bool) -> Int { largeText ? 4 : 8 }
 }
 
+/// The chip's frame is in the stack, so a change in folder order counts as a new layout and a drag does not.
+public struct FolderChipLayout: Equatable, Sendable {
+    private let selected: String?
+    private let frame: CGRect?
+    private let row: CGFloat
+    private let fade: CGFloat
+
+    public init?(selected: String?, frame: CGRect?, row: CGFloat, fade: CGFloat) {
+        guard row.isFinite, row > 0 else { return nil }
+        if selected != nil {
+            guard let frame, !frame.isEmpty, frame.minX.isFinite, frame.maxX.isFinite else { return nil }
+        }
+        self.selected = selected
+        self.frame = frame
+        self.row = row
+        self.fade = fade
+    }
+
+    /// Only a new pick in a measured row moves with animation.
+    public func reveal(after previous: Self?, stackX: CGFloat, rightToLeft: Bool, reduceMotion: Bool) -> (id: String, animated: Bool)? {
+        let visibleFrame = frame?.offsetBy(dx: stackX, dy: 0)
+        guard let id = CardLayout.folderToReveal(selected, frame: visibleFrame, row: row, fade: fade, rightToLeft: rightToLeft)
+        else { return nil }
+        return (id, previous != nil && previous?.selected != selected && !reduceMotion)
+    }
+}
+
 /// How a row of chips stands at rest: see `CardLayout.chipRest`.
 public struct ChipRest: Equatable, Sendable {
     /// added to the space between every two chips

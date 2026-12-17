@@ -1032,12 +1032,17 @@ struct ChipRow<Chips: View>: View {
     /// the least of a cut chip's name worth showing: about three letters, the last of them all but faded away
     @ScaledMetric(relativeTo: .footnote) private var letters: CGFloat = CardLayout.chipLetters
     @Environment(\.layoutDirection) private var direction
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        ScrollViewReader { proxy in row(proxy) }
+    }
+
+    private func row(_ proxy: ScrollViewProxy) -> some View {
         let rest = CardLayout.chipRest(widths: widths, spacing: spacing, row: room, need: CardLayout.chipName + letters)
         // held as a binding, so that what the chips report can be kept from wherever it is handed over
         let kept = $widths
-        ScrollView(.horizontal) {
+        return ScrollView(.horizontal) {
             HStack(spacing: spacing + rest.spread) {
                 chips(room)
                 // the room after the last chip that lets the row rest at its end
@@ -1052,17 +1057,36 @@ struct ChipRow<Chips: View>: View {
             .onPreferenceChange(ChipWidths.self) { measured in
                 kept.wrappedValue = measured
             }
+            .overlayPreferenceValue(FolderChipBounds.self) { bounds in
+                reveal(in: proxy, bounds: bounds, fade: rest.fade)
+            }
         }
         .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
         .scrollIndicators(.hidden)
         .chipRowAtStop(CardLayout.chipStops(widths: widths, spacing: spacing, row: room, rest: rest))
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width
-        } action: { width in
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentSize.width > 0 ? geometry.containerSize.width : 0
+        } action: { _, width in
             room = width
         }
         .mask { fade(rest.fade) }
-        .modifier(RevealFolderChip(selected: room.isFinite && room > 0 && !widths.isEmpty ? revealFolder : nil, fade: rest.fade))
+    }
+
+    private func reveal(in proxy: ScrollViewProxy, bounds: [String: Anchor<CGRect>], fade: CGFloat) -> some View {
+        GeometryReader { stack in
+            let frame = revealFolder.flatMap { bounds[$0] }.map { stack[$0] }
+            let layout = FolderChipLayout(selected: revealFolder, frame: frame, row: widths.isEmpty ? 0 : room, fade: fade)
+            let x = stack.frame(in: .scrollView(axis: .horizontal)).minX
+            Color.clear.onChange(of: layout, initial: true) { previous, current in
+                guard let move = current?.reveal(after: previous, stackX: x, rightToLeft: direction == .rightToLeft,
+                                                 reduceMotion: reduceMotion) else { return }
+                withAnimation(move.animated ? .easeOut(duration: 0.2) : nil) {
+                    proxy.scrollTo(move.id, anchor: .leading)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     /// Everything but the row's end, which fades out over `width`. Set out by hand from left to right, so the fade is
@@ -1096,35 +1120,6 @@ private struct FolderChipBounds: PreferenceKey {
 extension View {
     func folderChip(_ id: String) -> some View {
         self.id(id).anchorPreference(key: FolderChipBounds.self, value: .bounds) { [id: $0] }
-    }
-}
-
-private struct RevealFolderChip: ViewModifier {
-    let selected: String?
-    let fade: CGFloat
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.layoutDirection) private var direction
-
-    func body(content: Content) -> some View {
-        ScrollViewReader { proxy in
-            content.overlayPreferenceValue(FolderChipBounds.self) { bounds in
-                GeometryReader { row in
-                    let frame = selected.flatMap { bounds[$0] }.map { row[$0] }
-                    let width = row.size.width
-                    // Only a pick moves the row. Dragging the selection out of view is always allowed.
-                    Color.clear.onChange(of: frame == nil ? nil : selected, initial: true) { _, picked in
-                        guard let target = CardLayout.folderToReveal(picked, frame: frame, row: width,
-                                                                     fade: fade, rightToLeft: direction == .rightToLeft)
-                        else { return }
-                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
-                            proxy.scrollTo(target, anchor: .leading)
-                        }
-                    }
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
-        }
     }
 }
 
