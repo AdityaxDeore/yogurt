@@ -22,6 +22,8 @@ import { AskConversation } from '../src/renderer/src/components/AskConversation'
 import type { ConversationView, Folder, MeetingSearch as SearchRequest, MeetingSearchPage, MissingPermission, SearchResult, WidgetView } from '../src/shared/types'
 import { Workspace } from '../src/renderer/src/components/Workspace'
 import { FoldersNav } from '../src/renderer/src/components/FoldersNav'
+import { Folder as FolderPage } from '../src/renderer/src/screens/Folder'
+import { forgetScroll, rememberScrollPositions, useScrollMemory } from '../src/renderer/src/useScrollMemory'
 import { SettingsToggle } from '../src/renderer/src/components/SettingsToggle'
 import { toasts, TrashToast, setToastDialog } from '../src/renderer/src/components/TrashToast'
 import { NoteDate } from '../src/renderer/src/components/NoteDate'
@@ -919,6 +921,77 @@ it.each([
   expect(find(row, 'command-label').props.children[0]).toBe('Go to ' + target.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))
   find(tree, 'search').props.onKeyDown({ key: 'Enter', nativeEvent: {}, preventDefault() {} })
   expect(onNavigate).toHaveBeenCalledExactlyOnceWith('', target.getTime())
+})
+
+const sidebarFolders = [folder, { ...folder, id: 'child', name: 'Planning / Reviews' }]
+
+function folderSidebar(route: string, collapsed = false) {
+  const go = vi.fn()
+  const draw = renderer(() => Workspace({ route, folders: sidebarFolders, go, search() {}, shortcuts() {}, dismissDialogs() {}, collapsed, sidebarMotion: false, toggleSidebar() {}, children: null }))
+  const row = (index: number) => {
+    const nav = find(draw(), 'FoldersNav')
+    const tree = renderer(() => FoldersNav(nav.props))()
+    const item = find(tree, 'folder-reorder-list').props.children[index]
+    return find(renderer(() => item.type(item.props))(), 'sidebar-folder-open')
+  }
+  return { draw, go, row }
+}
+
+it.each([
+  ['click', false, 0], ['Enter', false, 1], ['Space', true, 0], ['click', true, 1],
+] as const)('returns the open folder to the top on %s (peeked %s)', (action, collapsed, index) => {
+  vi.stubGlobal('window', new EventTarget())
+  vi.stubGlobal('document', { activeElement: null })
+  const current = sidebarFolders[index]
+  const focus = vi.fn()
+  const root = Object.assign(new EventTarget(), { scrollTop: 1, querySelector: (selector: string) => selector === 'h1' ? { focus } : null })
+  const page = renderer(() => FolderPage({ folder: current, open() {}, onUploaded() {} }))
+  find(page(), 'native-library').props.ref(root)
+  page()
+  const cleanup = vi.mocked(useEffect).mock.calls.find(([, deps]) => deps?.length === 1 && deps[0] === root)![0]()
+  const { draw, go, row } = folderSidebar(`/folder/${current.id}`, collapsed)
+  if (collapsed) find(draw(), 'sidebar-expand').props.onKeyDown({ key: 'ArrowDown', preventDefault() {} })
+  expect(find(draw(), 'workspace-sidebar').props.inert).toBe(false)
+  const button = row(index)
+  expect(button.type).toBe('button')
+  if (action !== 'click') {
+    const preventDefault = vi.fn()
+    button.props.onKeyDown({ key: action === 'Space' ? ' ' : action, preventDefault })
+    expect(preventDefault).not.toHaveBeenCalled()
+  }
+  // Native buttons emit a click with detail zero for Enter and Space.
+  button.props.onClick({ detail: action === 'click' ? 1 : 0 })
+  expect(root.scrollTop).toBe(0)
+  expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true })
+  expect(find(draw(), 'workspace-sidebar').props.inert).toBe(collapsed)
+  if (!collapsed) row(index).props.onClick({ detail: 1 })
+  expect(go).not.toHaveBeenCalled()
+  expect(focus).toHaveBeenCalledOnce()
+  cleanup?.()
+})
+
+it.each(['/folder/child', '/note/meeting'])('opens a folder from %s at its saved position', route => {
+  vi.stubGlobal('window', new EventTarget())
+  const top = vi.fn()
+  window.addEventListener('yogurt:meetings-top', top)
+  const root = Object.assign(new EventTarget(), { scrollTop: 0, clientHeight: 1 })
+  const mount = () => {
+    renderer(() => { useScrollMemory('folder/f', true, { current: root as unknown as HTMLElement }); return null })()
+    return vi.mocked(useLayoutEffect).mock.calls[0][0]()
+  }
+  const leave = mount()
+  root.scrollTop = 1
+  rememberScrollPositions()
+  leave?.()
+  root.scrollTop = 0
+  const { go, row } = folderSidebar(route)
+  row(0).props.onClick({ detail: 1 })
+  expect(go).toHaveBeenCalledExactlyOnceWith('/folder/f')
+  expect(top).not.toHaveBeenCalled()
+  const cleanup = mount()
+  expect(root.scrollTop).toBe(1)
+  cleanup?.()
+  forgetScroll('folder/f')
 })
 
 it.each([0, 3200])('returns a scrolled list to zero and leaves focus alone if already there (scrollTop %s)', scrollTop => {

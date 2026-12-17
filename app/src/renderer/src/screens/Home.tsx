@@ -33,6 +33,13 @@ const loadedRanges = new Map<string, MeetingRange>()
 // The last list read stays for this app session. Coming back shows it at once, where it was left, and the read that follows updates it in place.
 const lastLists = new Map<string, { cards: MeetingCard[]; rows?: RailRow[]; more: boolean }>()
 
+export function onMeetingsTop(jump: () => void | (() => void)) {
+  let stop: void | (() => void)
+  const top = () => { stop?.(); stop = jump() }
+  window.addEventListener('yogurt:meetings-top', top)
+  return () => { window.removeEventListener('yogurt:meetings-top', top); stop?.() }
+}
+
 /** The saved meetings list; the workspace owns the calendar beside it. */
 export function Home({ open, openSearch, openFolder, agendaJump, searching, onCalendarGone }: {
   open: (id: string) => void; openSearch: () => void; openFolder?: (id: string) => void; agendaJump?: { at: number }; searching?: boolean; onCalendarGone?: () => void
@@ -44,12 +51,8 @@ export function Home({ open, openSearch, openFolder, agendaJump, searching, onCa
   const [railJump, setRailJump] = useState<{ at: number; id?: string; direct?: true; after: typeof agendaJump }>()
   // A new command supersedes the last rail jump.
   if (railJump && railJump.after !== agendaJump) setRailJump(undefined)
-  useEffect(() => {
-    // A date after today lands on the top of the list.
-    const top = () => setRailJump({ at: Date.now() + 2 * 86_400_000, after: agendaJump })
-    window.addEventListener('yogurt:meetings-top', top)
-    return () => window.removeEventListener('yogurt:meetings-top', top)
-  }, [agendaJump])
+  // A date after today lands on the top of the list.
+  useEffect(() => onMeetingsTop(() => setRailJump({ at: Date.now() + 2 * 86_400_000, after: agendaJump })), [agendaJump])
   const history = useMeetingWindow(past, day)
   useMeetingDateJump(railJump ?? agendaJump, history, listReady && !searching)
   return <div data-testid="home" className="native-home">
