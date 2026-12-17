@@ -911,6 +911,9 @@
   "Which {title} meeting do you mean, {dates}?": "Ποια συνάντηση {title} εννοείτε, {dates};",
   "another date": "άλλη ημερομηνία",
   "Read part of the transcript of {title}.": "Διαβάστηκε μέρος της απομαγνητοφώνησης του {title}.",
+  "Renaming meeting\u2026": "Μετονομασία συνάντησης…",
+  "Renamed meeting.": "Η συνάντηση μετονομάστηκε.",
+  "Rename undone.": "Η μετονομασία αναιρέθηκε.",
   "Read the summary of {title}.": "Διαβάστηκε η σύνοψη του {title}.",
   "Found {count} meetings.": {
     "one": "Βρέθηκε {count} συνάντηση.",

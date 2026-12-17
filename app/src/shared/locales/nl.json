@@ -908,6 +908,9 @@
   "Which {title} meeting do you mean, {dates}?": "Welke {title}-vergadering bedoel je, {dates}?",
   "another date": "een andere datum",
   "Read part of the transcript of {title}.": "Een deel van het transcript van {title} gelezen.",
+  "Renaming meeting\u2026": "Vergadering hernoemen…",
+  "Renamed meeting.": "Vergadering hernoemd.",
+  "Rename undone.": "Naamswijziging ongedaan gemaakt.",
   "Read the summary of {title}.": "De samenvatting van {title} gelezen.",
   "Found {count} meetings.": {
     "one": "{count} vergadering gevonden.",

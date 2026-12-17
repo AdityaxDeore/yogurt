@@ -925,6 +925,9 @@
   "Which {title} meeting do you mean, {dates}?": "Quelle réunion {title} voulez-vous dire, {dates} ?",
   "another date": "une autre date",
   "Read part of the transcript of {title}.": "Une partie de la transcription de {title} a été lue.",
+  "Renaming meeting\u2026": "Modification du titre de la réunion…",
+  "Renamed meeting.": "Réunion renommée.",
+  "Rename undone.": "Ancien titre rétabli.",
   "Read the summary of {title}.": "Le résumé de {title} a été lu.",
   "Found {count} meetings.": {
     "one": "{count} réunion trouvée.",

@@ -1321,13 +1321,15 @@ app.whenReady().then(() => {
   } })
   ipcMain.handle('conversations:list', () => conversations.list())
   ipcMain.handle('conversations:get', (_e, id: unknown) => (isId(id) ? conversations.view(id) ?? null : null))
-  ipcMain.handle('conversations:ask', (_e, id: unknown, q: unknown) => {
+  ipcMain.handle('conversations:ask', (_e, id: unknown, q: unknown, openMeetingId: unknown) => {
     if ((id !== null && !isId(id)) || typeof q !== 'string' || !q.trim()) return null
     if (askUnavailable()) return { waitsForMeeting: true }
-    const result = conversations.ask(id, q)
+    const result = conversations.ask(id, q, { openMeetingId: isId(openMeetingId) ? openMeetingId : undefined })
     return result.waitsForTranscript ? { waitsForTranscript: true } : result.id
   })
   ipcMain.on('conversations:stop', (_e, id: unknown) => { if (isId(id)) conversations.stop(id) })
+  ipcMain.handle('conversations:undo-action', (_e, id: unknown, turnId: unknown) =>
+    isId(id) && typeof turnId === 'number' && Number.isSafeInteger(turnId) && turnId > 0 && conversations.undoAction(id, turnId))
   ipcMain.handle('conversations:regenerate', (_e, id: unknown, turnId: unknown) => {
     if (!isId(id) || typeof turnId !== 'number' || !Number.isSafeInteger(turnId) || turnId <= 0) return null
     if (askUnavailable()) return { waitsForMeeting: true }

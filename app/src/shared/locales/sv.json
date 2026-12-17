@@ -908,6 +908,9 @@
   "Which {title} meeting do you mean, {dates}?": "Vilket {title}-möte menar du, {dates}?",
   "another date": "ett annat datum",
   "Read part of the transcript of {title}.": "Läste en del av transkriptionen av {title}.",
+  "Renaming meeting\u2026": "Byter namn på mötet…",
+  "Renamed meeting.": "Mötet har bytt namn.",
+  "Rename undone.": "Namnbytet ångrades.",
   "Read the summary of {title}.": "Läste sammanfattningen av {title}.",
   "Found {count} meetings.": {
     "one": "Hittade {count} möte.",

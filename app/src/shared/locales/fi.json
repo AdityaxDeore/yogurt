@@ -914,6 +914,9 @@
   "Which {title} meeting do you mean, {dates}?": "Mitä {title}-kokousta tarkoitat, {dates}?",
   "another date": "jokin muu päivä",
   "Read part of the transcript of {title}.": "Luettiin osa kokouksen {title} litteroinnista.",
+  "Renaming meeting\u2026": "Nimetään kokous uudelleen…",
+  "Renamed meeting.": "Kokous nimettiin uudelleen.",
+  "Rename undone.": "Nimenmuutos kumottiin.",
   "Read the summary of {title}.": "Luettiin kokouksen {title} yhteenveto.",
   "Found {count} meetings.": {
     "one": "Löytyi {count} kokous.",

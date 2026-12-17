@@ -944,6 +944,9 @@
   "Which {title} meeting do you mean, {dates}?": "Яку зустріч {title} ви маєте на увазі, {dates}?",
   "another date": "інша дата",
   "Read part of the transcript of {title}.": "Прочитано частину розшифровки зустрічі {title}.",
+  "Renaming meeting\u2026": "Змінюємо назву зустрічі…",
+  "Renamed meeting.": "Назву зустрічі змінено.",
+  "Rename undone.": "Зміну назви скасовано.",
   "Read the summary of {title}.": "Прочитано підсумок зустрічі {title}.",
   "Found {count} meetings.": {
     "one": "Знайдено {count} зустріч.",

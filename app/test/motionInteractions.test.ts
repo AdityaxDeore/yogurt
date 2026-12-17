@@ -1850,7 +1850,7 @@ it.each(['send', 'load', 'resolve'] as const)('keeps an early Enter through load
     tree = render(); drain(); tree = render(); drain()
     if (failure === 'send') {
       enter(tree)
-      expect(ask).toHaveBeenCalledExactlyOnceWith(id, 'Who owns the next step?')
+      expect(ask).toHaveBeenCalledExactlyOnceWith(id, 'Who owns the next step?', undefined)
       rejected(new Error('request failed'))
       await flush()
     } else expect(ask).not.toHaveBeenCalled()
