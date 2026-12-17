@@ -191,7 +191,7 @@ function app(o: { script?: Script; timing?: 'live' | 'after-call'; onSpeakersSav
   hookReadAhead({ store, queue, model, live: true, backlogMs: () => 0, language: () => 'en', transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id) },
     every: () => () => {}, onStart: (fn) => cleanup.push(onMeetingStart(fn)), onStop: (fn) => cleanup.push(onMeetingStop(fn)) })
   const notes = hookNotes({ store, queue, model,
-    transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id) }, named: (id) => callNames.finished(id), voiced: (id) => voices.forSummary(id),
+    transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id) }, named: (id) => callNames.finished(id), voiced: (id) => voices.forSummary(id), voicesPending: voices.pending,
     stopFinishing: (id) => pass.stop(id), language: () => 'en', onStop: (fn) => cleanup.push(onMeetingStopSaved(fn)), send: (v) => views.push(v), changed: () => {} })
 
   const jobs = createSavedTranscriptions({ store, ready: () => true, recording: () => !!activeMeeting(), live: transcriptOpen,
@@ -473,8 +473,13 @@ describe('what Stop does elsewhere is as it was', () => {
     await a.stopRecording(); a.letTailGo()
     await until(() => expect(a.prompts).toHaveLength(1))
     expect(a.shown().row).toBe('Summarizing')
-    await a.notes.stop(a.id)
+    expect(a.voices.pending(a.id)).toBe(false)
+    expect(a.notes.writing()).toBe(true)
+    expect(a.notes.view(a.id).draft).toBe('')
+    await Promise.all([a.notes.stop(a.id), a.notes.stop(a.id)])
     await a.settled()
+    expect(a.notes.writing()).toBe(false)
+    expect(a.views.filter(v => v.status === 'stopped')).toHaveLength(1)
     expect(a.result()).toEqual(whole.result)
     const meeting = a.store.meeting(a.id)!
     expect(meeting).toMatchObject({ state: 'done' })
@@ -567,7 +572,9 @@ describe('a meeting stopped while it was finished off', () => {
     // the words are in; the voices wait for the dictation
     await until(() => expect(a.notes.held(a.id)).toBe('dictation'))
     expect(a.shown().row).toBe('Waiting')
+    expect(a.voices.pending(a.id)).toBe(true)
     await a.notes.stop(a.id)
+    expect(a.voices.pending(a.id)).toBe(false)
     expect(a.notes.held(a.id)).toBeUndefined()
     expect(a.shown()).toEqual({ row: 'Stopped', notice: 'stopped', summary: 'stopped' })
     a.setDictating(false)

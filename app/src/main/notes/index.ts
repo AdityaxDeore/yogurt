@@ -35,6 +35,8 @@ export function hookNotes(p: {
    * resolves by itself when that takes too long (voices.forSummary); failing, the notes are written all the same
    */
   voiced?: (id: string) => Promise<void>
+  /** A slow voices pass can still be waiting behind the summary. */
+  voicesPending?: (id: string) => boolean
   /**
    * Stop, pressed while the meeting is still finished off after its recording (its last words, the names, the voices:
    * the note says Transcribing): stops all of that and leaves the meeting's transcription stopped, for the person to
@@ -64,7 +66,7 @@ export function hookNotes(p: {
   const stopping = new Map<string, Promise<void>>()
   const resuming = new Map<string, object>()
   const gists = createMeetingGists({ ...p, resuming: id => resuming.has(id) })
-  const live = new Map<string, { status: NoteStatus; draft: string; part?: { part: number; of: number }; step?: NoteView['step'] }>()
+  const live = new Map<string, { status: NoteStatus; draft: string; part?: { part: number; of: number }; step?: NoteView['step']; transcriptOnly?: boolean }>()
   /** a rewrite for new people, waiting for the changes to settle */
   const rewriteTimers = new Map<string, NodeJS.Timeout>()
   const rewriting = new Set<string>()
@@ -108,9 +110,9 @@ export function hookNotes(p: {
     const membership = n.enhanced != null && !rewriteTimers.has(id) && !rewriting.has(id) ? changedMembership(id) : null
     return { meetingId: id, mine: n.mine, enhanced: n.enhanced, edited: n.edited, status: l?.status ?? (n.enhanced != null ? 'done' : 'idle'), draft: l?.draft ?? '', peopleChanged: membership != null && !p.store.attendeeNoticeDismissed(id, membership), ...(l?.part ? { part: l.part } : {}), ...(l?.step ? { step: l.step } : {}), ...(waits ? { held: waits } : {}), ...(saves ? { saves } : {}) }
   }
-  const set = (id: string, status: NoteStatus, draft = '', part?: { part: number; of: number }, step?: NoteView['step']) => {
+  const set = (id: string, status: NoteStatus, draft = '', part?: { part: number; of: number }, step?: NoteView['step'], transcriptOnly = false) => {
     const changed = live.get(id)?.status !== status || live.get(id)?.step !== step
-    live.set(id, { status, draft, part, step }); p.send(view(id))
+    live.set(id, { status, draft, part, step, transcriptOnly }); p.send(view(id))
     if (changed) p.changed(id)
   }
 
@@ -326,6 +328,11 @@ export function hookNotes(p: {
       stopped.add(id)
       afterStop.delete(id)
       const m = p.store.meeting(id)
+      // Read the tail state before stopFinishing marks even a whole transcript pending again.
+      const tail = !m?.transcriptionPending ? 'done' : finishing ? 'cancelled' : 'pending'
+      const voices = finishing ? 'cancelled' : p.voicesPending?.(id) ? 'pending' : 'done'
+      const summary = now?.transcriptOnly ? 'not-requested' : 'cancelled'
+      console.info('NOTES', `stop meeting=${id} by=user tail=${tail} voices=${voices} summary=${summary}`)
       if (m?.state === 'stopped') { p.store.updateMeeting(id, { state: 'done' }); p.changed(id) }
       set(id, 'stopped')
       // asked at once, not a tick later: what would start by itself must find the meeting stopped
@@ -346,7 +353,7 @@ export function hookNotes(p: {
     finishOff(id: string, voices: Promise<void>, summary?: { note?: string }): Promise<void> {
       if (resuming.has(id) || afterStop.has(id) || writes.has(id) || p.store.meeting(id)?.state === 'recording') return Promise.resolve()
       stopped.delete(id)
-      set(id, 'waiting', '', undefined, 'transcribing')
+      set(id, 'waiting', '', undefined, 'transcribing', !summary)
       const done = voices.catch((e) => console.error('telling the voices apart failed', e)).then(async () => {
         // stopped or recorded again meanwhile
         if (resuming.has(id) || afterStop.get(id) !== done) return

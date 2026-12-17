@@ -1135,6 +1135,7 @@ app.whenReady().then(() => {
   })
   const notes = hookNotes({
     voiced: (id) => voices.forSummary(id),
+    voicesPending: voices.pending,
     stopFinishing: (id) => finishingPass.stop(id),
     // a dictation began or stopped holding a meeting's summary: its row says so, and nothing of the meeting changed
     heldChanged: () => win?.webContents.send('meetings:changed'),

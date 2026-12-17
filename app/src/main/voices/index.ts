@@ -331,6 +331,7 @@ export function hookVoices(p: {
       await p.queue.cancelAnalysis(id, 'voices')
       await job
     },
+    pending: (id: string) => runs.has(id),
     /** resolves once no pass is waiting or running for the meeting: its recording is needed until then */
     settled: (id: string): Promise<void> => runs.get(id) ?? Promise.resolve(),
   }
