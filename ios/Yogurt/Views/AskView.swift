@@ -21,6 +21,7 @@ struct AskView: View {
     @State private var place = AskPlace.saved(in: .standard)
     @FocusState private var focused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// what Ask covers; the rule for where it starts is YogurtKit's AskChoice
     typealias Choice = AskChoice
@@ -50,7 +51,7 @@ struct AskView: View {
                                 intro(available: used != nil, phoneOnly: phoneOnly)
                             }
                             ForEach(turns) { turn in
-                                TurnView(turn: turn, open: open, askAll: askAll(after: turn, last: turns.last)) {
+                                TurnView(turn: turn, proxy: proxy, open: open, askAll: askAll(after: turn, last: turns.last)) {
                                     session.retry(turn.id, key: key, model: model, place: place)
                                 }
                                 .padding(.top, 24)
@@ -63,7 +64,9 @@ struct AskView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: turns.count) { _, _ in
-                    if let last = turns.last { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(last.id, anchor: .top) } }
+                    if let last = turns.last {
+                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { proxy.scrollTo(last.id, anchor: .top) }
+                    }
                 }
                 .safeAreaInset(edge: .top, spacing: 0) {
                     if !large { header(hasTurns: !turns.isEmpty, picker: picker, connected: connected) }
@@ -103,6 +106,7 @@ struct AskView: View {
             }
         }
         .background(Theme.bg)
+        .tint(Theme.ink)
         .onAppear(perform: launch)
     }
 
@@ -164,7 +168,7 @@ struct AskView: View {
     @ViewBuilder private func headerButtons(hasTurns: Bool) -> some View {
         if hasTurns {
             RoundIconButton(symbol: "square.and.pencil", label: S.newChat) {
-                withAnimation(.easeOut(duration: 0.2)) { session.newChat(key) }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { session.newChat(key) }
                 text = ""
             }
             .accessibilityIdentifier("ask-new-chat")
@@ -317,6 +321,7 @@ struct AskView: View {
                           text: $text, axis: .vertical)
                     .lineLimit(1...5)
                     .focused($focused)
+                    .tint(Theme.accent)
                     .submitLabel(.send)
                     .onSubmit { send(q) }
                     .padding(.leading, 14).padding(.vertical, 12)
@@ -361,7 +366,7 @@ struct AskView: View {
 
     private func chip(_ name: String, _ choice: Choice) -> some View {
         let on = chosen == choice
-        return Button { withAnimation(.easeOut(duration: 0.15)) { scope = choice } } label: {
+        return Button { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { scope = choice } } label: {
             Text(name).lineLimit(1)
             .font(.footnote.weight(.medium))
             .foregroundStyle(on ? Theme.accent : Theme.muted)
@@ -417,10 +422,12 @@ struct AskView: View {
 /// One question and its answer.
 private struct TurnView: View {
     let turn: AskSession.Turn
+    let proxy: ScrollViewProxy
     let open: (Route) -> Void
     /// asks the same question of every meeting; nil unless this answer was asked of one folder
     let askAll: (() -> Void)?
     let retry: () -> Void
+    @State private var citation: CitationRequest?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -432,7 +439,7 @@ private struct TurnView: View {
             switch turn.state {
             case .answering:
                 HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
+                    ProgressView().controlSize(.small).tint(Theme.muted)
                     Text(S.askReading).font(.subheadline).foregroundStyle(Theme.muted)
                 }
             case .failed:
@@ -456,14 +463,16 @@ private struct TurnView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("ask-stepped-in")
                 }
-                AnswerBody(text: a.text).textSelection(.enabled)
+                AnswerBody(answer: a) { source in citation = CitationRequest(number: source.n) }
                 HStack(spacing: 6) {
                     Image(systemName: a.by == .computer ? "laptopcomputer" : "iphone").font(.caption)
                     Text([a.by == .computer ? S.askByComputer : S.askByPhone, S.askIn(turn.scopeName)].joined(separator: " · "))
                 }
                 .font(.caption).foregroundStyle(Theme.muted)
                 .accessibilityElement(children: .combine)
-                if !a.sources.isEmpty { SourcesView(sources: a.sources, answer: a.text, open: open) }
+                if !a.sources.isEmpty {
+                    SourcesView(answer: a, turnID: turn.id, proxy: proxy, open: open, citation: $citation)
+                }
                 // one folder was asked and the answer names no source: one tap asks every meeting
                 if a.sources.isEmpty, let askAll {
                     Button(S.askAllMeetings, action: askAll)
@@ -476,13 +485,27 @@ private struct TurnView: View {
     }
 }
 
-/// The answer's Markdown (bold, "- " bullets) with each [n] in purple, matching the numbered sources below it.
+/// A repeated tap on the same number should scroll again and restart the highlight.
+private struct CitationRequest: Identifiable {
+    let id = UUID()
+    let number: Int
+}
+
+private extension AskSource {
+    var citationURL: URL? { URL(string: "ask-source://citation/\(n)") }
+    var sourceLabel: String {
+        S.sourceAt(title.isEmpty ? S.untitled : title, atMs.map(Format.offset) ?? S.notesSource)
+    }
+}
+
+/// Each line stays selectable, with links only on numbers the answer can resolve.
 private struct AnswerBody: View {
-    let text: String
+    let answer: AskAnswer
+    let reveal: (AskSource) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(text.components(separatedBy: "\n").enumerated()), id: \.offset) { _, line in
+            ForEach(Array(answer.text.components(separatedBy: "\n").enumerated()), id: \.offset) { _, line in
                 let t = line.trimmingCharacters(in: .whitespaces)
                 if t.hasPrefix("- ") || t.hasPrefix("* ") {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -498,21 +521,46 @@ private struct AnswerBody: View {
         .foregroundStyle(Theme.ink)
         .lineSpacing(4)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .environment(\.openURL, OpenURLAction { url in
+            guard url.scheme == "ask-source" else { return .systemAction }
+            guard let source = answer.sources.first(where: { $0.citationURL == url }) else { return .discarded }
+            reveal(source)
+            return .handled
+        })
     }
 
-    private func styled(_ line: String) -> Text {
+    private func styled(_ line: String) -> some View {
+        let parts = answer.inlineParts(line)
         var out = AttributedString()
-        var rest = Substring(line)
-        while let m = rest.firstMatch(of: /\[\d+(?:,\s*\d+)*\]/) {
-            out += inline(String(rest[..<m.range.lowerBound]))
-            var cite = AttributedString(String(rest[m.range]))
-            cite.font = .footnote.weight(.semibold)
-            cite.foregroundColor = Theme.accent
-            out += cite
-            rest = rest[m.range.upperBound...]
+        for part in parts {
+            switch part {
+            case .text(let text):
+                out += inline(text)
+            case .citation(let mark, let source):
+                var cite = AttributedString(mark)
+                cite.font = .footnote.weight(.semibold)
+                cite.foregroundColor = source == nil ? Theme.muted : Theme.ink
+                if let source {
+                    cite.link = source.citationURL
+                    cite.underlineStyle = .single
+                }
+                out += cite
+            }
         }
-        out += inline(String(rest))
         return Text(out)
+            .textSelection(.enabled)
+            .accessibilityRepresentation {
+                VStack {
+                    ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                        switch part {
+                        case .text(let text): Text(inline(text))
+                        case .citation(let mark, nil): Text(verbatim: mark)
+                        case .citation(_, let source?):
+                            Button(S.sourceAt(source.n.formatted(), source.sourceLabel)) { reveal(source) }
+                        }
+                    }
+                }
+            }
     }
 
     private func inline(_ s: String) -> AttributedString {
@@ -524,17 +572,31 @@ private struct AnswerBody: View {
 /// meeting's transcript at the moment. The notes have no moment of their own: they open the transcript where it says
 /// what the answer took from them, else the notes.
 private struct SourcesView: View {
-    let sources: [AskSource]
-    let answer: String
+    /// Numbers start again at one for every answer in the scroll view.
+    private struct Target: Hashable {
+        let turnID: UUID
+        let number: Int
+    }
+
+    let answer: AskAnswer
+    let turnID: UUID
+    let proxy: ScrollViewProxy
     let open: (Route) -> Void
+    @Binding var citation: CitationRequest?
     @State private var expanded = false
+    @AccessibilityFocusState(for: .voiceOver) private var focused: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Button { withAnimation(.easeOut(duration: 0.18)) { expanded.toggle() } } label: {
+            Button {
+                citation = nil
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { expanded.toggle() }
+            } label: {
                 HStack(spacing: 8) {
                     Text(S.askSources).font(.footnote.weight(.semibold))
-                    Text(titles).font(.footnote).lineLimit(1)
+                    if !typeSize.isAccessibilitySize { Text(titles).font(.footnote).lineLimit(1) }
                     Image(systemName: expanded ? "chevron.down" : "chevron.forward")
                         .font(.caption2.weight(.semibold))
                         .accessibilityHidden(true)
@@ -544,22 +606,48 @@ private struct SourcesView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(S.askSources)
+            .accessibilityValue(titles)
             .accessibilityIdentifier("ask-sources")
             if expanded {
-                ForEach(sources) { s in
-                    Button { open(route(s)) } label: { row(s) }
+                ForEach(answer.sources) { s in
+                    let target = Target(turnID: turnID, number: s.n)
+                    let marked = citation?.number == s.n
+                    Button { open(route(s)) } label: { row(s, marked: marked) }
                         .buttonStyle(RowButtonStyle())
+                        .background(marked ? Theme.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 10))
                         .padding(.horizontal, -8)
+                        .accessibilityAddTraits(marked ? .isSelected : [])
+                        .accessibilityFocused($focused, equals: s.n)
                         .accessibilityHint(S.openInTranscript)
+                        .id(target)
+                        .task(id: citation?.id) { await reveal(target) }
                 }
             }
         }
+        .onChange(of: citation?.id) {
+            if citation != nil { expanded = true }
+        }
+    }
+
+    /// Run on the row so a folded list has expanded before we scroll.
+    private func reveal(_ target: Target) async {
+        guard let request = citation, request.number == target.number else { return }
+        await Task.yield()
+        guard !Task.isCancelled, citation?.id == request.id else { return }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
+            proxy.scrollTo(target, anchor: typeSize.isAccessibilitySize ? .top : .center)
+        } completion: {
+            if citation?.id == request.id { focused = target.number }
+        }
+        do { try await Task.sleep(for: .seconds(2)) } catch { return }
+        if citation?.id == request.id { citation = nil }
     }
 
     /// each meeting once, in the order the answer cites them
     private var titles: String {
         var seen: [String] = []
-        for s in sources {
+        for s in answer.sources {
             let title = s.title.isEmpty ? S.untitled : s.title
             if !seen.contains(title) { seen.append(title) }
         }
@@ -568,7 +656,7 @@ private struct SourcesView: View {
 
     private func route(_ s: AskSource) -> Route {
         if let atMs = s.atMs { return .transcript(s.meetingId, atMs) }
-        return .cited(s.meetingId, CitedMoment.claim(for: s.n, in: answer))
+        return .cited(s.meetingId, CitedMoment.claim(for: s.n, in: answer.text))
     }
 
     /// the excerpt as one line of plain words: no headings, bullets or bold marks
@@ -580,17 +668,18 @@ private struct SourcesView: View {
             .replacingOccurrences(of: "**", with: "")
     }
 
-    private func row(_ s: AskSource) -> some View {
-        let title = s.title.isEmpty ? S.untitled : s.title
-        return HStack(alignment: .firstTextBaseline, spacing: 10) {
+    private func row(_ s: AskSource, marked: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("\(s.n)")
                 .font(.caption.weight(.semibold).monospacedDigit())
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(marked ? Theme.accent : Theme.written)
+                .fixedSize()
                 .frame(minWidth: 22, minHeight: 22)
-                .background(Theme.accentSoft, in: Circle())
+                .background(marked ? Theme.float : Theme.control, in: Capsule())
             VStack(alignment: .leading, spacing: 3) {
-                Text(s.atMs.map { S.sourceAt(title, Format.offset($0)) } ?? S.sourceAt(title, S.notesSource))
-                    .font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(s.sourceLabel)
+                    .font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 if !s.excerpt.isEmpty {
                     Text(plain(s.excerpt))
                         .font(.footnote).foregroundStyle(Theme.muted).lineLimit(2)

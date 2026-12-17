@@ -29,6 +29,23 @@ import Testing
         #expect(CardLayout.chipCap(row: 0) == CardLayout.control)
     }
 
+    @Test func pickingAFolderOnlyRevealsItWhenOutOfView() {
+        func reveal(_ picked: String?, at x: CGFloat, rtl: Bool = false, fade: CGFloat = CardLayout.chipFade) -> String? {
+            CardLayout.folderToReveal(picked, frame: CGRect(x: x, y: 0, width: 80, height: 44),
+                                      row: 300, fade: fade, rightToLeft: rtl)
+        }
+        #expect(reveal(nil, at: 400) == nil)
+        #expect(reveal("second", at: 100) == nil)
+        #expect(reveal("last", at: 400) == "last")
+        // The same folder picked again after scrolling it past the leading edge.
+        #expect(reveal("second", at: -20) == "second")
+        // A whole chip against the end of the row is readable only with the short fade.
+        #expect(reveal("last", at: 220) == "last")
+        #expect(reveal("last", at: 220, fade: CardLayout.chipEdge) == nil)
+        #expect(reveal("last", at: 220, rtl: true) == nil)
+        #expect(reveal("last", at: 0, rtl: true) == "last")
+    }
+
     /// what a row asks of a cut chip at the ordinary text size: its edge and dot, and about three letters
     private let need = CardLayout.chipName + CardLayout.chipLetters
     /// All meetings and five folders, as they measure at the ordinary text size

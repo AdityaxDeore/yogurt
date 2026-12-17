@@ -104,6 +104,30 @@ private func library() throws -> Store {
         #expect(none.sources.isEmpty)
     }
 
+    @Test func inlineCitationsUseThisAnswersNumbersAndKeepTheOriginalText() {
+        let notes = AskSource(n: 1, meetingId: "a", title: "Plan", atMs: nil, excerpt: "notes")
+        let later = AskSource(n: 12, meetingId: "a", title: "Plan", atMs: 90000, excerpt: "later")
+        let answer = AskAnswer(text: "**Plan** [12, 1] and [12].", sources: [later, notes], by: .computer)
+        #expect(answer.inlineParts(answer.text) == [
+            .text("**Plan** "), .citation("[12", later), .citation(", 1]", notes),
+            .text(" and "), .citation("[12]", later), .text("."),
+        ])
+        let other = AskSource(n: 1, meetingId: "b", title: "Review", atMs: 0, excerpt: "")
+        let followUp = AskAnswer(text: "[1]", sources: [other], by: .phone)
+        #expect(followUp.inlineParts(followUp.text) == [.citation("[1]", other)])
+    }
+
+    @Test func missingCitationsHaveNoTargetEvenBesideAValidOne() {
+        let source = AskSource(n: 2, meetingId: "a", title: "", atMs: 0, excerpt: "")
+        let answer = AskAnswer(text: "[1, 2][9]", sources: [source], by: .phone)
+        #expect(answer.inlineParts(answer.text) == [
+            .citation("[1", nil), .citation(", 2]", source), .citation("[9]", nil),
+        ])
+        let empty = AskAnswer(text: "Limit [1]", sources: [], by: .computer)
+        #expect(empty.inlineParts(empty.text) == [.text("Limit "), .citation("[1]", nil)])
+        #expect(empty.inlineParts("**Plain** [word]") == [.text("**Plain** [word]")])
+    }
+
     @Test func asksTheModelAndShrinksWhenItDoesNotFit() async throws {
         let store = try library()
         let passages = LocalAsk.passages(for: "Acme budget", scope: nil, in: store)

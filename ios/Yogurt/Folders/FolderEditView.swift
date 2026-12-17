@@ -12,6 +12,7 @@ struct FolderEditView: View {
     let made: (Folder) -> Void
     let close: () -> Void
     @Environment(AppModel.self) private var model
+    @Environment(CardPresentation.self) private var presentation
     @State private var name: String
     @State private var appearance: FolderAppearance
     @State private var confirmDelete = false
@@ -34,13 +35,14 @@ struct FolderEditView: View {
         Group {
             if confirmDelete, let folder = draft.folder {
                 // the question takes the editor's place in the card; Cancel brings the editor back
-                FolderDeleteCard(folder: folder, back: { withAnimation(.easeOut(duration: 0.18)) { confirmDelete = false } },
-                                 close: close)
+                FolderDeleteCard(folder: folder, back: {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { confirmDelete = false }
+                }, close: close)
             } else {
                 editor
             }
         }
-        .onAppear(perform: appeared)
+        .onChange(of: presentation.settled, initial: true) { if presentation.settled { appeared() } }
     }
 
     private var editor: some View {
@@ -80,7 +82,7 @@ struct FolderEditView: View {
                 .accessibilityIdentifier("folder-name")
         }
         .cardField(lit: nameFocused)
-        .animation(.easeOut(duration: 0.12), value: nameFocused)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: nameFocused)
     }
 
     /// How many stand in a row. The icons and the colours share it, so each colour stands under a column of icons.
@@ -180,7 +182,7 @@ struct FolderEditView: View {
         Button(role: .destructive) {
             nameFocused = false
             problem = nil
-            withAnimation(.easeOut(duration: 0.18)) { confirmDelete = true }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { confirmDelete = true }
         } label: {
             Label(S.deleteFolder, systemImage: "trash")
                 .font(.subheadline.weight(.medium))
@@ -190,6 +192,7 @@ struct FolderEditView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .tint(Theme.danger)
         // a full-height place to tap, without pushing the card's foot away
         .padding(.vertical, -8)
         .accessibilityIdentifier("folder-delete")
@@ -203,10 +206,7 @@ struct FolderEditView: View {
         #if DEBUG
         // for captures: `-confirmDeleteFolder YES` with `-editFolder <id>` shows the question
         if draft.folder != nil, UserDefaults.standard.bool(forKey: "confirmDeleteFolder") {
-            Task {
-                try? await Task.sleep(for: .milliseconds(700))
-                confirmDelete = true
-            }
+            confirmDelete = true
         }
         #endif
     }

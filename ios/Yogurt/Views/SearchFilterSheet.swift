@@ -132,10 +132,12 @@ struct SearchFilterSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(S.cancel) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button(S.apply) { apply(draft); dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(S.apply) { apply(draft); dismiss() }.tint(Theme.accent)
+                }
             }
         }
-        .tint(Theme.accent)
+        .tint(Theme.ink)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }

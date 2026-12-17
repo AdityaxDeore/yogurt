@@ -11,9 +11,9 @@ struct FoldersCard: View {
     let open: (String) -> Void
     let close: () -> Void
     @Environment(AppModel.self) private var model
+    @Environment(CardPresentation.self) private var presentation
     @State private var editing: FolderDraft?
     @State private var deleting: Folder?
-    @State private var launched = false
     /// the small tile a folder's icon stands on
     @ScaledMetric(relativeTo: .body) private var tile: CGFloat = 30
     /// between a folder's count and its menu at very large text, where the menu's dots fill their place to tap
@@ -26,8 +26,6 @@ struct FoldersCard: View {
         let counts = model.folderCounts()
         // meetings still coming from the computer: a folder with none yet shows no count, not "0"
         let stillComing = model.engine.status.meetingsStillComing(holdsMeetings: true)
-        // one card at a time on the screen: this one steps back while a folder's card or the question is up
-        let alone = editing == nil && deleting == nil
         ModalCard(title: S.folders, close: close) {
             VStack(alignment: .leading, spacing: CardLayout.buttonGap) {
                 CardGroup {
@@ -37,14 +35,14 @@ struct FoldersCard: View {
                             .modifier(FolderEditMenu(edit: { rename in editing = FolderDraft(folder: folder, rename: rename) },
                                                      delete: { deleting = folder }))
                     }
-                    CardOption(title: S.newFolder, accent: true, first: folders.isEmpty,
+                    CardOption(title: S.newFolder, first: folders.isEmpty,
                                action: { editing = FolderDraft() }) {
                         if !typeSize.isAccessibilitySize {
                             Image(systemName: "plus")
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Theme.accent)
+                                .foregroundStyle(Theme.muted)
                                 .frame(width: tile, height: tile)
-                                .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: tile * 0.3, style: .continuous))
+                                .background(Theme.control, in: RoundedRectangle(cornerRadius: tile * 0.3, style: .continuous))
                                 .accessibilityHidden(true)
                         }
                     }
@@ -56,12 +54,9 @@ struct FoldersCard: View {
                 }
             }
         }
-        .tint(Theme.accent)
-        .opacity(alone ? 1 : 0)
-        .animation(.easeOut(duration: 0.15), value: alone)
-        .modalCard(item: $editing, dims: false) { draft, done in FolderEditView(draft: draft, close: done) }
-        .modalCard(item: $deleting, dims: false) { folder, done in FolderDeleteCard(folder: folder, close: done) }
-        .onAppear(perform: applyLaunch)
+        .cardDetail(item: $editing) { draft, done in FolderEditView(draft: draft, close: done) }
+        .cardDetail(item: $deleting) { folder, done in FolderDeleteCard(folder: folder, close: done) }
+        .onChange(of: presentation.settled) { if presentation.settled { applyLaunch() } }
     }
 
     private func note(_ text: String) -> some View {
@@ -163,9 +158,8 @@ struct FoldersCard: View {
     /// "…" at the end of a folder's row: Change icon, Rename and Delete, as a press and hold on the row gives.
     private func menuButton(_ folder: Folder) -> some View {
         Menu {
-            Button { editing = FolderDraft(folder: folder) } label: { Label(S.changeIcon, systemImage: "paintpalette") }
-            Button { editing = FolderDraft(folder: folder, rename: true) } label: { Label(S.rename, systemImage: "pencil") }
-            Button(role: .destructive) { deleting = folder } label: { Label(S.deleteFolder, systemImage: "trash") }
+            FolderActions(edit: { rename in editing = FolderDraft(folder: folder, rename: rename) },
+                          delete: { deleting = folder })
         } label: {
             Image(systemName: "ellipsis")
                 .font(.subheadline.weight(.semibold))
@@ -183,25 +177,13 @@ struct FoldersCard: View {
     /// folder, `-deleteFolder <id>` the question before deleting it.
     private func applyLaunch() {
         #if DEBUG
-        guard !launched else { return }
-        launched = true
         let d = UserDefaults.standard
-        var draft: FolderDraft?
-        var doomed: Folder?
-        if d.bool(forKey: "newFolder") { draft = FolderDraft() }
         if let id = d.string(forKey: "editFolder"), let folder = model.phoneFolders().first(where: { $0.id == id }) {
-            draft = FolderDraft(folder: folder)
-        }
-        if let id = d.string(forKey: "deleteFolder"), let folder = model.phoneFolders().first(where: { $0.id == id }) {
-            doomed = folder
-        }
-        guard draft != nil || doomed != nil else { return }
-        let opens = draft
-        let asks = doomed
-        // once this card has finished arriving
-        Task {
-            try? await Task.sleep(for: .milliseconds(700))
-            if let opens { editing = opens } else { deleting = asks }
+            editing = FolderDraft(folder: folder)
+        } else if d.bool(forKey: "newFolder") {
+            editing = FolderDraft()
+        } else if let id = d.string(forKey: "deleteFolder"), let folder = model.phoneFolders().first(where: { $0.id == id }) {
+            deleting = folder
         }
         #endif
     }

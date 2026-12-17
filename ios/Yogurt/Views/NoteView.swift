@@ -202,7 +202,7 @@ struct NoteView: View {
             // folders on the phone: each folder in its colour, or a quiet Add to folder; a tap opens the picker
             NoteFolderPills(meetingId: meetingId) { pickingFolder = true }
         } else {
-            ForEach(folders) { MeetingFolderPill(name: $0.name) }
+            ForEach(folders) { FolderPill(folder: $0) }
         }
         if !m.attendees.isEmpty { MeetingPeoplePill(names: Format.people(m.attendees)) }
     }
@@ -304,6 +304,7 @@ struct NoteView: View {
                 .accessibilityLabel(S.more)
         }
         .buttonStyle(.plain)
+        .tint(Theme.ink)
         .accessibilityLabel(S.more)
         .accessibilityIdentifier("note-more")
     }

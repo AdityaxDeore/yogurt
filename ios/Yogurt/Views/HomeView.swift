@@ -36,6 +36,7 @@ struct HomeView: View {
     /// folders on the phone: the picker a row's long press opens, and the folders list
     @State private var folderPick: FolderPick?
     @State private var showFolders = false
+    @State private var folderFromCard: String?
     /// a new folder, or one the folder row's menu picked to change or to delete
     @State private var folderDraft: FolderDraft?
     @State private var folderToDelete: Folder?
@@ -84,7 +85,12 @@ struct HomeView: View {
         }
         // folders on the phone: their sheets; a folder tapped in the list shows its meetings here
         .modifier(HomeFolderSheets(picking: $folderPick, showFolders: $showFolders, editing: $folderDraft,
-                                   deleting: $folderToDelete) { filter = .folder($0) })
+                                   deleting: $folderToDelete) { folderFromCard = $0 })
+        .onChange(of: showFolders) { _, showing in
+            guard !showing, let folderFromCard else { return }
+            pickFilter(.folder(folderFromCard))
+            self.folderFromCard = nil
+        }
         .fullScreenCover(isPresented: $showRecord) {
             RecordView(saved: { path.append(.meeting($0)) }, preview: previewRecording)
         }
@@ -117,6 +123,7 @@ struct HomeView: View {
         showSync = false
         asking = nil
         folderPick = nil
+        folderFromCard = nil
         showFolders = false
         folderDraft = nil
         folderToDelete = nil
@@ -157,6 +164,7 @@ struct HomeView: View {
                     // there is a meeting to put in one; an empty Home stays empty
                     if !phoneFolders.isEmpty || hasTrash || !meetings.isEmpty {
                         HomeFolderRow(folders: phoneFolders, hasTrash: hasTrash, selected: shown.folderID, trashSelected: shown == .trash,
+                                      awaitingPick: folderFromCard != nil,
                                       pickAll: { pickFilter(.all) }, pickFolder: { pickFilter(.folder($0)) },
                                       pickTrash: { pickFilter(.trash) }, manage: { showFolders = true },
                                       create: { folderDraft = FolderDraft() },
@@ -484,9 +492,9 @@ private struct FolderFilter: View {
 
     var body: some View {
         // the same row of chips as with folders on the phone
-        ChipRow { room in
+        ChipRow(revealFolder: selected.folderID) { room in
             chip(S.allMeetings, id: .all).wholeChip(in: room)
-            ForEach(folders) { chip($0.name, id: .folder($0.id)).wholeChip(in: room) }
+            ForEach(folders) { chip($0.name, id: .folder($0.id)).wholeChip(in: room).folderChip($0.id) }
             if hasTrash { chip(S.trash, id: .trash).wholeChip(in: room) }
         }
     }

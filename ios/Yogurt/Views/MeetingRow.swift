@@ -30,7 +30,7 @@ struct MeetingRow: View {
                     .foregroundStyle(Theme.muted)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 if !folders.isEmpty {
-                    HStack(spacing: 6) { ForEach(folders) { MeetingFolderLabel(name: $0.name) } }
+                    HStack(spacing: 6) { ForEach(folders) { MeetingFolderLabel(folder: $0) } }
                         .padding(.top, 4)
                 }
                 if typeSize.isAccessibilitySize, let status { statusLabel(status) }
@@ -138,31 +138,14 @@ struct DayHeader: View {
 
 /// A folder name under a meeting title.
 struct MeetingFolderLabel: View {
-    let name: String
+    let folder: Folder
     var body: some View {
         HStack(spacing: 5) {
-            Circle().fill(Theme.accent).frame(width: 6, height: 6)
-            Text(name).lineLimit(1)
+            FolderDot(color: folder.appearance.color)
+            Text(folder.name).lineLimit(1)
         }
         .font(.caption)
         .foregroundStyle(Theme.written)
-    }
-}
-
-/// A folder's name as a small pill under a note's title, as on the computer.
-struct MeetingFolderPill: View {
-    let name: String
-    var body: some View {
-        HStack(spacing: 6) {
-            Circle().fill(Theme.accent).frame(width: 6, height: 6)
-            Text(name).lineLimit(2)
-        }
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(Theme.accent)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 3)
-        .frame(minHeight: 24)
-        .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.pill, style: .continuous))
     }
 }
 

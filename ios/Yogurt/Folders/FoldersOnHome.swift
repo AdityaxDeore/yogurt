@@ -15,6 +15,7 @@ struct HomeFolderRow: View {
     /// the folder whose meetings are showing, if one is
     let selected: String?
     let trashSelected: Bool
+    let awaitingPick: Bool
     let pickAll: () -> Void
     let pickFolder: (String) -> Void
     let pickTrash: () -> Void
@@ -34,7 +35,8 @@ struct HomeFolderRow: View {
     }
 
     private var chips: some View {
-        ChipRow { room in
+        // Reveal after the card closes, even if it picked the current folder again.
+        ChipRow(revealFolder: awaitingPick ? nil : selected) { room in
             // with nothing to choose between, "All meetings" would be a filter of one
             if !folders.isEmpty || hasTrash {
                 chip(S.allMeetings, on: selected == nil && !trashSelected, action: pickAll)
@@ -46,6 +48,7 @@ struct HomeFolderRow: View {
                     .modifier(FolderEditMenu(edit: { rename in edit(folder, rename) }, delete: { delete(folder) }))
                     .accessibilityIdentifier("home-filter-\(folder.id)")
                     .wholeChip(in: room)
+                    .folderChip(folder.id)
             }
             if hasTrash {
                 chip(S.trash, on: trashSelected, action: pickTrash)
@@ -120,11 +123,22 @@ struct FolderEditMenu: ViewModifier {
     let delete: () -> Void
 
     func body(content: Content) -> some View {
-        content.contextMenu {
-            Button { edit(false) } label: { Label(S.changeIcon, systemImage: "paintpalette") }
-            Button { edit(true) } label: { Label(S.rename, systemImage: "pencil") }
-            Button(role: .destructive) { delete() } label: { Label(S.deleteFolder, systemImage: "trash") }
-        }
+        content.contextMenu { FolderActions(edit: edit, delete: delete) }
+    }
+}
+
+/// The same actions for the ellipsis and a long press.
+struct FolderActions: View {
+    let edit: (Bool) -> Void
+    let delete: () -> Void
+
+    var body: some View {
+        Button(S.changeIcon, systemImage: "paintpalette") { edit(false) }
+            .tint(Theme.ink)
+        Button(S.rename, systemImage: "pencil") { edit(true) }
+            .tint(Theme.ink)
+        Button(S.deleteFolder, systemImage: "trash", role: .destructive, action: delete)
+            .tint(Color(uiColor: .systemRed))
     }
 }
 
@@ -211,6 +225,7 @@ struct FolderRowMenu: ViewModifier {
         if FolderFeature.isOn && on {
             content.contextMenu {
                 Button(action: pick) { Label(S.addToFolder, systemImage: "folder") }
+                    .tint(Theme.ink)
             }
         } else {
             content

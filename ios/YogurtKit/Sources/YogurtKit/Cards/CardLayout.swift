@@ -68,6 +68,15 @@ public enum CardLayout {
         max(control, row - chipFade)
     }
 
+    /// Reveal a picked chip cut by either edge or under the long fade. The short fade only covers padding.
+    public static func folderToReveal(_ picked: String?, frame: CGRect?, row: CGFloat, fade: CGFloat, rightToLeft: Bool) -> String? {
+        guard let picked, let frame, row > 0, row.isFinite else { return nil }
+        let covered = fade > chipEdge ? fade : 0
+        let leading = rightToLeft ? row - frame.maxX : frame.minX
+        let trailing = rightToLeft ? frame.minX : row - frame.maxX
+        return leading < -0.5 || trailing < covered - 0.5 ? picked : nil
+    }
+
     /// How a row of chips stands, given each chip's width in order, the space between two chips, the row's width
     /// and `need`: how much of a chip has to be inside the row for it to be worth showing (its edge, its dot and the
     /// first letters of its name; never less than the fade).

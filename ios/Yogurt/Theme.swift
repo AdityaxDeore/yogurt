@@ -605,13 +605,11 @@ private struct CardRowStyle: ButtonStyle {
 }
 
 /// One thing to choose in a card, a row of a `CardGroup`: what it is at the front, its name, a quiet line under the
-/// name when there is more to say, and a tick at the end when it is the one chosen. `accent` is for a row that does
-/// something rather than being chosen, like New folder. `first` is the group's first row, which has no rule over it.
+/// name when there is more to say, and a tick at the end when it is the one chosen. The first row has no rule over it.
 struct CardOption<Icon: View>: View {
     let title: String
     var detail: String? = nil
     var selected = false
-    var accent = false
     var first = false
     let action: () -> Void
     @ViewBuilder let icon: () -> Icon
@@ -625,7 +623,7 @@ struct CardOption<Icon: View>: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.body.weight(.medium))
-                        .foregroundStyle(accent ? Theme.accent : Theme.ink)
+                        .foregroundStyle(Theme.ink)
                     if let detail {
                         Text(detail)
                             .font(.footnote)
@@ -810,17 +808,23 @@ extension View {
     /// Opens a card over the screen while there is something for it to show. The card floats over what is behind,
     /// which dims a little; it goes on its close mark, a tap beside it, a pull down, or VoiceOver's escape. `card`
     /// is given the thing to show and the way to close, which it calls when its own work is done.
-    func modalCard<Item: Identifiable, Card: View>(item: Binding<Item?>, dims: Bool = true,
+    func modalCard<Item: Identifiable, Card: View>(item: Binding<Item?>,
                                                    @ViewBuilder card: @escaping (Item, @escaping () -> Void) -> Card) -> some View {
-        modifier(ModalCardPresenter(item: item, dims: dims, card: card))
+        modifier(ModalCardPresenter(item: item, card: card))
     }
 
     /// The same, for a card that is simply up or not.
-    func modalCard<Card: View>(isPresented: Binding<Bool>, dims: Bool = true,
+    func modalCard<Card: View>(isPresented: Binding<Bool>,
                                @ViewBuilder card: @escaping (@escaping () -> Void) -> Card) -> some View {
         let flag = Binding<CardFlag?>(get: { isPresented.wrappedValue ? CardFlag() : nil },
                                       set: { if $0 == nil { isPresented.wrappedValue = false } })
-        return modifier(ModalCardPresenter(item: flag, dims: dims) { _, close in card(close) })
+        return modifier(ModalCardPresenter(item: flag) { _, close in card(close) })
+    }
+
+    /// A second page in the same card. Keep the list and its scroll position behind it.
+    func cardDetail<Item: Identifiable, Detail: View>(item: Binding<Item?>,
+                                                     @ViewBuilder detail: @escaping (Item, @escaping () -> Void) -> Detail) -> some View {
+        modifier(CardDetail(item: item, detail: detail))
     }
 }
 
@@ -833,7 +837,6 @@ private struct CardFlag: Identifiable {
 /// way of arriving and leaving.
 private struct ModalCardPresenter<Item: Identifiable, Card: View>: ViewModifier {
     @Binding var item: Item?
-    let dims: Bool
     let card: (Item, @escaping () -> Void) -> Card
     /// what the cover shows: it follows `item`
     @State private var shown: Item?
@@ -842,7 +845,7 @@ private struct ModalCardPresenter<Item: Identifiable, Card: View>: ViewModifier 
         content
             .onChange(of: item?.id, initial: true) { _, _ in follow() }
             .fullScreenCover(item: $shown, onDismiss: { item = nil }) { showing in
-                CardStage(dims: dims, done: { item = nil }) { close in card(showing, close) }
+                CardStage(done: { item = nil }) { close in card(showing, close) }
                     .presentationBackground(.clear)
             }
     }
@@ -855,24 +858,67 @@ private struct ModalCardPresenter<Item: Identifiable, Card: View>: ViewModifier 
     }
 }
 
+/// Wait for the card to settle before asking for the keyboard. A pull, a tap outside or Escape
+/// returns from the detail page first, just like the page's own close button.
+@MainActor @Observable
+final class CardPresentation {
+    var settled = false
+    var back: (() -> Void)?
+}
+
+private struct CardDetail<Item: Identifiable, Detail: View>: ViewModifier {
+    @Binding var item: Item?
+    let detail: (Item, @escaping () -> Void) -> Detail
+    @Environment(CardPresentation.self) private var parent
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var page = CardPresentation()
+    @State private var shown: Item?
+
+    func body(content: Content) -> some View {
+        ZStack(alignment: .bottom) {
+            content
+                .opacity(shown == nil ? 1 : 0)
+                .allowsHitTesting(shown == nil)
+                .accessibilityHidden(shown != nil)
+            if let shown {
+                detail(shown, { item = nil })
+                    .id(shown.id)
+                    .environment(page)
+                    .transition(.opacity)
+            }
+        }
+        .onChange(of: item?.id, initial: true) { _, id in
+            guard id != shown?.id else { return }
+            let selection = $item
+            parent.back = id == nil ? nil : { selection.wrappedValue = nil }
+            page.settled = false
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2), completionCriteria: .removed) {
+                shown = item
+            } completion: {
+                if id != nil, item?.id == id { page.settled = true }
+            }
+        }
+    }
+}
+
 /// Where a card stands and how it moves: at the foot of the screen, held in from the edges, just above the keyboard
 /// when that is up. It rises a little as it arrives, with a soft spring, and sinks as it goes; with Reduce Motion it
 /// only fades. A pull down moves it with the finger and, far enough, puts it away.
 private struct CardStage<Card: View>: View {
-    let dims: Bool
     /// the card has gone: the cover can go
     let done: () -> Void
     let card: (@escaping () -> Void) -> Card
     @State private var up = false
     @State private var leaving = false
     @State private var pulled: CGFloat = 0
+    @State private var presentation = CardPresentation()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         GeometryReader { room in
             ZStack(alignment: .bottom) {
-                Color.black.opacity(up && dims ? dim : 0)
+                Color.black.opacity(up ? dim : 0)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: close)
                     .ignoresSafeArea()
@@ -882,6 +928,7 @@ private struct CardStage<Card: View>: View {
                         .opacity(up ? 1 : 0)
                 }
                 card(close)
+                    .environment(presentation)
                     .frame(maxWidth: 560)
                     .padding(.horizontal, CardLayout.inset)
                     .padding(.top, CardLayout.inset)
@@ -894,7 +941,12 @@ private struct CardStage<Card: View>: View {
             .frame(width: room.size.width, height: room.size.height, alignment: .bottom)
         }
         .onAppear {
-            withAnimation(reduceMotion ? .easeOut(duration: 0.18) : .spring(response: 0.38, dampingFraction: 0.78)) { up = true }
+            let arrival: Animation = reduceMotion ? .easeOut(duration: 0.18) : .spring(response: 0.38, dampingFraction: 0.78)
+            withAnimation(arrival, completionCriteria: .removed) {
+                up = true
+            } completion: {
+                if !leaving { presentation.settled = true }
+            }
         }
         .accessibilityAction(.escape, close)
     }
@@ -916,17 +968,22 @@ private struct CardStage<Card: View>: View {
                 if CardLayout.pullCloses(moved: drag.translation.height, heading: drag.predictedEndTranslation.height) {
                     close()
                 } else {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { pulled = 0 }
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) { pulled = 0 }
                 }
             }
     }
 
     private func close() {
         guard !leaving else { return }
+        if let back = presentation.back {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { pulled = 0 }
+            back()
+            return
+        }
         leaving = true
-        withAnimation(.easeIn(duration: CardLayout.leave)) { up = false }
-        Task {
-            try? await Task.sleep(for: .milliseconds(Int(CardLayout.leave * 1000)))
+        withAnimation(.easeIn(duration: CardLayout.leave), completionCriteria: .removed) {
+            up = false
+        } completion: {
             done()
         }
     }
@@ -967,6 +1024,7 @@ private struct CardSeat: View {
 /// `wholeChip(in:)`). `chips` is given the row's width, to hand to each chip's `wholeChip(in:)`.
 struct ChipRow<Chips: View>: View {
     var spacing: CGFloat = 2
+    let revealFolder: String?
     @ViewBuilder let chips: (CGFloat) -> Chips
     @State private var room: CGFloat = .infinity
     /// how wide each chip is, in the order they stand
@@ -1004,6 +1062,7 @@ struct ChipRow<Chips: View>: View {
             room = width
         }
         .mask { fade(rest.fade) }
+        .modifier(RevealFolderChip(selected: room.isFinite && room > 0 && !widths.isEmpty ? revealFolder : nil, fade: rest.fade))
     }
 
     /// Everything but the row's end, which fades out over `width`. Set out by hand from left to right, so the fade is
@@ -1023,6 +1082,49 @@ struct ChipRow<Chips: View>: View {
             }
         }
         .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+private struct FolderChipBounds: PreferenceKey {
+    static var defaultValue: [String: Anchor<CGRect>] { [:] }
+
+    static func reduce(value: inout [String: Anchor<CGRect>], nextValue: () -> [String: Anchor<CGRect>]) {
+        value.merge(nextValue()) { _, new in new }
+    }
+}
+
+extension View {
+    func folderChip(_ id: String) -> some View {
+        self.id(id).anchorPreference(key: FolderChipBounds.self, value: .bounds) { [id: $0] }
+    }
+}
+
+private struct RevealFolderChip: ViewModifier {
+    let selected: String?
+    let fade: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var direction
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { proxy in
+            content.overlayPreferenceValue(FolderChipBounds.self) { bounds in
+                GeometryReader { row in
+                    let frame = selected.flatMap { bounds[$0] }.map { row[$0] }
+                    let width = row.size.width
+                    // Only a pick moves the row. Dragging the selection out of view is always allowed.
+                    Color.clear.onChange(of: frame == nil ? nil : selected, initial: true) { _, picked in
+                        guard let target = CardLayout.folderToReveal(picked, frame: frame, row: width,
+                                                                     fade: fade, rightToLeft: direction == .rightToLeft)
+                        else { return }
+                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                            proxy.scrollTo(target, anchor: .leading)
+                        }
+                    }
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
     }
 }
 

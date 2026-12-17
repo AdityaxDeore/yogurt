@@ -24,12 +24,12 @@ struct FolderPickerSheet: View {
                     ForEach(Array(folders.enumerated()), id: \.element.id) { index, folder in
                         choice(folder, on: chosen.contains(folder.id), first: index == 0)
                     }
-                    CardOption(title: S.newFolder, accent: true, first: folders.isEmpty,
+                    CardOption(title: S.newFolder, first: folders.isEmpty,
                                action: { creating = FolderDraft() }) {
                         if !typeSize.isAccessibilitySize {
                             Image(systemName: "plus")
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Theme.accent)
+                                .foregroundStyle(Theme.muted)
                                 .frame(width: glyphWidth)
                                 .accessibilityHidden(true)
                         }
@@ -48,10 +48,7 @@ struct FolderPickerSheet: View {
                 }
             }
         }
-        // while the card for a new folder is up, this one steps back: one card at a time on the screen
-        .opacity(creating == nil ? 1 : 0)
-        .animation(.easeOut(duration: 0.15), value: creating == nil)
-        .modalCard(item: $creating, dims: false) { draft, done in
+        .cardDetail(item: $creating) { draft, done in
             // a folder made from here takes the meeting straight away
             FolderEditView(draft: draft, made: { folder in set(folder, holds: true) }, close: done)
         }

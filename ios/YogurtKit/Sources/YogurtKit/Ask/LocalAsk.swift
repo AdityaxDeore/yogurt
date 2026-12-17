@@ -270,6 +270,31 @@ public struct LocalAsk: Sendable {
 }
 
 extension AskAnswer {
+    public enum InlinePart: Equatable, Sendable {
+        case text(String)
+        case citation(String, AskSource?)
+    }
+
+    /// Keep the line intact for copying. Each number in a group points to its own source
+    /// in this answer, even when several passages come from the same meeting.
+    public func inlineParts(_ line: String) -> [InlinePart] {
+        var parts: [InlinePart] = []
+        var start = line.startIndex
+        for mark in line.matches(of: citation) {
+            if start < mark.range.lowerBound { parts.append(.text(String(line[start..<mark.range.lowerBound]))) }
+            start = mark.range.lowerBound
+            let group = mark.output.1
+            for digits in group.matches(of: /\d+/) {
+                let end = digits.range.upperBound == group.endIndex ? mark.range.upperBound : digits.range.upperBound
+                let source = Int(digits.output).flatMap { n in sources.first { $0.n == n } }
+                parts.append(.citation(String(line[start..<end]), source))
+                start = end
+            }
+        }
+        if start < line.endIndex { parts.append(.text(String(line[start...]))) }
+        return parts
+    }
+
     /// The computer's answer. Each source carries the number its citations use. An older desktop sent them without:
     /// then, when it sent fewer than the answer's biggest number, the nth smallest number cited is the nth source.
     public init(remote r: RemoteAnswer) {
