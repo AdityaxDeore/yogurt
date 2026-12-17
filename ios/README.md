@@ -35,13 +35,13 @@ The Apple Watch app supports watchOS 10 and later. Saved Watch recordings receiv
 Pairing works with Yogurt on Mac, Windows and Linux. On Windows, allow Yogurt on private networks when Windows asks.
 
 1. Open Yogurt on your computer.
-2. In Yogurt on the computer, open **Settings → Permissions & connections → iPhone** and click **Pair a phone**. A 6-digit code shows.
-3. On the iPhone, tap the status pill at the top of Home ("On this iPhone only"), or go to Settings → Connect to your computer.
-4. Tap **Allow** when the iPhone asks to find devices on your network, pick your computer, and type the code.
+2. In Yogurt on the computer, open **Settings → Permissions & connections** and click **Pair a phone** under **iPhone**. A 6-digit code shows.
+3. On the iPhone, tap the computer button at the top of Home, or go to **Settings → Connect to your computer**.
+4. Tap **Allow** when the iPhone asks to find devices on your network. Pick your computer if asked, then type the code.
 
 Both need to be on the same Wi-Fi. Your meetings come over, and what you record on the iPhone goes to the computer, which writes the final notes.
 
-If the iPhone stays on "Looking for computers…":
+If the iPhone stays on "Looking for your computer on this Wi-Fi…":
 
 - **Mac:** System Settings → Privacy & Security → Local Network: turn on Yogurt (under `pnpm dev` it's listed as Electron, or as your terminal app).
 - **Windows:** when Windows Firewall asks about Yogurt, allow it on private networks, and check that your Wi-Fi is set to Private.

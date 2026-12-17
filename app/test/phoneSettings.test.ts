@@ -1,8 +1,12 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { PhoneSettings } from '../src/renderer/src/components/PhoneSettings'
+import { sections } from '../src/renderer/src/settingsSections'
 import { LOCALES, setLanguage, t } from '../src/shared/i18n'
+import { settingsDetails } from '../src/shared/routes'
 import type { CompanionStatus } from '../src/shared/companion'
 
 vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useState: vi.fn() }))
@@ -146,6 +150,18 @@ it('on Windows, pairing says how to let the iPhone through the firewall; a Mac a
 
 it('shows nothing when the companion is not running', async () => {
   expect(await render(null)).toBe('')
+})
+
+it('names the desktop settings page and button in every translation of the iPhone pairing step', () => {
+  const catalog = JSON.parse(readFileSync(join(__dirname, '../../ios/Yogurt/Localizable.xcstrings'), 'utf8'))
+  const step = catalog.strings['Go to Settings, then Permissions & connections, and click Pair a phone.']
+  const page = sections[settingsDetails.phone[0]]
+  for (const { id } of LOCALES) {
+    setLanguage(id)
+    const language = id === 'zh-CN' ? 'zh-Hans' : id === 'zh-TW' ? 'zh-Hant' : id
+    const text = step.localizations[language].stringUnit.value
+    for (const label of [t('Settings'), page.label(), t('Pair a phone')]) expect(text, id).toContain(label)
+  }
 })
 
 it('translates the Phone section in every interface language', () => {
