@@ -62,7 +62,7 @@ struct LiveTranscriptLine: View {
     var body: some View {
         Group {
             if bubble.liveText.isEmpty {
-                Text(verbatim: bubble.text)
+                Text(verbatim: bubble.text).customAttribute(TranscriptWord(arrived: nil))
             } else {
                 LiveBubbleText(settled: bubble.text, partial: bubble.liveText)
             }
@@ -81,18 +81,35 @@ struct LiveTranscriptLine: View {
         let words = [bubble.text, bubble.liveText].filter { !$0.isEmpty }.joined(separator: " ")
         return Text(verbatim: words)
     }
+
+    /// Use the lines already laid out for reading. A line with only the listening dots doesn't age the words.
+    static func fade(_ layouts: Text.LayoutKey.Value, in proxy: GeometryProxy) -> TranscriptFade {
+        let top = proxy.frame(in: .scrollView(axis: .vertical)).minY
+        var tops: [CGFloat] = []
+        for text in layouts.reversed() {
+            let origin = top + proxy[text.origin].y
+            for line in text.layout.reversed() {
+                guard let word = line.first(where: { $0[TranscriptWord.self] != nil }) else { continue }
+                tops.append(origin + word.typographicBounds.rect.minY)
+                if tops.count == TranscriptFade.lineLimit { return TranscriptFade(lineTops: tops) }
+            }
+        }
+        return TranscriptFade(lineTops: tops)
+    }
 }
 
 private struct LiveBubbleText: View {
     let settled: String
     let partial: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
     @State private var arrivals = LiveWordArrivals()
 
     var body: some View {
         let content = inlineText
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { tick in
-            content.textRenderer(LiveInk(date: tick.date, still: reduceMotion))
+        let still = reduceMotion || phase != .active
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { tick in
+            content.textRenderer(LiveInk(date: tick.date, still: still))
         }
         .onChange(of: partial, initial: true) { _, words in arrivals.update(words, at: .now) }
     }
@@ -101,9 +118,9 @@ private struct LiveBubbleText: View {
         // Render this snapshot immediately; onChange retains arrival times for the next update.
         var current = arrivals
         current.update(partial, at: .now)
-        var result = Text(verbatim: settled.isEmpty ? "" : settled + " ")
+        var result = Text(verbatim: settled.isEmpty ? "" : settled + " ").customAttribute(TranscriptWord(arrived: nil))
         for word in current.words {
-            let fragment = Text(verbatim: word.text).foregroundStyle(Theme.muted).customAttribute(Arrival(date: word.arrived))
+            let fragment = Text(verbatim: word.text).foregroundStyle(Theme.muted).customAttribute(TranscriptWord(arrived: word.arrived))
             result = Text("\(result)\(fragment)")
         }
         let dots = Text(Image(systemName: "ellipsis")).customAttribute(Dots())
@@ -111,7 +128,7 @@ private struct LiveBubbleText: View {
     }
 }
 
-private struct Arrival: TextAttribute { let date: Date }
+private struct TranscriptWord: TextAttribute { let arrived: Date? }
 private struct Dots: TextAttribute {}
 
 /// The inline symbol reserves space for all three dots, including when the words wrap. A word being heard fades in
@@ -141,8 +158,8 @@ private struct LiveInk: TextRenderer {
                     }
                 } else {
                     var ink = context
-                    if !still, let arrival = run[Arrival.self] {
-                        let progress = min(1, max(0, date.timeIntervalSince(arrival.date) / 0.18))
+                    if !still, let arrival = run[TranscriptWord.self]?.arrived {
+                        let progress = min(1, max(0, date.timeIntervalSince(arrival) / 0.18))
                         let landed = fade.value(at: progress)
                         ink.opacity = landed
                         ink.translateBy(x: 0, y: LiveInk.rise * CGFloat(1 - landed))

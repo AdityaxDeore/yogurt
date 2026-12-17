@@ -12,6 +12,8 @@ struct RecordView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var recording = RecordingController()
+    @State private var motion = RecordingMotion()
+    @State private var heldTranscript: LiveTranscript?
     @State private var pickingLanguage = false
     @State private var tab: Tab = .transcript
     @Environment(\.scenePhase) private var phase
@@ -30,7 +32,9 @@ struct RecordView: View {
             } else {
                 Group {
                     switch tab {
-                    case .transcript: LiveTranscriptView(transcript: recording.transcript, live: recording.state.phase == .recording)
+                    case .transcript:
+                        LiveTranscriptView(transcript: heldTranscript ?? recording.transcript,
+                                           live: recording.state.phase == .recording)
                     case .mine: notes
                     }
                 }
@@ -97,7 +101,15 @@ struct RecordView: View {
                 await recording.start(model: model)
             }
         }
-        .onChange(of: phase) { _, now in if now == .active { recording.cameBack() } }
+        .onChange(of: phase) { _, now in
+            if now == .active {
+                heldTranscript = nil
+                recording.cameBack()
+            } else if heldTranscript == nil {
+                // Keep our place without laying out new words while the screen is away.
+                heldTranscript = recording.transcript
+            }
+        }
         .onChange(of: recording.savedMeetingID) { _, id in
             guard let id else { return }
             dismiss()
@@ -111,7 +123,7 @@ struct RecordView: View {
     private var backdrop: some View {
         ZStack {
             Theme.bg
-            RecordingWash(level: recording.energy, still: recording.state.phase != .recording)
+            RecordingWash(level: recording.energy, still: recording.state.phase != .recording, motion: motion)
         }
         .ignoresSafeArea()
     }
@@ -123,7 +135,7 @@ struct RecordView: View {
                 HStack(spacing: 7) {
                     Circle().fill(dotColor).frame(width: 7, height: 7)
                         .accessibilityHidden(true)
-                    TimelineView(.periodic(from: .now, by: 0.25)) { context in
+                    TimelineView(.animation(minimumInterval: 0.25, paused: phase != .active)) { context in
                         Text(Format.offset(Int(recording.state.elapsed(at: context.date) * 1000)))
                             .font(.footnote.weight(.semibold).monospacedDigit())
                             .foregroundStyle(Theme.ink)
@@ -318,8 +330,7 @@ struct RecordView: View {
         .accessibilityIdentifier(identifier)
     }
 
-    /// Stop, the main control: a soft purple shape, lit from the top left, with a halo of the same shape that
-    /// follows the voice.
+    /// The face stays put while the halo follows the voice.
     private var stopControl: some View {
         let size: CGFloat = compact ? 56 : Theme.Size.stop
         return Button { Task { await stop() } } label: {
@@ -333,8 +344,8 @@ struct RecordView: View {
                         RecordRevealAnchor(available: !pickingLanguage) { stopFocused = true }
                     }
                     .background {
-                        StopGlow(level: recording.energy, still: recording.state.phase != .recording)
-                            .frame(width: size * 1.4, height: size * 1.4)
+                        StopGlow(level: recording.energy, still: recording.state.phase != .recording, motion: motion)
+                            .frame(width: size * 1.5, height: size * 1.5)
                     }
                 if !compact {
                     Text(S.stop)
@@ -379,26 +390,41 @@ private struct PauseCaption: View {
     }
 }
 
-/// Follow the newest words at the foot. Scrolling back removes the fade at the top.
+/// Follow the newest words at the foot. Scrolling back restores all the ink.
 struct LiveTranscriptView: View {
     let transcript: LiveTranscript
     let live: Bool
+    @Environment(\.scenePhase) private var phase
     @State private var position = ScrollPosition(edge: .bottom)
     @State private var following = true
     @State private var atBottom = true
+    @State private var fade = TranscriptFade(lineTops: [])
 
     var body: some View {
+        let bubbles = transcript.bubbles(live: live)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if transcript.lines.isEmpty && transcript.volatile.isEmpty {
+                if bubbles.isEmpty {
                     Text(live ? S.listening : S.transcriptWaiting)
                         .font(Theme.Typo.liveLine)
                         .foregroundStyle(Theme.faint)
                         .fixedSize(horizontal: false, vertical: true)
-                }
-                ForEach(transcript.bubbles(live: live)) { bubble in
-                    LiveTranscriptLine(bubble: bubble)
-                        .accessibilityIdentifier("record-bubble-\(bubble.id)")
+                } else {
+                    // Even if every stretch fits on one line, only the last few can set the fade.
+                    ForEach(bubbles.dropLast(TranscriptFade.lineLimit)) { line($0) }
+                    VStack(alignment: .leading, spacing: 14) {
+                        ForEach(bubbles.suffix(TranscriptFade.lineLimit)) { line($0) }
+                    }
+                    .backgroundPreferenceValue(Text.LayoutKey.self) { layouts in
+                        if following && phase == .active {
+                            GeometryReader { proxy in
+                                Color.clear.onChange(of: LiveTranscriptLine.fade(layouts, in: proxy), initial: true) { _, value in
+                                    fade = value
+                                }
+                            }
+                            .allowsHitTesting(false)
+                        }
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -426,9 +452,13 @@ struct LiveTranscriptView: View {
             if following { position.scrollTo(edge: .bottom) }
         }
         .mask {
-            LinearGradient(stops: [.init(color: Color.black.opacity(following ? 0 : 1), location: 0),
-                                   .init(color: Color.black, location: 0.16)],
-                           startPoint: .top, endPoint: .bottom)
+            if following && !bubbles.isEmpty {
+                GeometryReader { proxy in
+                    mask(height: proxy.size.height)
+                }
+            } else {
+                Color.black
+            }
         }
         .overlay(alignment: .bottomTrailing) {
             if !following && !atBottom {
@@ -451,6 +481,21 @@ struct LiveTranscriptView: View {
         }
         .scrollIndicators(.hidden)
     }
+
+    private func line(_ bubble: RoomBubble) -> some View {
+        LiveTranscriptLine(bubble: bubble)
+            .accessibilityIdentifier("record-bubble-\(bubble.id)")
+    }
+
+    /// Combine the two fades in one mask, leaving the wash behind the words untouched.
+    private func mask(height: CGFloat) -> LinearGradient {
+        let height = max(height, 1)
+        let stops = fade.stops(height: height).map { y in
+            let opacity = fade.opacity(at: y, height: height)
+            return Gradient.Stop(color: Color.black.opacity(opacity), location: y / height)
+        }
+        return LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
+    }
 }
 
 /// Stop's outline: a circle pulled a little out of true, so it reads as a soft drop and not a badge.
@@ -458,7 +503,7 @@ struct StopBlob: Shape {
     func path(in rect: CGRect) -> Path { StopOutline.path(in: rect) }
 }
 
-/// The outline itself, apart from the shape so the halo's canvas can draw it too.
+/// The face and the microphone illustration share this outline.
 enum StopOutline {
     /// Four quarter curves that meet off-centre: the top at 58% across, the right side at 56% down, the bottom at 45%
     /// across and the left side at 48% down.
@@ -517,64 +562,127 @@ struct StopFace: View {
     }
 }
 
-/// The wash behind the recording screen: the accent rising from the foot in a wide, low dome. It reaches a little
-/// higher and deepens a little while someone speaks, read from the same level as Stop's halo. Still while paused, away
-/// from the screen, or with Reduce Motion.
-struct RecordingWash: View {
-    /// read each frame, so the level never goes through the view's state
+/// The two canvases share one reading without making the page follow every frame.
+final class RecordingMotion {
+    private var levels = RecordingLevels()
+    private var last: Date?
+
+    func read(at date: Date, level: (Date, Bool) -> Double) -> RecordingLevels {
+        if let last, date <= last { return levels }
+        last = date
+        levels.update(level(date, false), at: date.timeIntervalSinceReferenceDate)
+        return levels
+    }
+
+    func rest() {
+        last = nil
+        levels = RecordingLevels()
+    }
+}
+
+private struct VoiceCanvas: View {
     let level: (Date, Bool) -> Double
     let still: Bool
+    let motion: RecordingMotion?
+    let draw: (inout GraphicsContext, CGSize, Double, RecordingLevels?) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
         let resting = still || reduceMotion || phase != .active
-        TimelineView(.animation(paused: resting)) { context in
-            let energy = reduceMotion ? 0.3 : level(context.date, resting)
-            Canvas { ctx, size in
-                // a circle wider than the screen, squashed to the height the wash reaches
-                let radius = max(size.width * 0.8, 1)
-                let rise = size.height * CGFloat(0.42 + 0.07 * energy)
-                let shade = GraphicsContext.Shading.radialGradient(
-                    Gradient(colors: [Theme.accent.opacity(0.11 + 0.07 * energy), Theme.accent.opacity(0)]),
-                    center: CGPoint(x: 0, y: 0), startRadius: 0, endRadius: radius)
-                var dome = ctx
-                dome.translateBy(x: size.width / 2, y: size.height)
-                dome.scaleBy(x: 1, y: rise / radius)
-                dome.fill(Path(ellipseIn: CGRect(x: -radius, y: -radius, width: radius * 2, height: radius * 2)), with: shade)
-            }
+        TimelineView(.animation(minimumInterval: motion == nil ? nil : 1.0 / 30, paused: resting)) { context in
+            let voice = resting ? nil : motion?.read(at: context.date, level: level)
+            let energy = reduceMotion ? 0.3 : (voice?.energy ?? level(context.date, resting))
+            Canvas { ctx, size in draw(&ctx, size, energy, voice) }
         }
+        .onChange(of: resting) { _, quiet in if quiet { motion?.rest() } }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
 
-/// A halo behind Stop, in Stop's own shape, that swells a little with the voice, read from the same level as the
-/// meter. Still while paused, away from the screen, or with Reduce Motion.
-struct StopGlow: View {
-    /// read each frame, so the level never goes through the view's state
+/// Only the height changes across the wash, so both sides keep the same soft falloff.
+struct RecordingWash: View {
     let level: (Date, Bool) -> Double
     let still: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var phase
+    var motion: RecordingMotion?
 
     var body: some View {
-        let resting = still || reduceMotion || phase != .active
-        TimelineView(.animation(paused: resting)) { context in
-            let energy = reduceMotion ? 0.3 : level(context.date, resting)
-            Canvas { ctx, size in
-                // the canvas is 1.4 times Stop, so the halo has room to grow
-                let base = min(size.width, size.height) / 1.4
-                let diameter = base * CGFloat(1.1 + 0.2 * energy)
-                let halo = CGRect(x: (size.width - diameter) / 2, y: (size.height - diameter) / 2, width: diameter, height: diameter)
-                ctx.fill(StopOutline.path(in: halo), with: .color(Theme.accent.opacity(0.12 + 0.14 * energy)))
-                // a second, wider and fainter ring, so the halo falls away softly instead of ending at an edge
-                let outer = halo.insetBy(dx: -diameter * 0.03, dy: -diameter * 0.03)
-                ctx.fill(StopOutline.path(in: outer), with: .color(Theme.accent.opacity(0.05 + 0.07 * energy)))
+        VoiceCanvas(level: level, still: still, motion: motion) { ctx, size, energy, voice in
+            let radius = max(size.width * 0.8, 1)
+            let rise = size.height * CGFloat(0.42 + 0.07 * energy)
+            let shade = GraphicsContext.Shading.radialGradient(
+                Gradient(colors: [Theme.accent.opacity(0.11 + 0.07 * energy), Theme.accent.opacity(0)]),
+                center: .zero, startRadius: 0, endRadius: radius)
+            ctx.translateBy(x: size.width / 2, y: size.height)
+            let lift = voice.map { 5 * $0.swell.squareRoot() * sin(2 * .pi * $0.elapsed / 8) } ?? 0
+            if abs(lift) < 0.01 {
+                ctx.scaleBy(x: 1, y: rise / radius)
+                ctx.fill(Path(ellipseIn: CGRect(x: -radius, y: -radius, width: radius * 2, height: radius * 2)), with: shade)
+                return
+            }
+            // Sample the broad swell in strips, meeting on whole points so there are no seams.
+            let width = max(1, (size.width / 32).rounded())
+            for x in stride(from: CGFloat.zero, to: size.width, by: width) {
+                let rect = CGRect(x: x - size.width / 2, y: -radius, width: min(width, size.width - x), height: radius)
+                let u = Double(rect.midX / size.width)
+                let height = rise + CGFloat(lift * sin(2 * .pi * u * 0.8))
+                var strip = ctx
+                strip.scaleBy(x: 1, y: height / radius)
+                strip.fill(Path(roundedRect: rect, cornerRadius: 0), with: shade)
             }
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+    }
+}
+
+struct StopGlow: View {
+    let level: (Date, Bool) -> Double
+    let still: Bool
+    var motion: RecordingMotion?
+
+    var body: some View {
+        VoiceCanvas(level: level, still: still, motion: motion) { ctx, size, energy, voice in
+            let strength = voice?.ring ?? energy
+            let radius = 41.8 + 7.6 * strength
+            let bounds = CGRect(x: -radius, y: -radius, width: 2 * radius, height: 2 * radius)
+            let halo: Path
+            if let voice, strength >= 0.001 {
+                halo = Self.halo(radius: radius, flex: 3.5 * strength, at: voice.distance + 0.6)
+            } else {
+                halo = motion == nil ? StopOutline.path(in: bounds) : Path(ellipseIn: bounds)
+            }
+            // Leave room for the outside edge even at the loudest level.
+            let base = min(size.width, size.height) / (motion == nil ? 1.4 : 1.5)
+            let scale = base / Theme.Size.stop
+            ctx.translateBy(x: size.width / 2, y: size.height / 2)
+            ctx.scaleBy(x: scale, y: scale)
+            ctx.fill(halo, with: .color(Theme.accent.opacity(0.12 + 0.14 * strength)))
+            ctx.scaleBy(x: 1.06, y: 1.06)
+            ctx.fill(halo, with: .color(Theme.accent.opacity(0.05 + 0.07 * strength)))
+        }
+    }
+
+    private static let circle = (0..<180).map { i in
+        let angle = 2 * Double.pi * Double(i) / 180
+        return (angle: angle, x: cos(angle), y: sin(angle))
+    }
+
+    /// Each bend rocks back and forth so the edge changes shape without turning.
+    private static func halo(radius: Double, flex: Double, at q: Double) -> Path {
+        let w2 = 1.1 * sin(3.3 * q), p2 = 0.7 + 1.12 * sin(2.5 * q)
+        let w3 = 0.9 * cos(4.6 * q), p3 = 2.4 + 1.05 * cos(3.7 * q)
+        let w4 = 0.7 * sin(3.8 * q + 1), p4 = 0.4 + 0.93 * sin(4.4 * q)
+        let w5 = 0.4 * cos(5.1 * q), p5 = 1.9 + 0.75 * cos(3.1 * q)
+        var path = Path()
+        path.addLines(circle.map { point in
+            let a = point.angle
+            let offset = w2 * cos(2 * a + p2) + w3 * cos(3 * a + p3)
+                       + w4 * cos(4 * a + p4) + w5 * cos(5 * a + p5)
+            let r = radius + flex * tanh(offset * 0.79)
+            return CGPoint(x: point.x * r, y: point.y * r)
+        })
+        path.closeSubpath()
+        return path
     }
 }
 

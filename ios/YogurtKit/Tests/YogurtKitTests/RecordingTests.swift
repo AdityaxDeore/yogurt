@@ -148,7 +148,76 @@ private func no(_ b: Bool, _ loc: SourceLocation = #_sourceLocation) { #expect(!
     }
 }
 
+@Suite struct TranscriptFadeTests {
+    private let tops: [CGFloat] = [860, 830, 800, 770, 740, 710, 680, 650, 620,
+                                   590, 560, 530, 500, 470, 440, 410, 380]
+
+    @Test func newestNineLinesKeepFullInkAndOlderInkLevelsOffAtHalf() {
+        let fade = TranscriptFade(lineTops: tops + [350, 320])
+        for y in tops.prefix(9) { #expect(fade.opacity(at: y, height: 900) == 1) }
+        #expect(fade.opacity(at: 605, height: 900) == 0.96875)
+        #expect(fade.opacity(at: 500, height: 900) == 0.75)
+        #expect(fade.opacity(at: 380, height: 900) == 0.5)
+        #expect(fade.opacity(at: 300, height: 900) == 0.5)
+    }
+
+    @Test func firstOlderLineFadesByOnlyOneEighthOfTheRange() {
+        let short = TranscriptFade(lineTops: Array(tops.prefix(9)))
+        #expect(short.opacity(at: 620, height: 900) == 1)
+        let longer = TranscriptFade(lineTops: Array(tops.prefix(10)))
+        #expect(longer.opacity(at: 590, height: 900) == 0.9375)
+    }
+
+    @Test func gapsBetweenLinesCountAndTheTwoFadesOverlap() {
+        let fade = TranscriptFade(lineTops: [560, 530, 500, 470, 420, 390, 360, 330, 300,
+                                              275, 250, 225, 200, 160, 135, 110, 60])
+        #expect(fade.opacity(at: 150, height: 900) == 0.34375)
+        #expect(fade.opacity(at: 0, height: 900) == 0)
+        #expect(TranscriptFade(lineTops: []).opacity(at: 150, height: 900) == 0.5)
+    }
+
+    @Test func anOlderLineAboveTheScreenStillSetsTheFade() {
+        let fade = TranscriptFade(lineTops: tops.map { $0 - 437 })
+        #expect(fade.opacity(at: 183, height: 450) == 1)
+        #expect(fade.opacity(at: 63, height: 450) == 0.315)
+        let stops = fade.stops(height: 450)
+        #expect(stops.first == 0 && stops.last == 183)
+        #expect(stops.contains(150))
+    }
+}
+
 @Suite struct LevelTests {
+    @Test func displayLevelsFollowElapsedTimeEvenWithRepeatedReads() {
+        var levels = RecordingLevels()
+        levels.update(0, at: 0)
+        levels.update(1, at: 0.1)
+        #expect(abs(levels.ring - (1 - exp(-1.0))) < 1e-9)
+        #expect(abs(levels.swell - (1 - exp(-0.1 / 0.42))) < 1e-9)
+        var frequent = levels
+        frequent.update(0, at: 0.1)
+        frequent.update(0, at: 0.05)
+        #expect(frequent.energy == 1)
+        frequent.update(1, at: 0.15)
+        frequent.update(1, at: 0.2)
+        levels.update(1, at: 0.2)
+        #expect(abs(frequent.ring - levels.ring) < 1e-9)
+        #expect(abs(frequent.swell - levels.swell) < 1e-9)
+    }
+
+    @Test func displayLevelsEaseBackInSilenceAndForgetStaleInput() {
+        var levels = RecordingLevels()
+        levels.update(1, at: 0)
+        levels.update(1, at: 0.2)
+        let peak = levels
+        levels.update(0, at: 0.3)
+        #expect(levels.ring > 0 && levels.ring < peak.ring)
+        #expect(levels.swell > 0 && levels.swell < peak.swell)
+        #expect(levels.distance == peak.distance)
+        levels.update(1, at: 60)
+        #expect(levels.ring == 0 && levels.swell == 0)
+        #expect(levels.distance == peak.distance)
+    }
+
     @Test func inputTracksChangesEvenAfterSustainedSound() {
         var input = InputEnvelope()
         for i in 1...60 { input.hear(.init(db: -35, at: Double(i) / 10)) }
