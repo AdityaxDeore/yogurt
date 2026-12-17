@@ -63,7 +63,6 @@ enum Theme {
         static var sectionTitle: Font { Font.body.weight(.bold) }
         /// the words as they are heard on the recording screen
         static var liveLine: Font { Font.title3.weight(.medium) }
-        static var buttonCaption: Font { Font.caption.weight(.medium) }
     }
 
     private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {

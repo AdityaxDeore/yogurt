@@ -117,7 +117,7 @@ struct RecordView: View {
         }
     }
 
-    // MARK: - Time, language and what is being recorded
+    // MARK: - Time, language and recording status
 
     /// The page, with a wash of the accent rising from where Stop is, a little higher and deeper while someone speaks.
     private var backdrop: some View {
@@ -153,7 +153,7 @@ struct RecordView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(!recording.state.isLive)
-                    .accessibilityLabel(phaseLabel + ", " + S.spokenLanguage)
+                    .accessibilityLabel(S.spokenLanguage)
                     .accessibilityValue(languageName)
                     .accessibilityIdentifier("record-language")
                 }
@@ -166,15 +166,10 @@ struct RecordView: View {
                 Spacer(minLength: 8)
             }
             Text(phaseLabel)
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 18)
-            Text(recording.title)
                 .font(.title2.weight(.bold))
                 .foregroundStyle(Theme.heading)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 2)
+                .padding(.top, 18)
                 .accessibilityAddTraits(.isHeader)
             if let notice = recording.transcriptNotice {
                 Text(notice).font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.leading)
@@ -241,21 +236,24 @@ struct RecordView: View {
 
     // MARK: - Pause, Stop and My notes
 
-    /// smaller, without their names, while the keyboard is up or the text is very large
+    /// Use smaller buttons while typing or at accessibility text sizes.
     private var compact: Bool { typing || typeSize.isAccessibilitySize }
     private var sideSize: CGFloat { compact ? 44 : Theme.Size.largeRoundButton }
+    private var stopSize: CGFloat { compact ? 56 : Theme.Size.stop }
 
     private var controls: some View {
+        // The halo's canvas extends a quarter of the button height below Stop.
+        let clearance = recording.state.isLive ? stopSize / 4 : 12
         // Pause and My notes sit in toward Stop, with air above the row; full width when the row is small
-        buttons
+        return buttons
             .padding(.horizontal, compact ? 20 : 40)
             .padding(.top, compact ? 10 : 22)
-            .padding(.bottom, max(12, screenBottom + 8) - (keyboardUp ? 0 : screenBottom))
+            .padding(.bottom, max(clearance, screenBottom + 8) - (keyboardUp ? 0 : screenBottom))
             .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: recording.state.isLive)
     }
 
     private var buttons: some View {
-        HStack(alignment: .bottom, spacing: 14) {
+        HStack(alignment: recording.state.isLive ? .center : .bottom, spacing: 14) {
             switch recording.state.phase {
             case .recording, .paused:
                 pauseControl
@@ -263,7 +261,6 @@ struct RecordView: View {
                 let title = tab == .mine ? S.liveTranscript : S.myNotes
                 sideControl(title: title, identifier: "record-notes") {
                     RoundIcon(symbol: tab == .mine ? "text.quote" : "pencil", size: sideSize)
-                    if !compact { Text(title) }
                 } action: {
                     let next: Tab = tab == .mine ? .transcript : .mine
                     withAnimation(.easeOut(duration: 0.18)) { tab = next }
@@ -299,7 +296,6 @@ struct RecordView: View {
                 pauseSymbol("play.fill", shown: paused)
             }
             .roundIcon(size: sideSize)
-            if !compact { PauseCaption(paused: paused) }
         } action: {
             if recording.state.isPaused { recording.resume() } else { recording.pause() }
         }
@@ -313,15 +309,11 @@ struct RecordView: View {
             .opacity(shown ? 1 : 0)
     }
 
-    /// Pause and My notes: a round button with its name under it.
+    /// Round buttons for Pause and My notes with spoken labels.
     private func sideControl<Label: View>(title: String, identifier: String, @ViewBuilder label: () -> Label,
                                           action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 7, content: label)
-                .font(Theme.Typo.buttonCaption)
-                .foregroundStyle(Theme.muted)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
+            label()
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
         }
@@ -332,29 +324,22 @@ struct RecordView: View {
 
     /// The face stays put while the halo follows the voice.
     private var stopControl: some View {
-        let size: CGFloat = compact ? 56 : Theme.Size.stop
+        let size = stopSize
         return Button { Task { await stop() } } label: {
-            VStack(spacing: 7) {
-                RoundedRectangle(cornerRadius: 7 * size / Theme.Size.stop, style: .continuous)
-                    .fill(Theme.onAccent)
-                    .frame(width: size * 0.29, height: size * 0.29)
-                    .frame(width: size, height: size)
-                    .background { StopFace(size: size) }
-                    .background {
-                        RecordRevealAnchor(available: !pickingLanguage) { stopFocused = true }
-                    }
-                    .background {
-                        StopGlow(level: recording.energy, still: recording.state.phase != .recording, motion: motion)
-                            .frame(width: size * 1.5, height: size * 1.5)
-                    }
-                if !compact {
-                    Text(S.stop)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.written)
+            RoundedRectangle(cornerRadius: 7 * size / Theme.Size.stop, style: .continuous)
+                .fill(Theme.onAccent)
+                .frame(width: size * 0.29, height: size * 0.29)
+                .frame(width: size, height: size)
+                .background { StopFace(size: size) }
+                .background {
+                    RecordRevealAnchor(available: !pickingLanguage) { stopFocused = true }
                 }
-            }
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
+                .background {
+                    StopGlow(level: recording.energy, still: recording.state.phase != .recording, motion: motion)
+                        .frame(width: size * 1.5, height: size * 1.5)
+                }
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(S.stop)
@@ -368,25 +353,6 @@ struct RecordView: View {
         if preview { dismiss(); return }
         #endif
         _ = await recording.stop(model: model)
-    }
-}
-
-/// Both labels reserve their space. Only the visible width changes, in time with the symbol.
-private struct PauseCaption: View {
-    let paused: Bool
-    @State private var pauseWidth: CGFloat?
-    @State private var resumeWidth: CGFloat?
-
-    var body: some View {
-        ZStack {
-            Text(S.pause)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pauseWidth = $0 }
-                .opacity(paused ? 0 : 1)
-            Text(S.resume)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { resumeWidth = $0 }
-                .opacity(paused ? 1 : 0)
-        }
-        .mask { Rectangle().frame(width: paused ? resumeWidth : pauseWidth) }
     }
 }
 
