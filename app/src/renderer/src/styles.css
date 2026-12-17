@@ -749,10 +749,11 @@ input::selection, textarea::selection, .note-prose ::selection { background: var
 /* Give the actions room, but keep the filed folder's space as they collapse. */
 .note-properties>div:has(.meeting-folder-proposal) { flex-basis:max-content;max-inline-size:65cqw; }
 .note-properties dt { position:absolute;width:1px;height:1px;white-space:nowrap;overflow:hidden;clip-path:inset(50%); }
-/* An alternate calendar title shares its own line with the time. */
-.note-properties:has(.note-date-chip-name:not([hidden])) { flex-wrap:wrap;row-gap:0; }
-.note-properties:has(.note-date-chip-name:not([hidden]))>div:first-child { flex-basis:100%;max-width:100%; }
-.note-properties:has(.note-date-chip-name:not([hidden]))>div:nth-child(2) { flex:1; }
+/* An alternate calendar title takes the room it needs on the shared line. When the line is full
+   it gives way before the people beside it lose any width, which would wrap them. */
+@container (width >= 560px) {
+  .note-properties:has(.note-date-chip-name:not([hidden]))>div:first-child { flex:0 100000 auto;max-width:none; }
+}
 @container (width < 560px) {
   .note-properties { flex-wrap:wrap;gap:0 8px; }
   .note-properties>div:first-child { flex-basis:100%;max-width:100%; }
