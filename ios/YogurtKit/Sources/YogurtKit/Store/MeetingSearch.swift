@@ -136,6 +136,28 @@ public struct SearchCatalog: Sendable {
     }
 }
 
+private let personalDomains: Set<String> = [
+    "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "msn.com",
+    "hotmail.co.uk", "hotmail.fr", "hotmail.de", "hotmail.it", "hotmail.es", "hotmail.ca", "live.co.uk", "live.fr",
+    "yahoo.com", "yahoo.co.uk", "yahoo.ca", "yahoo.fr", "yahoo.de", "yahoo.it", "yahoo.es", "yahoo.gr", "yahoo.co.jp",
+    "yahoo.com.au", "yahoo.co.nz", "yahoo.in", "yahoo.co.in", "yahoo.com.br", "yahoo.com.mx", "yahoo.com.ar",
+    "yahoo.com.hk", "yahoo.com.tw", "yahoo.com.sg", "yahoo.co.id", "yahoo.com.my", "yahoo.com.ph", "yahoo.co.th", "yahoo.com.vn",
+    "ymail.com", "rocketmail.com", "icloud.com", "me.com", "mac.com", "aol.com", "aim.com",
+    "proton.me", "protonmail.com", "protonmail.ch", "pm.me", "gmx.com", "gmx.net", "gmx.de", "hey.com", "fastmail.com",
+    "zoho.com", "yandex.com", "yandex.ru", "mail.com", "qq.com", "163.com", "126.com", "naver.com",
+    "web.de", "t-online.de", "orange.fr", "free.fr", "laposte.net", "libero.it", "comcast.net", "verizon.net",
+    "att.net", "sbcglobal.net", "btinternet.com", "mail.example",
+]
+
+private func isPersonalDomain(_ domain: String) -> Bool {
+    var suffix = domain.lowercased()[...]
+    while let dot = suffix.firstIndex(of: ".") {
+        if personalDomains.contains(String(suffix)) { return true }
+        suffix = suffix[suffix.index(after: dot)...]
+    }
+    return false
+}
+
 extension Store {
     public func searchCatalog(ownCompanyDomain: String? = nil) throws -> SearchCatalog {
         try db.transaction {
@@ -143,11 +165,13 @@ extension Store {
             let people = try db.query("""
                 SELECT person_key, coalesce(min(name), person_key), count(*) \(active) GROUP BY person_key
                 """).map { SearchEntity(kind: .person, key: $0[0].string!, name: $0[1].string!, count: Int($0[2].int!)) }
+            // Keep all addressed meetings in the denominator, including those already indexed with personal mail.
             let companies = try db.query("""
                 SELECT domain, count(DISTINCT meeting_id) AS n \(active) AND domain IS NOT NULL AND domain IS NOT ?
                 GROUP BY domain HAVING n < (SELECT count(DISTINCT meeting_id) \(active) AND domain IS NOT NULL)
-                """, [.of(ownCompanyDomain)]).map { row in
+                """, [.of(ownCompanyDomain)]).compactMap { row -> SearchEntity? in
                     let domain = row[0].string!
+                    guard !isPersonalDomain(domain) else { return nil }
                     let label = String(domain.prefix { $0 != "." }).replacing(/[-_]+/, with: " ").capitalized
                     return SearchEntity(kind: .company, key: domain, name: label.isEmpty ? domain : label, count: Int(row[1].int!))
                 }

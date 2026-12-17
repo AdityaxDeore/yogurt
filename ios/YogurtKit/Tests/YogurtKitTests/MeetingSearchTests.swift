@@ -66,6 +66,32 @@ import Testing
         }
     }
 
+    @Test func personalMailCountsForPeopleButNeverOffersACompanyInAnIndexedLibrary() throws {
+        let url = tempStoreURL()
+        try Store(url: url).apply(changes("""
+        [
+          {"entity":"meeting","id":"a","record":{"id":"a","title":"One","startedAt":1,"attendees":[{"name":"Guest One","email":"one@GmAiL.com"}]}},
+          {"entity":"meeting","id":"b","record":{"id":"b","title":"Two","startedAt":2,"attendees":[{"email":"one@gmail.com"},{"email":"two@Mail.Yahoo.Co.Uk"}]}},
+          {"entity":"meeting","id":"c","record":{"id":"c","title":"Three","startedAt":3,"attendees":[{"email":"one@gmail.com"},{"email":"three@hey.example"}]}},
+          {"entity":"meeting","id":"d","record":{"id":"d","title":"Four","startedAt":4,"attendees":[{"email":"three@hey.example"},{"email":"four@hey.example"}]}}
+        ]
+        """), cursor: 1)
+
+        let store = try Store(url: url)
+        let catalog = try store.searchCatalog()
+        let companies = catalog.choices(.company)
+        #expect(companies.map(\.key) == ["hey.example"])
+        #expect(companies.first?.count == 2)
+        #expect(catalog.choices(.company, matching: "gmail").isEmpty)
+        let guest = try #require(catalog.choices(.person).first { $0.key == "one@gmail.com" })
+        #expect(guest.name == "Guest One" && guest.count == 3)
+        var query = MeetingSearch()
+        query.toggle(guest)
+        #expect(try store.searchResults(query, limit: 10).rows.map(\.id) == ["c", "b", "a"])
+        query.tokens = companies
+        #expect(try store.searchResults(query, limit: 10).rows.map(\.id) == ["d", "c"])
+    }
+
     @Test func companyNamesKeepTheirDomainsAndOmitUnhelpfulSuggestions() throws {
         let store = try library()
         let companies = try store.searchCatalog(ownCompanyDomain: "example.test").choices(.company)
