@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { chmodSync, existsSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, join, posix } from 'node:path'
 
 /**
  * "Open Claude Code to sign in": a terminal window running Claude Code (it asks to sign in when it starts) or
@@ -13,7 +13,7 @@ const shellQuote = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`
 
 export function signInCommand(o: { platform: NodeJS.Platform; kind: 'claude' | 'codex'; file: string; dir: string; terminal?: string; comSpec?: string }): Command {
   const args = o.kind === 'codex' ? ['login'] : []
-  if (o.platform === 'darwin') return { file: 'open', args: ['-a', 'Terminal', join(o.dir, 'sign-in.command')], script: `#!/bin/sh\nexec ${[shellQuote(o.file), ...args].join(' ')}\n` }
+  if (o.platform === 'darwin') return { file: 'open', args: ['-a', 'Terminal', posix.join(o.dir, 'sign-in.command')], script: `#!/bin/sh\nexec ${[shellQuote(o.file), ...args].join(' ')}\n` }
   if (o.platform === 'win32') return { file: o.comSpec ?? 'cmd.exe', args: ['/d', '/s', '/c', `start "" cmd /k ""${o.file}"${args.map((a) => ` ${a}`).join('')}"`], windowsVerbatimArguments: true }
   if (o.terminal) return { file: o.terminal, args: ['-e', o.file, ...args] }
   return { manual: [basename(o.file), ...args].join(' ') }
